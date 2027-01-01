@@ -140,7 +140,7 @@ gives the larger of the two winds. `h.feet` (one per wall: `{ wall, dir, F, item
 follow from it and are used by the joints; `h.upliftStraps` has the straps against uplift per eaves wall.
 
 **The joints of the walls** follow from those forces, after the timber is there (`generate/house/index.js`: tops, hold-downs, straps, feet).
-`wallfix.js` reads the force (`wallForce`) and what is already in the model. `walltops.js` and `raketops.js`: toe screws, and noggins
+`wallfix.js` reads the force (`wallForce`) and what is already in the model. `walltops.js`, `wallblocks.js` and `raketops.js`: toe screws, and noggins
 45 × 95 (`plateNoggin`) where a truss or joist runs along the wall. `wallfeet.js`: the bolts and plugs in a slab, the screws through a timber
 floor, the rim joist on the sill and its anchors. `floorstraps.js`: the pull of an upper storey on steel straps past the floor onto a stud
 below (one is added where its place is free), and the straps against uplift. Every fastener is in the model with its place, so it is

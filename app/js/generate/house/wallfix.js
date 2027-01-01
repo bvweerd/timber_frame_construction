@@ -6,6 +6,11 @@ import { refOf } from './plan.js';
 import { windForce } from './bracing.js';
 import { screw } from './planks.js';
 
+/** A screw ø6 this far from the edge of a plate and of a member along it: 3 d, on the half millimetre of a plate of 70 on the edge of a joist. */
+export const EDGE = 17.5;
+/** The rule a noggin comes from, which is also the plan it is on: the floor over a crawl space, a floor between the storeys, or the roof. */
+export const nogginRule = (h, up) => (up ? (h.levels?.[1] && !h.onFloor ? 'rule:storey.plateNoggin' : 'rule:wall.topNoggin') : h.onFloor ? 'rule:storey.plateNoggin' : 'rule:crawl.plateNoggin');
+
 /** The horizontal force along a wall (kN design) at its top or its bottom plate: the wind forces per wall of stability.js. */
 export const wallForce = (h, wall, at) => windForce(h, wall.id, at);
 

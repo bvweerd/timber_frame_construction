@@ -6,9 +6,10 @@ import { ROLE } from '../../core/roles.js';
 import { plateAnchors } from './connections.js';
 import { result } from './bracing.js';
 import { timberFloor } from './frame.js';
-import { EDGE, nogginRule, noggins, nogginRows } from './walltops.js';
+import { noggins, nogginRows } from './walltops.js';
 import { screw, worst } from './planks.js';
-import { farthest, inWall, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
+import { blocking, infill } from './wallblocks.js';
+import { EDGE, farthest, inWall, plateClass, present, solids, surroundings, wallForce } from './wallfix.js';
 import { norm } from '../../core/geometry.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, T = 45, BESIDE = 600;
@@ -48,64 +49,6 @@ function onSlab(h, w, A, s, members) {
   us.sort((x, y) => x - y);
   for (const u of us) b.hardware({ id: p.item, pos: A.p(u, v, T), n: [0, 0, 1], axis: A.d(1, 0, 0), size: bolt ? [40, 40, 4] : [20, 20, 2], label: bolt ? 'anchor bolt' : 'hammer-in plug', note: bolt ? 'bottom plates of the exterior and the bracing interior walls to the slab, at the places on the foundation plan and the wall drawings' : 'bottom plates of the other interior walls to the slab; mind the pipes of a floor heating' });
   return { kind: bolt ? 'bolt' : 'plug', u: us, need, each: p.each, F: wallForce(h, w, 'foot'), points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
-}
-
-/**
- * Blocks 45 × 95 on the flat between the joists that cross under a wall, flush with their top, where the joists meet end to
- * end under it and leave no room for a screw: the wall pushes them against the next joist. Returns those placed.
- */
-function blocking(h, w, A, s, { z, on, clear, need, count, R }) {
-  const m = (s.p + s.q) / 2, cross = on.filter((x) => x.u1 - x.u0 <= 200 && x.v1 > m - 47 && x.v0 < m + 47).sort((a, c) => a.u0 - c.u0), free = [], out = [];
-  for (let i = 0, end = -Infinity; i < cross.length; i++) {
-    const u0 = end, u1 = cross[i].u0; end = Math.max(end, cross[i].u1);
-    if (u1 - u0 < 200 || u1 - u0 > 1300) continue;
-    if (s.near.some((x) => x.kind !== 'hardware' && x.u1 > u0 + 1 && x.u0 < u1 - 1 && x.v1 > m - 46 && x.v0 < m + 46 && x.z1 > z - T + 1 && x.z0 < z - 1)) continue;
-    const at = []; for (let u = u0 + 60; u <= u1 - 60 && at.length < 4; u += 10) if (clear(u) && (!at.length || u - at.at(-1) >= 90)) at.push(u);
-    if (at.length) free.push({ u: (u0 + u1) / 2, u0, u1, m, at });
-  }
-  while (free.length && (need > 1e-6 || count > 0)) {
-    const f = farthest(free.filter((g) => !out.includes(g)), out, [s.bottom[0].u0, s.bottom.at(-1).u1]);
-    if (!f) break;
-    // two screws in each, more where the wind asks for them in all of them
-    const g = f.x, k = Math.min(g.at.length, Math.max(2, Math.ceil(need / R / free.length)));
-    g.at = k === g.at.length ? g.at : k === 1 ? [g.at[0]] : Array.from({ length: k }, (_, i) => g.at[Math.round((i * (g.at.length - 1)) / (k - 1))]);
-    g.R = k * R; need -= g.R; count -= k; out.push(g);
-  }
-  for (const [i, g] of out.entries()) {
-    A.box('Block under an interior wall', '45x95', [g.u0, m - 47.5, z - T], [g.u1, m + 47.5, z], { role: ROLE.plateNoggin, groups: ['structural'], origin: nogginRule(h, false), element: `footblock/${w.id}/${i}`, note: `on the flat between the joists under the bottom plate of wall ${w.id}, over the joint of the joists, an angle bracket at each end` });
-    for (const [u, d] of [[g.u0, 1], [g.u1, -1]]) h.b.angleBracket({ c: A.p(u, m, z - T), nA: A.d(d, 0, 0), nB: A.d(0, 0, -1), note: 'both ends of the noggins over and under interior walls' });
-  }
-  return out;
-}
-
-/**
- * A pair of joists along a wall with a joist's thickness between them (they stand clear of blocks on end, crawlblocks.js)
- * leaves the plate over the gap: pieces 45 × 95 upright in it, flush with the top of the joists, screwed through both.
- * Returns those placed.
- */
-function infill(h, w, A, s, { z, on, clear, need, count, R }) {
-  const run = on.filter((x) => x.u1 - x.u0 > 400), D = 95, LEN = 400, free = [], out = [], cls = h.b.cat.calcClass('45x95');
-  const one = Math.min(R, screw(h.rules.structure, 'structural_screw_6', cls, T, T, h, h.rules.structure.wind.duration));
-  for (const l of run) for (const r of run) {
-    const m = (l.v1 + r.v0) / 2; if (Math.abs(r.v0 - l.v1 - T) > 1 || m < s.p + EDGE || m > s.q - EDGE) continue;
-    const lo = Math.max(l.u0, r.u0, s.bottom[0].u0), hi = Math.min(l.u1, r.u1, s.bottom.at(-1).u1);
-    for (let u0 = lo; u0 <= hi - LEN; u0 += 20) {
-      if (s.near.some((x) => x.kind !== 'hardware' && x.u1 > u0 + 1 && x.u0 < u0 + LEN - 1 && x.v1 > l.v1 + 1 && x.v0 < r.v0 - 1 && x.z1 > z - D + 1 && x.z0 < z - 1)) continue;
-      const at = []; for (let u = u0 + 60; u <= u0 + LEN - 60 && at.length < 3; u += 10) if (clear(u) && (!at.length || u - at.at(-1) >= 90)) at.push(u);
-      if (at.length > 1) free.push({ u: u0 + LEN / 2, u0, u1: u0 + LEN, m, at, l, r, R: at.length * one });
-    }
-  }
-  while (need > 1e-6 || count > 0) {
-    const f = farthest(free.filter((g) => out.every((x) => Math.abs(x.u - g.u) >= LEN)), out, [s.bottom[0].u0, s.bottom.at(-1).u1]);
-    if (!f) break;
-    out.push(f.x); need -= f.x.R; count -= f.x.at.length;
-  }
-  for (const [i, g] of out.entries()) {
-    A.box('Infill between two joists', '45x95', [g.u0, g.l.v1, z - D], [g.u1, g.r.v0, z], { role: ROLE.plateNoggin, groups: ['structural'], origin: nogginRule(h, false), element: `footinfill/${w.id}/${i}`, note: `upright between the two joists under the bottom plate of wall ${w.id}, flush with their top` });
-    // as many screws into the joists as the plate has in it, in turn from either joist
-    for (const [j, u] of g.at.entries()) A.screw([u + 30, j % 2 ? g.r.v1 : g.l.v0, z - D + 30], [0, j % 2 ? -1 : 1, 0], { through: T, receive: T, penetration: 35, type: 'structural_screw_6', label: 'joist – infill under an interior wall' });
-  }
-  return out;
 }
 
 /** On a timber floor: screws ø6 through the plate and the floor boards into the rim joist, the joists or noggins. */
@@ -197,7 +140,7 @@ export function wallJoints(h) {
   for (const lv of h.levels ?? [h]) {
     for (const x of lv.footing ?? []) out[x.w.id] = { foot: { kind: x.kind, u: x.u }, ...(x.rim ? { rim: x.rim, sill: x.sill } : {}), ...(x.nogg?.length || x.blocks?.length ? { footNoggins: [...x.nogg, ...x.blocks].map((g) => g.u) } : {}) };
     for (const x of lv.strapped ?? []) out[x.wall] = { ...out[x.wall], straps: x.u };
-    for (const x of lv.tops ?? []) out[x.w.id] = { ...out[x.w.id], top: { u: x.u, rim: x.floor }, ...(x.nogg.length ? { topNoggins: x.nogg.map((g) => g.u) } : {}) };
+    for (const x of lv.tops ?? []) out[x.w.id] = { ...out[x.w.id], top: { u: x.u, rim: x.floor }, ...(x.nogg.length || x.blocks?.length ? { topNoggins: [...x.nogg, ...(x.blocks ?? [])].map((g) => g.u) } : {}) };
   }
   for (const { x, y, lv } of past) {
     const w = walls.get(x.wall), v = walls.get(y.wall), p = [0, 1].map((k) => w.a[k] + w.u[k] * y.to), u = (p[0] - v.a[0]) * v.u[0] + (p[1] - v.a[1]) * v.u[1];
