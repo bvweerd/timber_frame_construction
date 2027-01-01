@@ -61,4 +61,9 @@ export const checks = [
     if (one && Math.abs(one.at[0] + 334) > 15) fail(`the pad at ${one.at[0].toFixed(0)}`);
     const r = m.strength.find((x) => /^Slab: one pad under/.test(x.member)); if (!r?.ok || !(r.utilisation > 0.85)) fail(`one pad: ${r?.utilisation}`);
   }],
+  ['a steep roof: the screws of the gable rafter reach the sloping plate under it', (fail) => {
+    // 220 / cos 43° = 300.8 mm of rafter, 45 / cos 43° = 61.5 mm of plate under it: a screw of 300 stays in the rafter, 350 ends 49 mm in the plate
+    const m = model('storeyAndHalfTie', (p) => { p.building.roof.pitch = 43; }), L = m.fixings.filter((f) => /^gable rafter – top plate of the gable wall/.test(f.label)).map((f) => f.L); internal(m, fail, '43°');
+    if (!L.length || L.some((x) => x !== 350)) fail(`screws of ${[...new Set(L)]} mm, 350 expected`);
+  }],
 ];
