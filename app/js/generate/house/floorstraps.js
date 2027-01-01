@@ -76,7 +76,7 @@ export function floorStraps(h, lower, axesOf, members) {
   }
   const top = (re) => rows.filter((r) => re.test(r.check)).reduce((a, r) => (!a || r.u > a.u ? r : a), null);
   if (count) result(b, 'anchor', 'Hold-downs of the sheathed panels, upper storey', `${count} steel straps 40 × 2 past the floor, up to ${most} anchor nails 4.0 × 40 in each end`, [top(/nails/), top(/net section/)], 'longer closed walls along the wind or two straps on doubled studs – ask the engineer.', 'strength.holdDown');
-  if (open.length) b.message('info', `Hold-downs of the upper storey with no stud of a wall under them: ${open.join(', ')}. The fitting on the end stud goes with a rod through the floor; the structural engineer designs what holds it there (a doubled joist tied down at its supports, or closed wall elsewhere).`, 'strength.holdDown');
+  if (open.length) b.message('info', `Hold-downs of the upper storey with no stud of a wall under them: ${open.join('; ')}. The fitting on the end stud goes with a rod through the floor; the structural engineer designs what holds it there (a doubled joist tied down at its supports, or closed wall elsewhere).`, 'strength.holdDown');
 }
 
 /**

@@ -53,7 +53,7 @@ function compile() {
   const fixed = (k) => k.replace(/\{\d+\}/g, '');
   return Object.keys(book).filter((k) => /\{\d+\}/.test(k)).sort((a, b) => fixed(b).length - fixed(a).length).map((k) => ({
     re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&').replace(/\\\.(?=\\\{|$)/g, '\\.(?!\\d)').replace(/\\\{\d+\\\}/g, '([^]*?)')}$`),   // a full stop, not the point in 9.1
-    to: book[k], sentence: k.endsWith('.'), named: k.startsWith('{0}: '), small: fixed(k).length < 20 && !/[;:]/.test(k),   // a name ({0} post {1}) takes no part of a list
+    to: book[k], sentence: k.endsWith('.'), named: k.startsWith('{0}: '), list: k.includes('; '), small: fixed(k).length < 20 && !/[;:]/.test(k),   // a name ({0} post {1}) takes no part of a list
     order: [...k.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1])),
   }));
 }
@@ -82,7 +82,7 @@ function fromPattern(s) {
   const fill = (p, m) => { const v = Object.fromEntries(p.order.map((n, i) => [n, tm(m[i + 1])])); return p.to.replace(/\{(\d+)\}/g, (x, n) => v[n] ?? x); };
   const known = (x) => book[x] != null || (patterns ?? []).some((p) => !p.named && fits(p, x));
   // on a place of a name no part of a list, unless it is known as it stands; and no half of one (holes for the | screws)
-  const whole = (y) => !/[;:] | –( |$)| (the|a|an|of|for)$/.test(y) || known(y);
+  const whole = (y) => !/[;:] | –( |$)| (the|a|an|of|for|its|on|in)$/.test(y) || known(y);
   /** @returns {RegExpMatchArray | null} */
   const fits = (p, x) => { const m = x.match(p.re); return m && m.slice(1).every((y) => balanced(y) && (!p.small || whole(y))) ? m : null; };
   // a sentence: first the sentences, then the parts that could swallow one
@@ -111,12 +111,17 @@ export function tm(text) {
   if (lang === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
   const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
   if (book[s]) return before + book[s] + after;
+  if (book[`${s}.`]) return before + book[`${s}.`].replace(/\.$/, '') + after;   // a sentence on a place of a pattern that has its full stop
+  if (s.endsWith('.') && book[s.slice(0, -1)]) return `${before}${book[s.slice(0, -1)]}.${after}`;
+  if (/^\d+( and \d+)+$/.test(s)) return before + s.replaceAll(' and ', ` ${book.and ?? 'and'} `) + after;   // 10 and 15 mm
   if (s.endsWith(';')) return `${before}${tm(s.slice(0, -1))};${after}`;   // a list that runs on in the sentence: A; B; then …
   const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
   const plain = (x) => { const m = x.match(/^(.*?)( \d+(?: × \d+| mm)*)$/); return book[x] ?? (m && book[m[1]] ? book[m[1]] + m[2] : null); };   // also with its size behind it
   if (list.length > 1 && list.every(plain)) return before + list.map(plain).join('; ') + after;
   const strip = s.match(/^Roof strip (\d+) – ([^]+)$/);   // a message about one strip of the roof
   if (strip) return `${before}${tm(`Roof strip ${strip[1]}`)} – ${tm(strip[2])}${after}`;
+  // a list (Kitchen: 1.1 of 1.5 m²; Bedroom: …): one by one, unless a pattern knows it with its semicolons
+  if (list.length > 1 && !s.endsWith('.') && !(patterns ??= compile()).some((p) => p.list && p.re.test(s)) && list.every((x) => tm(x) !== x)) return before + list.map(tm).join('; ') + after;
   const made = fromPattern(s);
   if (made != null) return before + made + after;
   const n = s.match(/^(.*?\p{L})( \d+| [a-z]+\d+)$/u);   // a name with its number: Bedroom 2, wall i3

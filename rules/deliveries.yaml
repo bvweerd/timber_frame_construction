@@ -46,7 +46,7 @@ stages:
 # quantity; `step`: when the building has that step. Brackets and nails find their own first use (analysis/deliveries.js).
 early:
   - {stage: frame, goods: "^mineral_wool", note: "header|between the joists 45"}
-  - {stage: foundation, goods: "^(pex|protective_pipe|water_manifold|sewer_|pipe_tie|tap_box)", step: pipes_crawl}
+  - {stage: foundation, goods: "^(pex|protective_pipe|water_manifold|sewer_(?!vent_hood)|pipe_tie|tap_box)", step: pipes_crawl}
 
 order: [foundation, frame, roof, shell, services, inside, finish]
 
