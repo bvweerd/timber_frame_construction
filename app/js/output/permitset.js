@@ -6,6 +6,7 @@ import { viewFrame } from './project2d.js';
 import { permitPlan } from './permitplan.js';
 import { permitElevation, permitRoofPlan, permitSection } from './permitviews.js';
 import { permitSitePlan, groundSection } from './permitsite.js';
+import { toScale } from './svgkit.js';
 
 /** What the application still misses from the user: [key, text]. @param {any} prj @param {(s: string) => string} t */
 export function permitMissing(prj, t = (x) => x) {
@@ -38,13 +39,7 @@ export function permitSheets(model, prj, rules, t, { full, quad }) {
   const add = (id, title, views) => out.push([id, title, views]);
   // the municipalities ask 1:100 for plans and elevations (rules/permit.yaml, drawings).
   // drawn for the scale it is printed at: k px per mm of paper, so the text keeps its size at 1:200 and 1:400
-  const fit = (make, scales, cell, k = 5) => {
-    for (const d of scales) {
-      const svg = make(k / d), [, w, h] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg) ?? [];
-      if (!svg || d === scales.at(-1) || (Number(w) / k <= cell.w && Number(h) / k <= cell.h)) return [svg, [d], cell];
-    }
-    return ['', scales, cell];
-  };
+  const fit = (make, scales, cell, k = 5) => toScale((d) => make(k / d), scales, cell);
   add('A-01', storeys > 1 ? 'Ground floor plan' : 'Floor plan', [fit((s) => permitPlan(model, prj, t, { s }), [100, 200], full)]);
   for (let k = 1; k < storeys; k++) add(`A-01-${k + 1}`, 'Upper floor plan', [fit((s) => permitPlan(model, prj, t, { s, storey: k }), [100, 200], full)]);
   // no elevation of a side that is the existing building (an extension)

@@ -95,8 +95,8 @@ function partition(h, R, s, e, zc, door) {
     // beside the other insulated attic no wool and no foil: plasterboard on both faces and in the reveal of the doorway
     const D2 = warmBuildUp(h, R).D2, dA = door ? (door.c1 - door.c0) * (door.z1 - door.z0) / 1e6 : 0;
     b.quantity('gypsum_13', 2 * Math.max(0, inner - dA) + (door ? ((2 * (door.z1 - door.z0) + door.c1 - door.c0) * (140 + D2)) / 1e6 : 0), `the partition between the insulated attics of roof strips ${s.id + 1} and ${n}, both faces and the reveal of its doorway`);
-    b.insideStep(`Partition between the insulated attics of roof strips ${s.id + 1} and ${n}: the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten, a header over the doorway; mineral wool and the wind barrier foil only above and beside the lower attic, the vapour barrier there taped to that of both slopes, plasterboard on both faces.`);
-  } else b.insideStep(`Partition of the storage attic towards the cold attic of roof strip ${n}: the wind barrier foil on the outside, the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten; mineral wool between them and against the end joist, the vapour barrier taped to that of the slope.`);
+    b.step('inside', `Partition between the insulated attics of roof strips ${s.id + 1} and ${n}: the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten, a header over the doorway; mineral wool and the wind barrier foil only above and beside the lower attic, the vapour barrier there taped to that of both slopes, plasterboard on both faces.`);
+  } else b.step('inside', `Partition of the storage attic towards the cold attic of roof strip ${n}: the wind barrier foil on the outside, the studs hung from the end rafters and their collar tie, the foot 10 mm clear of the floor behind its batten; mineral wool between them and against the end joist, the vapour barrier taped to that of the slope.`);
   if (made.length) carried(h, R, s, e, Math.max(...made), made.length);
 }
 

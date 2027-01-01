@@ -100,7 +100,7 @@ export const checks = [
   }],
   ['groundwork: plans and details in the drawing set', (fail) => {
     for (const [n, want] of [['referenceHouse', ['Setting out, excavation and drain', 'Bar list', 'Corner of the slab edge', 'A drain through the slab']], ['crawlHouse', ['Setting out, excavation and drain', 'Bar list', 'at the footing of the crawl space']]]) {
-      const svg = drawingSet(run(project[n](), cat, rules), rules, (x) => x, { date: '2026-01-01' }).map((s) => s.svg).join('');
+      const svg = drawingSet(run(project[n](), cat, rules), rules, (x) => x, { date: '2026-01-01' }).map((s) => s.svg).join('').replace(/<\/text><text[^>]*>/g, ' ');   // a long title stands on two lines
       for (const w of want) if (!svg.includes(w)) fail(`${n}: ${w} is not in the drawing set`);
       if (/NaN|undefined/.test(svg.replace(/[\w-]*undefined[\w-]+/g, ''))) fail(`${n}: a drawing has NaN or undefined`);
     }

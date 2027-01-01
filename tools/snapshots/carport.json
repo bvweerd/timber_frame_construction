@@ -71,7 +71,7 @@
   "gutter_hook_100 ×9",
   "wire_nail_75 ×2693",
   "batten_screw ×381",
-  "sheet_screw ×44",
+  "sheet_screw ×97",
   "roofing_nails ×2",
   "panel_nail ×30"
  ],
@@ -83,10 +83,10 @@
  "costs": {
   "timber": 33508,
   "fixings": 3470,
-  "items": 23802,
+  "items": 23866,
   "units": 0,
-  "materials": 19133,
-  "total": 79913
+  "materials": 21296,
+  "total": 82140
  },
  "weight": 2104,
  "geometry": {

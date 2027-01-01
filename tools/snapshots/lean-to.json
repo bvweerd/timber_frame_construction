@@ -157,10 +157,10 @@
   "unit_packer ×2",
   "window_house:980x1280 ×1",
   "osb_nail ×439",
-  "staple ×430",
+  "staple ×558",
   "wire_nail_75 ×1012",
   "batten_screw ×256",
-  "sheet_screw ×59",
+  "sheet_screw ×101",
   "panel_nail ×625",
   "trim_nail ×86",
   "panel_nail_70 ×1031",
@@ -177,10 +177,10 @@
  "costs": {
   "timber": 9167,
   "fixings": 1525,
-  "items": 15723,
+  "items": 15777,
   "units": 54637,
-  "materials": 68466,
-  "total": 149518
+  "materials": 70768,
+  "total": 151874
  },
  "weight": 4253,
  "geometry": {

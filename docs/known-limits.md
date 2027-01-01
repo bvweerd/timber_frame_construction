@@ -75,6 +75,9 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   than BFS 2024:7 7 kap. 11 § asks of a dwelling. A wood stove in a sauna gets no message.
 - The electric heater of an exhaust air heat pump: no monthly temperatures per municipality; they are estimated from Fgeo.
 
+- Paint, floor finish, skirting and the filling of the joints inside are in the budget, not on the shopping list; the last steps say so.
+- The cover batten nails (35 per m², Svenskt Trä as quoted by a search result) look high for battens c/c 600; the source itself was not read.
+
 ## Climate impact of the materials
 
 - Only the manufacture (A1–A3) of what is bought, to compare variants with; it is no *klimatdeklaration*. The generic factors are

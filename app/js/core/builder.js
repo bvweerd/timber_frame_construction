@@ -3,6 +3,7 @@
 //
 // A part is a convex polygon extruded over a thickness. `parts` holds timber only (it is cut, fixed, counted and
 // checked); everything else (piers, roofing, flashing, hardware) is a `shape`: drawn and weighed, not cut.
+import { stepRank } from './steporder.js';
 import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
 import { ROLE } from './roles.js';
@@ -108,7 +109,8 @@ export class Builder {
     this.messages = [];
     /** @type {string[]} */
     this.steps = [];
-    /** @type {string[]} */ this.insideSteps = [];
+    /** the id of each step (core/steporder.js) @type {string[]} */
+    this.stepIds = [];
     /** @type {{ label: string, value: string }[]} */
     this.info = [];
     /** @type {any[]} */
@@ -326,10 +328,12 @@ export class Builder {
   adjusted(text) { this.message('warning', text, 'adjusted'); }
   /** @param {string} label @param {string} value */
   infoLine(label, value) { this.info.push({ label, value }); }
-  /** @param {string} text */
-  step(text) { this.steps.push(text); }
-  /** A step of the work inside, after the ceiling (insulated gables, a storage attic): it is known before the build sequence is written. */
-  insideStep(text) { this.insideSteps.push(text); }
+  /** A step of the build sequence, put at its place (core/steporder.js) whenever it is written. @param {string} id @param {string} text */
+  step(id, text) {
+    const r = stepRank(id); let i = this.stepIds.length;
+    while (i && stepRank(this.stepIds[i - 1]) > r) i--;
+    this.stepIds.splice(i, 0, id); this.steps.splice(i, 0, text);
+  }
   /** Dimension line. view: front|side|top ; dir: h|v ; side: top|bottom|left|right */
   dimension(view, p1, p2, dir, side, level = 0, text = undefined) { this.dimensions.push({ view, p1, p2, dir, side, level, text }); }
 

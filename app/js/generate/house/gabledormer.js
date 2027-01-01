@@ -7,6 +7,7 @@
 // jack rafters of the roof from the valley rafter up to the upper header. Valley flashing (*ränndalsplåt*) on a valley
 // board in the boarding. Snow drifted into the valleys (EN 1991-1-3 5.3.4) counts on the whole dormer roof and on the
 // jack rafters of the roof beside it: on the safe side, as it falls towards the ridges.
+import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -241,7 +242,7 @@ function gableShapes(h, R, d, Lg, { ext, lo, e0 }) {
   const ridge = (G.xh0 - f) / 1000, valley = Math.hypot(Math.hypot(am - d.aL, G.xh0 - xv(d.aL)), tp(am) - tp(d.aL)) / 1000, eaves = 2 * (xv(e0) - f) / 1000;
   const t = m2.toFixed(1), cl = (cheek + gable).toFixed(1), id = d.id;
   b.quantity('roof_boarding_23', m2, `dormer ${id} roof ${t} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `dormer ${id}: ${t} m² + overlap`);
+  b.item('roof_underlay', underlay(h.rules.framing.underlay, [false, true].map((to) => ({ m2: m2 / 2, up: (am - e0) / cG, to }))).rolls, `dormer ${id}: ${t} m² + overlap`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `dormer ${id}, over each rafter`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `dormer ${id}, c/c ${cov.batten_spacing_mm}`);
   if (kind === 'concrete_tiles') { b.quantity('concrete_tile', m2, `dormer ${id} roof ${t} m²`); b.quantity('ridge_tile', ridge, `dormer ${id}: its ridge`); }

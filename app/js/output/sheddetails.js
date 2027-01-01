@@ -11,7 +11,7 @@ function clearAt(model, F, from, box, block) {
   return from;
 }
 
-/** @param {any} model @param {(s: string) => string} [t] @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]} */
+/** @param {any} model @param {(s: string) => string} [t] @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[], draw: (d?: number) => string }[]} */
 export function shedDetails(model, t = (x) => x) {
   const L = model.layout, P = (r) => things(model).filter((d) => d.role === r); if (!L?.depth || !P(ROLE.rafter).length || !P(ROLE.pier).length) return [];
   const FY = { r: [0, 1, 0], up: [0, 0, 1], n: [1, 0, 0] }, FX = { r: [1, 0, 0], up: [0, 0, 1], n: [0, -1, 0] }, FZ = { r: [1, 0, 0], up: [0, 1, 0], n: [0, 0, 1] };
@@ -49,5 +49,5 @@ export function shedDetails(model, t = (x) => x) {
       { at: [x0 - 30, y0 - 30], to: [x0 + 160, y0 - 110], text: t('corner boards 22 × 95 over the ends of the cladding, screwed into the corner studs') },
       { at: [x0 + 400, y0 - 11], to: [x0 + 460, y0 + 200], text: t('lying cladding, two screws in every stud, the ends sawn square and painted before they go up') },
     ] }]);
-  return D.map(([id, d]) => ({ id, title: d.title, structure: false, scales: [10, 20], svg: crop(model, { minW: 560, ...d }, 0.4) }));
+  return D.map(([id, d]) => { const draw = (k = 10) => crop(model, { minW: 560, ...d }, 4 / k); return { id, title: d.title, structure: false, scales: [10, 20], svg: draw(), draw }; });
 }

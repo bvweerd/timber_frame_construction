@@ -1,5 +1,6 @@
 // The layers of a roof: outside the boarding (*råspont*), underlay, battens and covering; inside the insulation with its
 // eaves ventilation, the vapour barrier and the ceiling under trusses or between rafters; and their quantities.
+import { underlay } from '../common.js';
 import { flatCeiling } from './loftladder.js';
 import { seatOf } from './rafternotch.js';
 import { ofStrip, stripRoof, underside } from './roofplan.js';
@@ -78,7 +79,7 @@ export function covering(h, R, g, out) {
     for (const p of pieces.filter((x) => x.ce === ce)) b.shape({ name: 'Fascia', role: ROLE.fascia, poly: [[p.u, ce, zf], [p.v, ce, zf], [p.v, ce, zf + 145], [p.u, ce, zf + 145]].map((q) => A.p(...q)), n: A.d(0, sd, 0), axis: R.F.along, t: 22, colour: '#f1ede4', layer: 'cladding' });
     // the lines the water leaves the roof over, for the gutters and the roof safety (drainage.js, roofsafety.js)
     for (const p of pieces.filter((x) => x.ce === ce && !x.step)) out.eavesRuns.push({ sd, u: p.u, v: p.v, c: ce, z: zT(ce), depth: g.hT, tan: R.tan, build: R.build, reach: Math.abs(cm - ce), covering: R.roof.covering });
-    out.area += m2; out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
+    out.area += m2; if (m2 > 0) out.slopes.push({ m2, up: slope, to: sd > 0 && !R.mono }); out.eaves += pieces.filter((x) => x.ce === ce).reduce((x, p) => x + p.v - p.u, 0) / 1000;
     for (const e of [0, 1]) if (!s.ends[e]) {
       out.barge += slope / 1000;
       if (bt && !s.hip) (out.vergeRuns ??= []).push({ a: e ? a1 : a0, dir: e ? 1 : -1, cm, ce, zT, bt, depth: g.hT, wall: sd < 0 ? s.c0 : s.c1, at: e ? s.a1 : s.a0, past: 0 });
@@ -278,12 +279,14 @@ export const counterBattens = (h) => ((h.project.building.roof.structure ?? 'tru
 export function roofQuantities(h, R, out) {
   const { b } = h, m2 = out.area, cov = R.cov, c = R.roof.covering, t = m2.toFixed(1), ridges = out.hips ? 'ridge and hips' : 'ridges';
   if (cov.boarding) b.quantity('roof_boarding_23', m2, `roof ${t} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `${t} m² roof + overlap; strips parallel to the eaves, 10 cm overlap`);
+  const U = underlay(h.rules.framing.underlay, out.slopes);
+  b.item('roof_underlay', U.rolls, `${t} m² roof: ${Math.round(U.metres)} m of strips parallel to the eaves, 10 cm overlap, over the ridge`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `along the slope, c/c 600${counterBattens(h)}`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `c/c ${cov.batten_spacing_mm}`);
   if (c === 'concrete_tiles') { b.quantity('concrete_tile', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_tile', out.ridge, ridges); }
   if (c === 'sheet_metal') { b.quantity('roof_sheet', m2, `roof ${t} m²`); if (out.ridge) b.quantity('ridge_cap', out.ridge, ridges); }
   if (out.valleys) b.quantity('valley_flashing', out.valleys, 'in the valleys, on a valley board in the boarding (ränndal), laps of 150 mm');
+  if (c !== 'shingles') b.quantity('verge_flashing', out.barge, 'along the verges, over the edge of the covering and the barge board');
   if (out.monoTop) b.quantity('mono_top_flashing', out.monoTop, 'the high edge of the mono-pitch roof, over the fascia and the top of the covering');
   if (c === 'shingles') {
     b.item('shingles', Math.ceil((m2 * 1.1) / 2), `${t} m² + 10 % cutting waste, starter row and ridge`);

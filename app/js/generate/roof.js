@@ -2,7 +2,7 @@
 // roof boarding (råspont), underlay + shingles, drip edge, fascia, barge boards with fillers.
 // Ported from `spanten` and `dak` in Buildplans ontwerpen/tuinhuis.js and bouwstenen/dak.js (docs/provenance.md).
 import { norm, clip } from '../core/geometry.js';
-import { spacedPositions, fillBoards } from './common.js';
+import { spacedPositions, fillBoards, underlay } from './common.js';
 import { ROLE } from '../core/roles.js';
 
 /**
@@ -115,7 +115,8 @@ export function roofing(c) {
     for (const xs of xR) for (const dz of [-30, 30]) b.screw({ pos: [xs + 22.5, s * (yE + 22), zb + 72.5 + dz], dir: [0, -s, 0], through: 22, receive: hR, penetration: 50, type: 'deck_screw', label: 'fascia – rafter' });
   }
   const m2 = (2 * Lsl * (xD1 - xD0)) / 1e6, m2t = m2.toFixed(1);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `${m2t} m² roof + overlap; strips parallel to the eaves, 10 cm overlap`);
+  const U = underlay(rules.framing.underlay, [false, true].map((to) => ({ m2: m2 / 2, up: Lsl, to })));
+  b.item('roof_underlay', U.rolls, `${m2t} m² roof: ${Math.round(U.metres)} m of strips parallel to the eaves, 10 cm overlap, over the ridge`);
   b.item('shingles', Math.ceil((m2 * 1.1) / 2), `${m2t} m² + 10 % cutting waste, starter row and ridge`);
   b.item('roofing_nails', Math.max(1, Math.ceil(m2 / 15)), 'about 4 nails per shingle strip + underlay');
   b.item('drip_edge', dripPieces, `eaves and verges (${(dripLength / 1000).toFixed(1)} m, 2 m lengths with 100 mm overlap)`);

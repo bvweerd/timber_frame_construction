@@ -106,5 +106,5 @@ export function warmAttic(h, R, out) {
 /** The step of the insulation, once for all the attics (after their partitions). @param {any} h @param {any} out */
 export function warmSteps(h, out) {
   const kinds = new Map(out.warm.parts.map((p) => [`${p.bu.th}/${p.bu.D2}`, p.bu]));
-  for (const W of kinds.values()) h.b.insideStep(`Storage attic: mineral wool ${W.th} between the rafters (the 50 mm gap under the råspont stays open from the eaves to the ridge), cross battens 45 × ${W.D2} c/c 600 under the rafters with wool between, the vapour barrier taped to that of the walls, plasterboard; the gables likewise; the ceiling under the collars with ${W.fill} mm loose-fill blown onto it.`);
+  for (const W of kinds.values()) h.b.step('inside', `Storage attic: mineral wool ${W.th} between the rafters (the 50 mm gap under the råspont stays open from the eaves to the ridge), cross battens 45 × ${W.D2} c/c 600 under the rafters with wool between, the vapour barrier taped to that of the walls; the gables likewise; the ceiling under the collars with ${W.fill} mm loose-fill blown onto it; the plasterboard after the airtightness test.`);
 }

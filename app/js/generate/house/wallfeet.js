@@ -151,13 +151,18 @@ export function wallJoints(h) {
   return out;
 }
 
-/** The steps for the joints of the walls: at the floor between the storeys, and at the top before the ceilings. @param {any} b @param {any} h @param {'floor' | 'top'} where */
+/** The steps for the joints of the walls: under the lowest timber floor, at the floor between the storeys, and at the top before the ceilings. @param {any} b @param {any} h @param {'ground' | 'floor' | 'top'} where */
 export function jointSteps(b, h, where) {
   const up = (h.levels ?? []).find((lv) => lv.onFloor), top = up ?? h, noggin = (l) => l?.some((x) => x.nogg?.length || x.blocks?.length);
-  if (where === 'floor') {
-    const straps = up?.holdDowns?.some((x) => x.straps?.some(Boolean));
-    b.step(`Joints at the intermediate floor, by the wall drawings (sheets K) and the floor framing plan: the rim joists and the joists toe-screwed to the top plates, closer in the walls that take much wind${noggin(h.tops) || noggin(up?.footing) ? '; noggins (kortlingar) 45 × 95 on the flat between the joists over and under the interior walls that run along them, an angle bracket at each end, before the floor boards' : ''}; the bottom plates of the upper walls screwed through the floor into the rim joist, a joist or a noggin, never into the boards alone${straps ? '; the steel straps (hålband) from the end studs of the braced panels past the floor onto the studs below, every nail as drawn, before the wind barrier and the plasterboard go over them' : ''}.`);
+  if (where === 'ground') {
+    if (timberFloor(h) && noggin(h.footing)) b.step(h.cellar ? 'cellar_noggins' : 'crawl_noggins', 'Noggins under the walls on the floor, when the joists lie and before the floor chipboard: noggins (kortlingar) 45 × 95 on the flat between the joists under the walls that stand between them, an angle bracket at each end, at the places in the wall drawings (sheets K); the bottom plates are screwed into them later.');
     return;
   }
-  b.step(`Joints at the tops of the walls, before the ceilings and the loft insulation, by the wall drawings (sheets K) and the roof framing plan: the trusses, rafters or joists screwed to the top plates of the exterior walls, the gables too: that joint takes the wind into the walls${noggin(top.tops) ? '; noggins (kortlingar) 45 × 95 on the flat between them over the interior walls that run along them, an angle bracket at each end, two screws in the top plate' : ''}.`);
+  if (where === 'floor') {
+    if (!up) return;
+    const straps = up?.holdDowns?.some((x) => x.straps?.some(Boolean));
+    b.step('joint_floor', `Joints at the intermediate floor, by the wall drawings (sheets K) and the floor framing plan: the rim joists and the joists toe-screwed to the top plates, closer in the walls that take much wind${noggin(h.tops) || noggin(up?.footing) ? '; noggins (kortlingar) 45 × 95 on the flat between the joists over and under the interior walls that run along them, an angle bracket at each end, before the floor boards' : ''}; the bottom plates of the upper walls screwed through the floor into the rim joist, a joist or a noggin, never into the boards alone${straps ? '; the steel straps (hålband) from the end studs of the braced panels past the floor onto the studs below, every nail as drawn, before the wind barrier and the plasterboard go over them' : ''}.`);
+    return;
+  }
+  b.step('joint_tops', `Joints at the tops of the walls, before the ceilings and the loft insulation, by the wall drawings (sheets K) and the roof framing plan: the trusses, rafters or joists screwed to the top plates of the exterior walls, the gables too: that joint takes the wind into the walls${noggin(top.tops) ? '; noggins (kortlingar) 45 × 95 on the flat between them over the interior walls that run along them, an angle bracket at each end, two screws in the top plate' : ''}.`);
 }

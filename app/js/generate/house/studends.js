@@ -56,6 +56,6 @@ export function placeStudEnds(h, axesOf, members) {
 /** The step for them, after the walls. @param {any} h */
 export function studEndStep(h) {
   const all = (h.levels ?? [h]).flatMap((/** @type {any} */ lv) => lv.studEnds ?? []), of = (/** @type {boolean} */ screws) => all.filter((/** @type {any} */ x) => !!x.n === screws).map((/** @type {any} */ x) => x.wall).join(', ');
-  if (of(true)) h.b.step(`Stud ends against the wind, while the walls lie flat: four screws ø5 instead of two through each plate into every stud of the walls ${of(true)}.`);
-  if (of(false)) h.b.step(`Stud ends against the wind, while the walls lie flat: an angle bracket 70 at the top and the bottom of every stud of the walls ${of(false)}, 4 + 4 anchor nails each.`);
+  if (of(true)) h.b.step('stud_ends', `Stud ends against the wind, while the walls lie flat: four screws ø5 instead of two through each plate into every stud of the walls ${of(true)}.`);
+  if (of(false)) h.b.step('stud_ends', `Stud ends against the wind, while the walls lie flat: an angle bracket 70 at the top and the bottom of every stud of the walls ${of(false)}, 4 + 4 anchor nails each.`);
 }

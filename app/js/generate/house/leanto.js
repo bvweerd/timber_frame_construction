@@ -4,7 +4,7 @@
 // its cladding; studs and cladding in the triangles over the gable walls; the cold attic over the ceiling of the strip
 // (loose-fill on the joists, ventilated in at the eaves and out through grilles in the triangles). Svenskt Trä, "Tak över
 // uterum": the roof beams bear on a bärlina at the house wall, a flashing behind the wall's cladding.
-import { spacedPositions, clsOf } from '../common.js';
+import { spacedPositions, clsOf, underlay } from '../common.js';
 import { materialId } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { windBarrier } from './facade.js';
@@ -141,7 +141,7 @@ function leanCovering(h, hU, fl, L) {
   b.shape({ name: 'Fascia of the lean-to roof', role: ROLE.fascia, poly: [[aL, zf - 10], [aR, zf - 10], [aR, zf - 10 + fh], [aL, zf - 10 + fh]].map(([a, z]) => F.xy(a, X(-L.ov - 22), z)), n: F.xy(0, sg, 0), axis: F.xy(1, 0, 0), t: 22, colour: '#e8e4da', layer: 'cladding' });
   const len = (aR - aL) / 1000, m2 = (len * (L.xh + L.ov)) / L.ca / 1000;
   if (boarding) b.quantity('roof_boarding_23', m2, `lean-to roof ${m2.toFixed(1)} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `lean-to roof ${m2.toFixed(1)} m² + overlap, turned up the upper wall behind the flashing`);
+  b.item('roof_underlay', underlay(rules.framing.underlay, [{ m2, up: (L.xh + L.ov) / L.ca }]).rolls, `lean-to roof ${m2.toFixed(1)} m² + overlap, turned up the upper wall behind the flashing`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, 'lean-to roof, along the slope over each rafter');
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `lean-to roof, c/c ${cov.batten_spacing_mm}`);
   const c = h.project.building.roof.covering;
@@ -150,6 +150,7 @@ function leanCovering(h, hU, fl, L) {
   if (c === 'shingles') { b.item('shingles', Math.ceil((m2 * 1.1) / 2), `lean-to roof ${m2.toFixed(1)} m² + 10 %`); b.item('drip_edge', Math.ceil((len + 2 * (L.xh + L.ov) / L.ca / 1000) / 1.9), 'lean-to roof: eaves and verges'); }
   const verges = (2 * (L.xh + L.ov)) / L.ca / 1000;
   b.quantity('fascia_board', len + verges, 'lean-to roof: fascia along the eaves, barge boards on the triangles');
+  if (c !== 'shingles') b.quantity('verge_flashing', verges, 'lean-to roof: along the verges');
   b.quantity('abutment_flashing', len, `where the lean-to roof meets wall ${L.upper} (vägganslutning), ${C.flashing_up_mm} mm up behind its cladding`);
   b.quantity('eaves_flashing', len, 'lean-to roof: on the boarding along the eaves, down into the gutter');
   L.m2 = m2;
