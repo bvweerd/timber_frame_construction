@@ -61,9 +61,10 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 22 hold-downs, the pull 4.5 kN at the ends of a panel of 1277 mm in wall i7, utilisation 45 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.38 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
-  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 17 % (wind into the top of wall south: 21 screws of the trusses, rafters or joists on it).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 45 % (wind into the top of wall east: 26 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 65 % (wind into the top of wall i7: 12 screws).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north2, wing, north, west; they are on the shopping list.",
+  "[info] strength.anchors: Feet of the outer walls on the concrete: anchor bolts through the bottom plates, utilisation 38 % (bottom plate of wall south: 12 anchor bolts, the force along the wall and the wind square to it together).",
   "[info] slab.holdDownPads: Slab: 10 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i1, i2, i3, i4, i5, i6, i7: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.82 kN/m², edge of the roof 1.17 kN/m² (design), utilisation 11 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 49 l/s of air this house exhausts it gives at most about 3.9 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.3 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.30). The installer checks it against the curves of the maker.",
@@ -247,23 +248,23 @@
  "fixings": [
   [
    "structural_screw_5×100",
-   991
+   42
   ],
   [
    "structural_screw_5×120",
-   1456
+   2405
   ],
   [
    "structural_screw_5×80",
    1904
   ],
   [
-   "structural_screw_6×100",
-   6
+   "structural_screw_5×90",
+   51
   ],
   [
    "structural_screw_6×120",
-   674
+   680
   ],
   [
    "structural_screw_6×140",
@@ -275,7 +276,7 @@
   ],
   [
    "structural_screw_6×80",
-   224
+   173
   ]
  ],
  "items": [
@@ -388,11 +389,11 @@
  ],
  "costs": {
   "timber": 58290,
-  "fixings": 5733,
+  "fixings": 5448,
   "items": 69864,
   "units": 549378,
   "materials": 498366,
-  "total": 1181631
+  "total": 1181346
  },
  "weight": 54125,
  "geometry": {

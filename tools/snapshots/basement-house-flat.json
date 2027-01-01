@@ -75,10 +75,10 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 24 hold-downs, the pull 4.0 kN at the ends of a panel of 1415 mm in wall east, utilisation 40 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.39 kN/m², net -0.57 kN/m² (design, 0.9 × dead load), 0.24 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.57 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
-  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 54 % (wind into the top of wall east: 18 screws of the trusses, rafters or joists on it).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 68 % (wind into the top of wall east: 18 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 42 % (wind into the top of wall i1: 18 screws).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
-  "[info] strength.racking: Feet of the walls on the timber floor: screws through the floor into the rim joists, the joists or noggins, utilisation 98 % (rim joist on the sill under wall east: 16 toe screws ø5).",
+  "[info] strength.racking: Feet of the walls on the timber floor: screws through the floor into the rim joists, the joists or noggins, utilisation 98 % (bottom plate of wall east on the floor: 17 screws ø6).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.84 kN/m², edge of the roof 1.20 kN/m² (design), utilisation 23 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 4.2 kW. Its electric heater gives the rest, and part of the hot water: about 1 % of the heat of a year, counted in the energy number (seasonal factor 2.29). The installer checks it against the curves of the maker.",
   "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 4.2 kW (39 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
@@ -257,6 +257,10 @@
  ],
  "fixings": [
   [
+   "structural_screw_5×100",
+   44
+  ],
+  [
    "structural_screw_5×120",
    1949
   ],
@@ -266,19 +270,19 @@
   ],
   [
    "structural_screw_5×80",
-   1781
+   1785
   ],
   [
-   "structural_screw_6×100",
-   50
+   "structural_screw_5×90",
+   42
   ],
   [
    "structural_screw_6×120",
-   514
+   520
   ],
   [
    "structural_screw_6×140",
-   218
+   219
   ],
   [
    "structural_screw_6×160",
@@ -286,7 +290,7 @@
   ],
   [
    "structural_screw_6×80",
-   227
+   185
   ]
  ],
  "items": [
@@ -395,11 +399,11 @@
  ],
  "costs": {
   "timber": 82208,
-  "fixings": 5068,
+  "fixings": 5013,
   "items": 74429,
   "units": 424815,
   "materials": 599436,
-  "total": 1185956
+  "total": 1185901
  },
  "weight": 15034,
  "geometry": {

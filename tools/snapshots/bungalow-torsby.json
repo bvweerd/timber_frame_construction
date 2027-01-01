@@ -76,9 +76,10 @@
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 34 hold-downs, the pull 4.4 kN at the ends of a panel of 1065 mm in wall east, utilisation 44 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.42 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
-  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 89 % (wind into the top of wall west: 16 screws of the trusses, rafters or joists on it).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 97 % (wind into the top of wall west: 17 screws of the trusses, rafters or joists on it).",
   "[info] strength.racking: Tops of the bracing interior walls: screws from the trusses, joists or noggins above, utilisation 52 % (wind into the top of wall i3: 9 screws).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
+  "[info] strength.anchors: Feet of the outer walls on the concrete: anchor bolts through the bottom plates, utilisation 79 % (bottom plate of wall west: 9 anchor bolts, the force along the wall and the wind square to it together).",
   "[info] slab.holdDownPads: Slab: 16 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i4, i5, i6, i7, i8, i9: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.89 kN/m², edge of the roof 1.26 kN/m² (design), utilisation 17 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.size: Energy: Air/water heat pump (luft/vatten) of about 6 kW: 70 % of the 2.3 kW at -19.7 °C is 1.6 kW, the next size the makers sell; it gives about 90-95 % of the heat of a year, the coldest days the rest from its electric heater (a rule of thumb of the municipal energy advisers). The installer sizes it with the hot water and the borehole or the outdoor unit.",
@@ -358,11 +359,11 @@
   ],
   [
    "structural_screw_5×100",
-   1617
+   700
   ],
   [
    "structural_screw_5×120",
-   750
+   1667
   ],
   [
    "structural_screw_5×70",
@@ -373,12 +374,12 @@
    1677
   ],
   [
-   "structural_screw_6×100",
-   6
+   "structural_screw_5×90",
+   96
   ],
   [
    "structural_screw_6×120",
-   1114
+   1120
   ],
   [
    "structural_screw_6×140",
@@ -390,23 +391,15 @@
   ],
   [
    "structural_screw_6×80",
-   421
+   326
   ],
   [
    "structural_screw_8×160",
    35
   ],
   [
-   "structural_screw_8×200",
-   20
-  ],
-  [
-   "structural_screw_8×240",
-   440
-  ],
-  [
    "structural_screw_8×280",
-   398
+   831
   ],
   [
    "structural_screw_8×350",
@@ -526,11 +519,11 @@
  ],
  "costs": {
   "timber": 139928,
-  "fixings": 14885,
+  "fixings": 15305,
   "items": 90565,
   "units": 490177,
   "materials": 447479,
-  "total": 1183034
+  "total": 1183454
  },
  "weight": 47032,
  "geometry": {

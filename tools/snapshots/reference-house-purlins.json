@@ -71,8 +71,9 @@
   "[info] wall.top: Interior wall i4: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall i5: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall i6: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
-  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 48 % (wind into the top of wall north: 26 screws of the trusses, rafters or joists on it).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 59 % (wind into the top of wall north: 26 screws of the trusses, rafters or joists on it).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
+  "[info] strength.anchors: Feet of the outer walls on the concrete: anchor bolts through the bottom plates, utilisation 83 % (bottom plate of wall east: 10 anchor bolts, the force along the wall and the wind square to it together).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.86 kN/m², edge of the roof 1.23 kN/m² (design), utilisation 14 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 38 l/s of air this house exhausts it gives at most about 3.1 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.0 kW. Its electric heater gives the rest, and part of the hot water: about 4 % of the heat of a year, counted in the energy number (seasonal factor 2.20). The installer checks it against the curves of the maker.",
   "[info] energy.design: Energy: the heat loss at the design winter temperature -13.3 °C (DVUT, Stockholm: no municipality chosen) is about 5.0 kW (47 W/m² Atemp), without the wood stove and without hot water; Exhaust air heat pump (frånluftsvärmepump) is priced in the budget. Its size is the installer's choice.",
@@ -271,12 +272,12 @@
    1804
   ],
   [
-   "structural_screw_6×100",
-   6
+   "structural_screw_5×90",
+   42
   ],
   [
    "structural_screw_6×120",
-   588
+   594
   ],
   [
    "structural_screw_6×140",
@@ -284,7 +285,7 @@
   ],
   [
    "structural_screw_6×80",
-   166
+   124
   ],
   [
    "structural_screw_8×160",

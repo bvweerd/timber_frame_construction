@@ -87,7 +87,7 @@
   "[info] strength.hanger: Joist hangers: 47 hangers, every hole nailed with the anchor nails of the shopping list, utilisation 93 % (upper header of a dormer on the trimmers, with 6.0 kN sideways).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.41 kN/m², net -0.65 kN/m² (design, 0.9 × dead load), 0.17 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.65 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
-  "[info] strength.racking: Tops of the exterior walls, ground storey: screws of what lies on the top plate, utilisation 97 % (wind into the top of wall east: 18 toe screws ø5 of the rim joist and the floor joists).",
+  "[info] strength.racking: Tops of the exterior walls, ground storey: screws of what lies on the top plate, utilisation 99 % (wind into the top of wall east: 19 toe screws ø5 of the rim joist and the floor joists).",
   "[info] strength.racking: Tops of the bracing interior walls, ground storey: screws from the trusses, joists or noggins above, utilisation 38 % (wind into the top of wall i2: 6 noggins over it, 12 screws).",
   "[info] wall.top: Interior wall south2: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] wall.top: Interior wall south2-2: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
@@ -96,6 +96,8 @@
   "[info] wall.top: Interior wall j6: no joists, trusses or rafters, and no room for noggins, over most of its top plate; its top is held by the walls it joins, and it does not brace the house against the wind.",
   "[info] strength.joint: Stud ends: the wind asks for four screws ø5 instead of two through the top and the bottom plate into every stud of the walls east2, west2, in one row across the plate, 50 mm from its edges and about 30 apart; they are on the shopping list.",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west, k2-front; they are on the shopping list.",
+  "[info] strength.anchors: Feet of the outer walls on the concrete, ground storey: anchor bolts through the bottom plates, utilisation 97 % (bottom plate of wall east: 9 anchor bolts, the force along the wall and the wind square to it together).",
+  "[info] strength.racking: Feet of the walls on the timber floor, upper storey: screws through the floor into the rim joists, the joists or noggins, utilisation 13 % (bottom plate of wall east2 on the floor: 22 screws ø6).",
   "[info] slab.holdDownPads: Slab: 6 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i3, i5: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.87 kN/m², edge of the roof 1.24 kN/m² (design), utilisation 16 % (suction on the counter battens: nails through the boarding in the rafters or trusses).",
   "[info] energy.power: Energy: Exhaust air heat pump (frånluftsvärmepump) does not cover the coldest days: out of the 50 l/s of air this house exhausts it gives at most about 4.0 kW (product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s), and at -13.3 °C the house needs 5.0 kW. Its electric heater gives the rest, and part of the hot water: about 0 % of the heat of a year, counted in the energy number (seasonal factor 2.31). The installer checks it against the curves of the maker.",
@@ -449,11 +451,11 @@
   ],
   [
    "structural_screw_5×100",
-   16
+   24
   ],
   [
    "structural_screw_5×120",
-   2671
+   2682
   ],
   [
    "structural_screw_5×70",
@@ -461,31 +463,31 @@
   ],
   [
    "structural_screw_5×80",
-   1988
+   1990
   ],
   [
    "structural_screw_5×90",
-   12
+   110
   ],
   [
    "structural_screw_6×100",
-   51
+   8
   ],
   [
    "structural_screw_6×120",
-   758
+   780
   ],
   [
    "structural_screw_6×140",
-   182
+   175
   ],
   [
    "structural_screw_6×160",
-   20
+   29
   ],
   [
    "structural_screw_6×80",
-   267
+   209
   ],
   [
    "structural_screw_8×160",
@@ -497,7 +499,7 @@
   ],
   [
    "structural_screw_8×240",
-   32
+   6
   ],
   [
    "structural_screw_8×280",
@@ -505,7 +507,7 @@
   ],
   [
    "structural_screw_8×300",
-   24
+   18
   ],
   [
    "structural_screw_8×350",
@@ -573,7 +575,7 @@
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
   "hold_down ×10",
-  "expansion_bolt_120 ×65",
+  "expansion_bolt_120 ×66",
   "heat_source_exhaust_air_heat_pump ×1",
   "towel_radiator_water ×2",
   "radiator_valves ×9",
@@ -633,11 +635,11 @@
  ],
  "costs": {
   "timber": 144587,
-  "fixings": 10209,
-  "items": 89942,
+  "fixings": 9674,
+  "items": 89951,
   "units": 414322,
   "materials": 392442,
-  "total": 1051502
+  "total": 1050976
  },
  "weight": 34984,
  "geometry": {
@@ -727,7 +729,7 @@
   "shape: Wind barrier": "88 a431eb814e2e",
   "shape: Wind barrier (eaves)": "4 720cd361eb0c",
   "shape: Wind barrier (gable)": "4 0ccb5f7d0eb4",
-  "shape: anchor bolt": "65 55b5f49dfb34",
+  "shape: anchor bolt": "66 43bd308bc2d7",
   "shape: angle bracket 70": "140 5ad9c1bbe973",
   "shape: hold-down": "10 3967f3f2e347",
   "shape: joist anchor": "66 c1c024b012c9",
