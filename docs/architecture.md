@@ -264,9 +264,10 @@ go through it too.
 - **When `npm run offline` was forgotten** `npm run check` and CI fail. On the site no update would come, so every six hours the worker compares
   its list with the site (it starts this itself, so a page that crashes at its start is repaired too). After a difference that is still there a
   quarter of an hour later, new pages take everything from the site and what is kept serves only without internet, until list and site agree
-  again. When the site itself does not answer (also a 404 for everything) nothing changes.
-- **Links** with `?template=` or `#p=` can come from a newer version than the one that is kept. Such a load takes everything from the
-  site, as without a worker; without an answer within five seconds it opens with what is kept.
+  again. Until then it compares every hour. Only a site that
+  still has this worker in `app/sw.js` counts: an outage, a 404 or another page for everything changes nothing. A request gets at most a minute.
+- **Links** with `?template=` or `#p=` can come from a newer version than the one that is kept. The worker first asks the site for its `app/sw.js`:
+  the same list, or no answer within five seconds: what is kept opens, whole. Another list: this load takes everything from the site, as without a worker.
 - **Known**: at the very first visit with the worker the page itself may come from the HTTP cache (ten minutes on GitHub Pages) and be one
   deploy older than what is kept. A file it asks for later is then of the newer version; the next load is right.
 - **Switch it off for everybody**: `cp tools/sw-off.js app/sw.js`, commit, deploy; `npm run offline -- --check` accepts it. A browser takes it at the next visit,
