@@ -214,7 +214,7 @@ function sizeStrip(h) {
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
     return { G: (gC + gJ) * wf + I.g * wq, Q: I.q * wq, roof: 0, own: 0, floor: wq > 0 };
   };
-  // what tieroof.js checks the joist as tie with: the case with the largest moment of the ceiling
+  // the joist as tie in tieroof.js: the case with the largest moment of the ceiling
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };
   const res = pick.r.result;
   b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} ${pick.r.cls} c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
