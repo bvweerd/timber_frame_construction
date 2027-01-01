@@ -290,6 +290,7 @@
   "duct_insulation_m ×12",
   "outdoor_vent ×6",
   "shaft_hatch ×1",
+  "gutter_corner_100 ×4",
   "downpipe_75_3000 ×8",
   "gutter_outlet_100 ×8",
   "downpipe_bend_75 ×16",
@@ -299,7 +300,6 @@
   "gutter_100_4000 ×12",
   "gutter_100_2000 ×2",
   "gutter_joint_100 ×18",
-  "gutter_corner_100 ×4",
   "gutter_hook_100 ×86",
   "roof_ladder_tiles_2400 ×3",
   "roof_ladder_tiles_1200 ×1",
@@ -359,8 +359,8 @@
   "fixings": 4430,
   "items": 71744,
   "units": 436630,
-  "materials": 385297,
-  "total": 945228
+  "materials": 385486,
+  "total": 945417
  },
  "weight": 41899,
  "geometry": {

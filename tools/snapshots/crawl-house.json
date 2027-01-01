@@ -88,7 +88,8 @@
   "[info] rooms.handle: Doors with less than 500 mm of free floor beside the handle side, on the side they open towards: d4 (Hall) – a wheelchair cannot get beside the leaf to pull it open; hinge the door on the other side, or move it along the wall (practice after SS 91 42 21, verify).",
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
-  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it."
+  "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
+  "[info] windows.child: Child safety catches on the windows and doors w2: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm."
  ],
  "parts": [
   "1 Cavity batten 28x70 5302.5 ×1",
@@ -279,7 +280,7 @@
  ],
  "items": [
   "pier_bracket ×12",
-  "concrete_pier ×12",
+  "concrete_pier ×24",
   "foundation_vent ×11",
   "inspection_well ×2",
   "starter_corner_12 ×12",
@@ -385,10 +386,10 @@
  "costs": {
   "timber": 82208,
   "fixings": 4648,
-  "items": 72667,
+  "items": 75535,
   "units": 424815,
   "materials": 416836,
-  "total": 1001174
+  "total": 1004042
  },
  "weight": 15034,
  "geometry": {

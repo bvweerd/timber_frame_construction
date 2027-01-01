@@ -97,6 +97,7 @@
   "[info] type.info: Detached house (villa): Building permit (bygglov) and start notice (startbesked) needed; a certified kontrollansvarig (KA) follows the work.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
   "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
+  "[info] windows.child: Child safety catches on the windows and doors w1, w2, w7, w8: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm.",
   "[warning] slope.door: Door d1: the ground outside lies 935 mm under the floor: 5 step(s) and the threshold, each at most 175 mm; a landing as wide as the door with a railing where it is more than 500 mm above the ground. Stairs outside are not generated: plan them, or a terrace at this wall.",
   "[warning] slope.door: Door d2: the ground outside lies 1035 mm under the floor: 5 step(s) and the threshold, each at most 175 mm; a landing as wide as the door with a railing where it is more than 500 mm above the ground. Stairs outside are not generated: plan them, or a terrace at this wall."
  ],
@@ -289,7 +290,7 @@
  ],
  "items": [
   "pier_bracket ×12",
-  "concrete_pier ×12",
+  "concrete_pier ×24",
   "foundation_vent ×11",
   "inspection_well ×2",
   "starter_corner_12 ×12",
@@ -395,10 +396,10 @@
  "costs": {
   "timber": 82208,
   "fixings": 4648,
-  "items": 72667,
+  "items": 75535,
   "units": 425005,
   "materials": 423442,
-  "total": 1007970
+  "total": 1010838
  },
  "weight": 15036,
  "geometry": {
