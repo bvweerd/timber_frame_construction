@@ -5975,5 +5975,21 @@
  "short stud behind a sheet joint": "kort regel bakom skivskarv",
  "Wind barrier board, exterior gypsum 9 mm, 1200 × 3000": "Utegips / vindskyddsskiva 9 mm (GU9) 1200×3000",
  "OSB/3 11 mm, 1200 × 2500": "OSB/3 11 mm 1200×2500",
- "OSB/3 11 mm, 1200 × 2700": "OSB/3 11 mm 1200×2700"
+ "OSB/3 11 mm, 1200 × 2700": "OSB/3 11 mm 1200×2700",
+ ", in two staggered rows where two sheets meet on a stud": ", i två förskjutna rader där två skivor möts på en regel",
+ "Bracing of the exterior walls, chosen automatically: OSB 11 mm on the inside of the studs. With the wind barrier board alone the wind here reaches {0} % of what the walls hold. Choose the bracing in the settings of the house to decide it yourself.": "Stabilisering av ytterväggarna, automatiskt vald: OSB 11 mm på insidan av reglarna. Med enbart vindskyddsskivan når vinden här {0} % av vad väggarna klarar. Välj stabiliseringen i husets inställningar för att bestämma själv.",
+ "Racking{0}: the OSB on the studs is nailed c/c {1} along all its edges instead of {2} (EN 1995-1-1 9.2.4.2){3}; the extra nails are on the shopping list.": "Stabilisering{0}: OSB på reglarna spikas c/c {1} längs alla kanter i stället för {2} (EN 1995-1-1 9.2.4.2){3}; de extra spikarna finns på inköpslistan.",
+ "Stud ends against the wind, while the walls lie flat: an angle bracket 70 at the top and the bottom of every stud of the walls {0}, 4 + 4 anchor nails each.": "Regeländar mot vinden, medan väggarna ligger ned: ett vinkelbeslag 70 upptill och nedtill på varje regel i väggarna {0}, 4 + 4 ankarspik vardera.",
+ "Stud ends against the wind, while the walls lie flat: four screws ø5 instead of two through each plate into every stud of the walls {0}.": "Regeländar mot vinden, medan väggarna ligger ned: fyra skruvar ø5 i stället för två genom varje syll och hammarband i varje regel i väggarna {0}.",
+ "Stud ends: the wind asks for an angle bracket 70 with 4 + 4 anchor nails at the top and the bottom of every stud of the walls {0}, beside the two screws; they are on the shopping list.": "Regeländar: vinden kräver ett vinkelbeslag 70 med 4 + 4 ankarspik upptill och nedtill på varje regel i väggarna {0}, utöver de två skruvarna; de finns på inköpslistan.",
+ "Stud ends: the wind asks for four screws ø5 instead of two through the top and the bottom plate into every stud of the walls {0}, in one row across the plate, 50 mm from its edges and about 30 apart; they are on the shopping list.": "Regeländar: vinden kräver fyra skruvar ø5 i stället för två genom hammarband och syll i varje regel i väggarna {0}, i en rad tvärs över virket, 50 mm från kanterna och cirka 30 isär; de finns på inköpslistan.",
+ "the joints of the studs with the top and bottom plates": "reglarnas förband med hammarband och syll",
+ "end of a stud under the wind on four screws ø5{0} (wall {1})": "regelände under vind på fyra skruvar ø5{0} (vägg {1})",
+ "end of a stud under the wind on an angle bracket 70 (wall {0})": "regelände under vind på ett vinkelbeslag 70 (vägg {0})",
+ "studs closer together or a lower wall – ask the engineer.": "tätare reglar eller en lägre vägg – fråga konstruktören.",
+ "stud end: third and fourth screw, for the wind": "regelände: tredje och fjärde skruven, för vinden",
+ "at both ends of the studs of the outer walls, for the wind: wall {0}": "i båda ändar av ytterväggarnas reglar, för vinden: vägg {0}",
+ "automatic: OSB where the wind asks for it": "automatiskt: OSB där vinden kräver det",
+ "automatic": "automatiskt",
+ "BFS 2024:12": "BFS 2024:12"
 }

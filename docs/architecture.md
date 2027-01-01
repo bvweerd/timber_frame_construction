@@ -120,7 +120,8 @@ vb and terrain from the project site, defaults and coefficients in `rules/struct
 load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,
 eq. 6.23, and bearing on the bottom plate) and the post studs under a ridge beam, the racking of the house in both
 directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; only sheets fixed to the
-load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 11 on
+load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing` empty: the generator (`generate/index.js bracedHouse`) builds the house again with OSB where the wind gives an error
+without it, says so (`choice.sheathing`, `layout.sheathing`) and leaves the project as it is; `none`: the wind barrier alone, an error if that is too little; `osb` adds OSB 11 on
 the inside of the load-bearing studs, `projectBuildUps`, `wall.sheathing: osb | none` on one exterior wall, `wallBuildUp`; sliding on the anchor
 bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
 `generate/house/sheetframe.js` plans every layer of sheets with its frame (`l.sheets`: joints, rows, the board by `size_mm` and `longer` in the

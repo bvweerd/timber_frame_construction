@@ -89,4 +89,16 @@ export const checks = [
     if (!m.shapes.some((x) => x.role === 'windStrap') || !m.quantities.get('wind_strap_40')) fail('shed: no straps in its walls');
     if (!m.steps.some((x) => /Wind bracing, before the cladding/.test(x.text ?? x))) fail('shed: no step for the straps');
   }],
+  ['stability: the ends of the studs get the screws or the bracket the wind asks for', (fail) => {
+    const make = (/** @type {number} */ v, /** @type {string} */ terrain, /** @type {string} */ bu) => { const p = project.referenceHouse(); Object.assign(p.building, { sheathing: 'none', buildUps: { ...p.building.buildUps, exterior: bu } }); Object.assign(p.site, { windSpeed: v, terrain, snowLoad: 1.5 }); return model(p); };
+    // by hand: qp 0.540 · 1.365 · (1.2 + 0.2) · 0.6 · 2.5 / 2 = 0.774 kN; two screws of 0.27 hold 0.55, four 1.09
+    const a = make(27, 'III', 'wall_standard_195'), r = row(a, /^Stud ends/, /four screws/), screws = (/** @type {any} */ m) => m.fixings.filter((/** @type {any} */ f) => /third and fourth/.test(f.label ?? '')).length;
+    about(fail, 'stud end (kN)', r?.value, 0.774); about(fail, 'four screws (kN)', r?.limit, 1.09);
+    if (!screws(a) || screws(a) % 2 || !a.steps.some((x) => /four screws ø5/.test(x.text ?? x))) fail(`${screws(a)} extra screws drawn, or no step`);
+    if (screws(model(project.referenceHouse()))) fail('extra screws at 24 m/s, where two hold');
+    // a stud of 170 has no room for four in a row: a bracket at each end
+    const c = make(27, '0', 'wall_standard_170'), n = c.items.find((/** @type {any} */ x) => x.id === 'angle_bracket_70')?.count ?? 0;
+    if (!row(c, /^Stud ends/, /angle bracket 70/) || n < 60) fail(`studs of 170 on the open coast: ${n} brackets`);
+    for (const m of [a, c]) for (const x of m.messages) if (/^(check|material)\./.test(x.code)) fail(x.text);
+  }],
 ];

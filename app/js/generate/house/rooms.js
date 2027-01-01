@@ -97,7 +97,10 @@ function openingAt(lv, o) {
 function freeCircle(lv, poly, band) {
   const f = freeFloor(lv, poly, band);
   if (f) return Math.min(f[2] - f[0], f[3] - f[1]);
-  const [x0, y0, x1, y1] = box(poly), fc = Math.max(0, ...lv.walls.map(face)), step = 50;
+  const [x0, y0, x1, y1] = box(poly), step = 50;
+  // the thickest finished wall along the edges of this room, not of the whole house
+  const along = (x) => poly.some((a, i) => { const q = poly[(i + 1) % poly.length], d = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1; return Math.abs((x.u[0] * (q[1] - a[1]) - x.u[1] * (q[0] - a[0])) / d) < 0.01 && Math.abs((a[0] - x.a[0]) * x.u[1] - (a[1] - x.a[1]) * x.u[0]) < 50; });
+  const near = lv.walls.filter(along), fc = Math.max(0, ...(near.length ? near : lv.walls).map(face));
   let r = 0;
   for (let x = x0 + step / 2; x < x1; x += step) for (let y = y0 + step / 2; y < y1; y += step) {
     const p = [x, y];

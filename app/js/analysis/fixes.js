@@ -146,7 +146,7 @@ export function candidates(project, m, rules) {
   if (/^strength\.(racking|holdDown|diaphragm)$/.test(code)) {
     // a hold-down does not name its wind: across the ridge first, the side of the roof
     const dirs = /wind along x/.test(m.text) ? ['x'] : /wind along y/.test(m.text) ? ['y'] : (B.roof?.ridge ?? 'x') === 'x' ? ['y', 'x'] : ['x', 'y'];
-    return [...dirs.flatMap((d) => osbAlong(p, d)), ...osb(p), ...dirs.flatMap((d) => osbInner(p, d)), ...r(...(code === 'strength.racking' ? [] : ['pitch', 'covering']), 'structure')];
+    return [...dirs.flatMap((d) => osbAlong(p, d)), ...osb(p), ...dirs.flatMap((d) => osbInner(p, d)), ...(code === 'strength.racking' ? [] : r('pitch', 'covering')), ...r('structure')];
   }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
   if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];

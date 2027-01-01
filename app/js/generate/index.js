@@ -14,6 +14,7 @@ import { generateHouse } from './house/index.js';
 import { generateCarport } from './carport/index.js';
 import { percentOf } from '../core/rounding.js';
 
+const WIND_KIND = /^(racking|anchor|joint)$/;
 /** The errors OSB on the outer walls can take away. */
 const WIND = /^strength\.(racking|stud|holdDown|anchor|diaphragm)$/;
 
@@ -48,7 +49,7 @@ function bracedHouse(project, rules, fresh) {
   if (!wind.length || !project.heated || project.building.sheathing) return b;
   const o = built(generateHouse, { ...project, building: { ...project.building, sheathing: 'osb' } }, rules, fresh());
   if (o.exception || errors(o).length >= errors(b).length) return b;
-  const worst = Math.max(...b.strength.filter((/** @type {any} */ x) => ['racking', 'anchor', 'joint'].includes(x.kind) && !x.ok).map((/** @type {any} */ x) => x.utilisation));
+  const worst = Math.max(...b.strength.filter((/** @type {any} */ x) => WIND_KIND.test(x.kind) && !x.ok).map((/** @type {any} */ x) => x.utilisation));
   o.layout.sheathing = 'osb';
   o.message('info', `Bracing of the exterior walls, chosen automatically: OSB 11 mm on the inside of the studs. With the wind barrier board alone the wind here reaches ${percentOf(worst)} % of what the walls hold. Choose the bracing in the settings of the house to decide it yourself.`, 'choice.sheathing');
   return o;

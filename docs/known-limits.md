@@ -29,6 +29,7 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **The plate that carries the wind** (`diaphragm.js`): the ceiling and the floor are taken whole, without the stairs opening, a hatch or an interior
   wall that interrupts them; chords over the walls are checked only for the straps of an open roof. Straps are calculated for trusses on one
   gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
+- **Automatic OSB** is 11 mm the clear widths in the plan editor do not know of: choose the OSB there for exact widths.
 - **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
   A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
 - **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
