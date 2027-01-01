@@ -147,7 +147,9 @@ export function wallJoints(h) {
     for (const x of lv.tops ?? []) out[x.w.id] = { ...out[x.w.id], top: { u: x.u, rim: x.floor }, ...(x.nogg.length || x.blocks?.length ? { topNoggins: [...x.nogg, ...(x.blocks ?? [])].map((g) => g.u) } : {}) };
   }
   for (const { x, y, lv } of past) {
-    const w = walls.get(x.wall), v = walls.get(y.wall), p = [0, 1].map((k) => w.a[k] + w.u[k] * y.to), u = (p[0] - v.a[0]) * v.u[0] + (p[1] - v.a[1]) * v.u[1];
+    const w = walls.get(x.wall), v = walls.get(y.wall);
+    if (!v) { if (out[x.wall]) (out[x.wall].floorStraps ??= []).push({ u: y.u, n: y.n, up: true, reach: y.z1 - lv.z }); continue; }
+    const p = [0, 1].map((k) => w.a[k] + w.u[k] * y.to), u = (p[0] - v.a[0]) * v.u[0] + (p[1] - v.a[1]) * v.u[1];
     for (const [id, s] of [[x.wall, { u: y.u, n: y.n, up: true, reach: y.z1 - lv.z }], [y.wall, { u, n: y.n, up: false, reach: h.H - y.z0 }]]) if (out[id]) (out[id].floorStraps ??= []).push(s);
   }
   return out;

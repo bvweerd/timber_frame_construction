@@ -1,13 +1,14 @@
 // The pull at the ends of the sheathed panels of an upper storey goes past the floor into the wall below: a perforated
 // steel strap (hålband 40 × 2) from the end stud over the edge of the floor onto the stud under it, nailed to both (EN
 // 1995-1-1 8.3.1, 8.7). Where no stud stands there one is added when its place is free; where the wall has no wall under
-// it, its hold-down goes through the floor and the engineer designs what holds it there. Called by holddowns.js.
+// it the joists of the floor take it (floorties.js). Called by holddowns.js.
 import { ROLE } from '../../core/roles.js';
 import { norm } from '../../core/geometry.js';
 import { result } from './bracing.js';
 import { refOf } from './plan.js';
 import { inWall, plateClass, solids } from './wallfix.js';
 import { weakest } from '../common.js';
+import { floorTies } from './floorties.js';
 import { nailRk } from '../../structure/nailplate.js';
 
 const r2 = (x) => Math.round(x * 100) / 100, LEAN = 46;
@@ -62,7 +63,7 @@ export function floorStraps(h, lower, axesOf, members) {
     let n = X.min_nails; while (n < X.max_nails && strapCapacity(h, n, cls).nails < x.T) n++;
     x.straps = (x.at ?? []).map((f, i) => {
       const c = f + (i ? 22.5 : -22.5), p = path(h, lower, w, A, all, c, members);
-      if (!p) { open.push(`wall ${x.wall} at ${Math.round(f)} mm (${x.T.toFixed(1)} kN)`); return null; }
+      if (!p) { open.push({ x, i, w, A, c, n, R: strapCapacity(h, n, cls).nails }); return null; }
       if (p.added) solids(b, all);
       // from the upper nails, 15 d over the end of the stud, to the lower ones
       const z1 = 45 + X.end_mm + (n - 1) * X.step_mm + 20, z0 = p.zt - X.end_mm - (n - 1) * X.step_mm - 20, m = (c + p.c) / 2, L = Math.hypot(z1 - z0, c - p.c);
@@ -76,7 +77,9 @@ export function floorStraps(h, lower, axesOf, members) {
   }
   const top = (re) => rows.filter((r) => re.test(r.check)).reduce((a, r) => (!a || r.u > a.u ? r : a), null);
   if (count) result(b, 'anchor', 'Hold-downs of the sheathed panels, upper storey', `${count} steel straps 40 × 2 past the floor, up to ${most} anchor nails 4.0 × 40 in each end`, [top(/nails/), top(/net section/)], 'longer closed walls along the wind or two straps on doubled studs – ask the engineer.', 'strength.holdDown');
-  if (open.length) b.message('info', `Hold-downs of the upper storey with no stud of a wall under them: ${open.join(', ')}. The fitting on the end stud goes with a rod through the floor; the structural engineer designs what holds it there (a doubled joist tied down at its supports, or closed wall elsewhere).`, 'strength.holdDown');
+  const tied = open.length ? floorTies(h, solids(b, all), open) : null, lost = tied?.open ?? [];
+  if (tied?.n) result(b, 'anchor', 'Pull of the sheathed panels of the upper storey into the floor', `${tied.n} ends of panels with no stud under them, on blocks between the joists`, [/brackets at/, /screws/, /washer/, /nails in/, /splitting/, /bending/, /shear in/, /support/].map((re) => tied.rows.filter((r) => re.test(r.check)).reduce((a, r) => (!a || r.u > a.u ? r : a), null)).filter(Boolean), 'longer closed walls along the wind, or a wall under it – ask the engineer.', 'strength.holdDown');
+  if (lost.length) b.message('warning', `Hold-downs of the upper storey with no stud of a wall under them and no joist that holds them: ${lost.map(({ x, i }) => `wall ${x.wall} at ${Math.round(x.at[i])} mm (${x.T.toFixed(1)} kN)`).join(', ')}. Put a wall under them, move the wall over a joist or make more closed wall elsewhere; otherwise the structural engineer designs what holds them.`, 'strength.holdDown');
 }
 
 /**
