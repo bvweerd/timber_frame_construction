@@ -115,6 +115,7 @@ export const checks = [
     for (const [k, x, n] of /** @type {[string, any, number][]} */ ([['referenceHouse', m, 20], ['garage', g, 6]])) if (count(x, 'roof_underlay') !== n) fail(`${k}: ${count(x, 'roof_underlay')} rolls of underlay, by hand ${n}`);
     // verges by hand: four of 6.18 m, and four of 3.0 m of the garage
     if (Math.abs(got(m, 'verge_flashing') - 24.7) > 0.2 || Math.abs(got(g, 'verge_flashing') - 12) > 0.2) fail(`verge flashing: ${got(m, 'verge_flashing')} and ${got(g, 'verge_flashing')} m, by hand 24.7 and 12.0`);
+    if (got(model(project.carport()), 'eaves_vent')) fail('carport: a strip over a wall it does not have');
     if (!got(g, 'eaves_vent')) fail('garage: open eaves without a strip against birds');
     for (const [k, make] of Object.entries(project)) if (/^(referenceHouse|garage|lGableHouse|leanTo|annex|hipHouse|twoStorey)$/.test(k)) {
       const x = model(make());
