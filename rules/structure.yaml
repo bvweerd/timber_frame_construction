@@ -335,6 +335,12 @@ anchors:
   # a perforated strap 40 × 2 with 6 anchor nails 4.0 × 40 at each end: 6 · 1.66 · 0.9 / 1.3 = 6.9 kN (8.10), its net
   # section (4 holes ø5 out of 40, S250) more; taken lower for the end of the plate
   tension_strap: 5.0
+  # the same strap from the end stud of a sheathed panel past the floor onto the stud below: n anchor nails 4.0 × 40 in one
+  # line c/c 40 (10 d, kef 0.85, table 8.1), 1.66 kN each in C24 (8.10; nailRk, by the class of the studs), the first 15 d = 60 from the end of the stud (table 8.2);
+  # net section with 4 holes ø5, S250GD (fu 330, EN 10346): 0.9 · 20 · 2 · 330 / 1.25 = 9.5 kN. Calculated 2026-12-31;
+  # S250GD is what a Swedish declaration of hålband names (FAST, web search 2026-12-31); no table for 40 × 2 with 4.0 × 40 found:
+  # verify the strap that is bought (its holes and steel) against its declaration of performance.
+  floor_strap: {width: 40, thickness: 2, holes: 4, hole_d: 5, f_u: 330, gamma_M2: 1.25, k_ef: 0.85, gamma_M: 1.3, step_mm: 40, end_mm: 60, min_nails: 6, max_nails: 14, verify: true}
   # withdrawal of a washer-head screw ø8, 80 in C24 (8.40): 12.9 · 8 · 80 = 8.2 kN, · 0.9 / 1.3 = 5.7; the head governs
   screw_8_withdrawal: 3.0
   floor_screw_withdrawal: 1.5    # ø6 with 60 in the rim joist: 15 · 6 · 60 = 5.5 kN · 0.9 / 1.3 = 3.8, the head in the plate governs

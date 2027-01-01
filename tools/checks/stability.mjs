@@ -127,7 +127,7 @@ export const checks = [
     // ridge are under h / 4: 2.727 · 3.427; j6 is 3.67 m high, two sheets of 1200 (1200² / 1833 = 786 each): 1.571 · 3.306
     about(fail, 'wall j1 under the slopes (kN)', of('j1'), 9.35); about(fail, 'wall j6, 3.67 m high (kN)', of('j6'), 5.19);
     // 1531 of those 2727 mm stand from 289 to 2260, 2.97 m high at the ridge side: 5.915 · 0.561 · 2.97 / 1.971 = 5.00 kN, less its own weight 0.43
-    about(fail, 'pull at the end of wall j1 (kN)', row(m, /^Hold-downs of the sheathed panels, upper/, /^pull/)?.value, 4.57);
+    about(fail, 'pull at the end of wall j1 (kN)', Number(/wall j1 at \d+ mm \(([\d.]+) kN\)/.exec(m.messages.map((/** @type {any} */ x) => x.text).join('\n'))?.[1]), 4.57);
     // more wind than the walls of the real height pass on: the plate over the upper storey is over its capacity at 26 m/s
     const q = project.storeyAndHalfPurlins(); Object.assign(q.site, { windSpeed: 26, terrain: 'II' });
     if (!model(q).messages.some((/** @type {any} */ x) => x.type === 'error' && x.code === 'strength.diaphragm')) fail('storeyAndHalfPurlins at 26 m/s: nothing about the ceiling');

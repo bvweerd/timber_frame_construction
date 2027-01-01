@@ -50,11 +50,6 @@ export function plateAnchors(h, wall) {
   return bolted ? { item: 'expansion_bolt_120', each: A.expansion_bolt_shear, min: 300, n: Math.max(2, Math.ceil(len / HF.anchor_spacing_mm) + 1) } : { item: I.slab, each: 0, min: 300, n: Math.max(2, Math.ceil(len / I.spacing_mm) + 1) };
 }
 
-/** The bottom plates of the interior walls on the shopping list (the exterior ones: frame.js). */
-export function interiorPlates(h) {
-  for (const w of h.walls.filter((x) => !x.exterior && !x.cheek)) { const p = plateAnchors(h, w); h.b.item(p.item, p.n, `bottom plate of interior wall ${w.id}${p.item === 'plate_screw' ? '' : '; mind the pipes of a floor heating'}`); }
-}
-
 /**
  * The sill of a crawl space on its block wall against sliding: more anchors than c/c 1200 where the wind along the walls asks for
  * them, in every wall for its own share (with the twist) and together for the whole wind (the inner walls pass theirs through the floor).
@@ -63,8 +58,8 @@ export function sillAnchors(h, dir, Fd) {
   const { b, rules } = h, A = rules.structure.anchors, sp = rules.framing.house.anchor_spacing_mm;
   const on = h.walls.filter((w) => w.exterior && (Math.abs(w.u[0]) >= 0.5) === (dir === 'x')).map((w) => { const own = Math.ceil(w.len / sp) + 1, F = windForce(h, w.id); return { w, own, F, n: Math.max(own, Math.ceil(F / A.chemical_anchor_shear - 1e-9)) }; });
   const own = on.reduce((a, x) => a + x.own, 0), n = Math.max(on.reduce((a, x) => a + x.n, 0), Math.ceil(Fd / A.chemical_anchor_shear));
+  (h.sillNeed ??= {})[dir] = { n, walls: Object.fromEntries(on.map((x) => [x.w.id, x.n])) };     // placed by wallfeet.js
   if (n > own) {
-    b.item('chemical_anchor', n - own, 'extra sill anchors from the racking calculation');
     b.message('info', `Anchors: the wind along ${dir} needs ${n} anchors in the sills along ${dir} instead of ${own} at ${sp} c/c; the extra ${n - own} are on the shopping list.`, 'strength.anchors');
   }
   return { check: 'sliding: sill anchors in the foundation wall', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(n * A.chemical_anchor_shear), u: Fd / (n * A.chemical_anchor_shear), unit: 'kN' };
@@ -77,25 +72,22 @@ export function sillAnchors(h, dir, Fd) {
  * @param {any} lv storey @param {any} w eaves wall @param {number} line kN/m at its top plate @param {number} foot the same less the weight of the wall
  */
 function straps(lv, w, line, foot, rows) {
-  const { b, rules } = lv, A = rules.structure.anchors, T = A.tension_strap, sp = rules.framing.house.anchor_spacing_mm;
+  const { rules } = lv, A = rules.structure.anchors, T = A.tension_strap, sp = rules.framing.house.anchor_spacing_mm;
   const c = Math.min(sp, Math.floor((T / line) * 1000 / 600) * 600 || 600), opens = lv.openings.get(w.id) ?? [];
-  // the closed pieces between the openings: a strap at both ends (beside the opening or at the corner) and every c between them
-  let pieces = [[0, w.len]];
-  for (const o of opens) pieces = pieces.flatMap(([p, q]) => (p < o.u1 && q > o.u0 ? [[p, o.u0], [o.u1, q]] : [[p, q]])).filter(([p, q]) => q - p > 1);
+  // a strap at both ends of the wall, beside every opening and every c between them
   const sides = opens.map((o) => { const F = (line * (o.u1 - o.u0 + c)) / 2000; return { o, F, n: Math.min(2, Math.max(1, Math.ceil(F / T - 1e-9))), Fb: (foot * (o.u1 - o.u0 + sp)) / 2000 }; });
-  const n = pieces.reduce((a, [p, q]) => a + Math.ceil((q - p) / c) + 1, 0) + sides.reduce((a, x) => a + 2 * (x.n - 1), 0);
-  b.item('tension_strap', n, 'on the studs of the eaves walls and beside the openings (wind uplift)');
-  (lv.upliftStraps ??= []).push({ wall: w.id, n, spacing: c, line, sides: sides.map((x) => ({ opening: x.o.id, straps: x.n, F: r2(x.F) })) });
+  const at = { wall: w.id, spacing: c, line, sides: sides.map((x) => ({ opening: x.o.id, straps: x.n, bolts: 1, F: r2(x.F) })) };     // placed by floorstraps.js, the bolts by wallfeet.js
+  (lv.upliftStraps ??= []).push(at);
   rows.push({ check: `uplift on a steel strap over a stud of wall ${w.id}, c/c ${c}`, ref: 'EN 1995-1-1 8.2.3', value: r2((line * c) / 1000), limit: T, u: (line * c) / 1000 / T, unit: 'kN' });
   const top = sides.reduce((a, x) => (!a || x.F / x.n > a.F / a.n ? x : a), null);
   if (top) rows.push({ check: `uplift on the ${top.n === 1 ? 'strap' : '2 straps'} beside opening ${top.o.id} in wall ${w.id}`, ref: 'EN 1995-1-1 8.2.3', value: r2(top.F), limit: top.n * T, u: top.F / (top.n * T), unit: 'kN' });
   // into the slab: the bolt beside the opening, and as many more as the pull asks for (at most 3 in the foot of the wall there)
   if (!timberFloor(lv) && foot > 0 && sides.length) {
-    const Z = A.expansion_bolt_tension, list = sides.map((x) => ({ ...x, k: Math.min(3, Math.max(1, Math.ceil(x.Fb / Z - 1e-9))) })), more = list.reduce((a, x) => a + 2 * (x.k - 1), 0), worst = list.reduce((a, x) => (x.Fb / x.k > a.Fb / a.k ? x : a));
-    if (more) b.item('expansion_bolt_120', more, `beside the openings of wall ${w.id}, wind uplift`);
+    const Z = A.expansion_bolt_tension, list = sides.map((x) => ({ ...x, k: Math.min(3, Math.max(1, Math.ceil(x.Fb / Z - 1e-9))) })), worst = list.reduce((a, x) => (x.Fb / x.k > a.Fb / a.k ? x : a));
+    for (const [i, x] of list.entries()) at.sides[i].bolts = x.k;
     rows.push({ check: `uplift on the ${worst.k === 1 ? 'anchor bolt' : `${worst.k} anchor bolts`} beside opening ${worst.o.id} in wall ${w.id}`, ref: 'EN 1991-1-4, product data', value: r2(worst.Fb), limit: worst.k * Z, u: worst.Fb / (worst.k * Z), unit: 'kN' });
   }
-  return { w, n, c };
+  return { w, c };
 }
 
 /**
@@ -124,7 +116,7 @@ export function upliftPath(h, { net, line, wallLine }) {
     if (low) rows.push({ check: `uplift through the edge nails of the sheathing, with the racking of the wall (wall ${low.w.id})`, ref: 'EN 1995-1-1 9.2.4.2', value: r2(load), limit: r2(low.cap), u: load / low.cap, unit: 'kN/m' });
     load = foot;
   }
-  if (strapped.length) b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking, or a wall has no closed sheathed panel: ${strapped.reduce((a, x) => a + x.n, 0)} steel straps from the top plate over a stud to the bottom plate (${strapped.map((x) => `wall ${x.w.id}: ${x.n}, at most ${x.c} c/c`).join('; ')}; one beside every opening), on the shopping list.`, 'strength.anchor');
+  if (strapped.length) b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking, or a wall has no closed sheathed panel: steel straps from the top plate over a stud to the bottom plate (${strapped.map((x) => `wall ${x.w.id}: at most ${x.c} c/c`).join('; ')}; and beside every opening), at the places in the wall drawings.`, 'strength.anchor');
   if (h.onFloor) { const F = (wallLine * (h.onFloor.spacing ?? 600)) / 1000; rows.push({ check: 'uplift on a screw of the bottom plate into the rim joist', ref: 'EN 1995-1-1 8.7.2', value: r2(F), limit: A.floor_screw_withdrawal, u: F / A.floor_screw_withdrawal, unit: 'kN' }); }
   const up = Math.max(0, net), sp = rules.framing.roof.rafter_spacing_mm / 1000;
   for (const s of h.strips) for (const l of s.beamLines ?? []) {

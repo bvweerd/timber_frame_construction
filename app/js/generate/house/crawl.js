@@ -215,7 +215,6 @@ export function crawlSpace(h) {
   b.quantity('lightweight_block_290', m2, h.terrain ? `foundation wall, ${courses} courses of ${C.block.height} + joint on the high side, more where the ground falls` : `foundation wall, ${courses} courses of ${C.block.height} + joint`);
   b.quantity('concrete_c25', Pm * C.footing[0] / 1000 * C.footing[1] / 1000 + (risers * C.footing[0] * C.footing[1]) / 1e9, `strip footing ${C.footing[0]} × ${C.footing[1]}${risers ? ' with its steps' : ''}`);
   b.quantity('sill_seal', Pm, `under the sill ${C.sill}`);
-  b.item('chemical_anchor', Math.ceil(Pm / (rules.framing.house.anchor_spacing_mm / 1000)) + outline.length, `sill to the foundation wall, at most ${rules.framing.house.anchor_spacing_mm} c/c and 300 from the corners`);
   b.item('foundation_vent', Math.max(4, Math.ceil(Pm / (C.vent_spacing_mm / 1000))), `at least one per ${C.vent_spacing_mm / 1000} m of foundation wall, on all sides`);
   const clear = zU - C.wind_barrier - (zG + C.ground_eps_mm);
   if (clear < C.min_clear_mm) b.message('warning', `Crawl space: ${Math.round(clear)} mm between the ground insulation and the underside of the floor – less than the ${C.min_clear_mm} mm to crawl in and inspect it (practice); raise the floor.`, 'crawl.height');

@@ -31,7 +31,7 @@ set('IfcBeam.JOIST', FLOOR, [R.joist, R.edgeJoist, R.rimJoist, R.tailJoist, R.tr
 set('IfcBeam.BEAM', FLOOR, [R.floorBeam, R.beam]);
 set('IfcMember.PLATE', FLOOR, [R.sillPlate]);
 set('IfcMember.STRUT', FLOOR, [R.squashBlock]);
-set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin, R.floorBlocking]);
+set('IfcMember.MEMBER', { at: 'floor' }, [R.eavesBlocking, R.hatchNoggin, R.plateNoggin, R.floorBlocking]);
 set('IfcBeam.JOIST', FLOOR, [R.loftJoist, R.hatchTrimmer]);
 set('IfcMember.MEMBER', { at: 'floor' }, [R.loftRiser]);
 set('IfcCovering.FLOORING', { at: 'floor' }, [R.floorBoard]);

@@ -24,6 +24,8 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   not with every pattern of loaded spans (never less than the two-span coefficients). The chipboard under a wall is not checked in compression.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **Interior walls under a sloping ceiling of one storey** (ridge beam, purlins, mono-pitch rafters) stop at the wall height: nothing holds their top, so
+  they do not brace (a message names them); the outer walls need OSB. The same for a short outer wall under the jack trusses of a hip.
 - **Sheet edges**: over and under an opening, out to its king studs, a joint may hang free over at most 320 mm between the head and the plate; under
   the eaves of a gable the outer sheet runs up to 320 mm past the end stud. The outer sheets of two walls meet at the corner, they do not
   lap. The upright noggins in a service cavity are in the cut list and the 3D model, not in the wall drawing, which shows the bearing frame.

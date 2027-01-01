@@ -11,10 +11,11 @@ import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
 import { rackingPerMetre, rackingSheets, panels, result } from './bracing.js';
-import { headerJoints, interiorTops } from './joints.js';
+import { headerJoints } from './joints.js';
 import { studEnds } from './studends.js';
-import { hangerChecks, interiorPlates, plateAnchors, sillAnchors, upliftPath } from './connections.js';
+import { hangerChecks, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 import { plates } from './diaphragm.js';
+import { freeTops } from './walltops.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 export const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -66,8 +67,8 @@ export function stability(h, roof, members) {
   const zr = Math.max(zTop, roof.ridgeHeight ?? zTop) / 1000, q = siteWind(h, zr * 1000), { vb, terrain } = q;
   loads.wind = { ...q, hr: Math.max(0, zr * 1000 - zTop) };
   b.windForces = [];
+  freeTops(h);                                               // interior walls that nothing pushes: no bracing
   for (const lv of levels) lv.windForces = b.windForces;     // what every wall takes, for the joints (docs/architecture.md)
-  for (const lv of levels) interiorPlates(lv);
   const gd = S.safety.gamma_d[loads.safetyClass];
   for (const [i, lv] of [...levels.entries()].reverse()) {
     studs(lv, q, members);
@@ -78,7 +79,7 @@ export function stability(h, roof, members) {
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
   plates(h);
-  for (const lv of levels) { headerJoints(lv); studEnds(lv, members); interiorTops(lv); }
+  for (const lv of levels) { headerJoints(lv); studEnds(lv, members); }
   holdDowns(h);
   hangerChecks(h);
   uplift(top, q, gd, zr);
@@ -155,6 +156,7 @@ function holdDowns(h) {
     const per = (x) => Math.min(A.max_hold_downs, Math.ceil(x.T / A.hold_down)), n = pulled.reduce((a, x) => a + 2 * per(x), 0), w = pulled.reduce((a, x) => (x.T > a.T ? x : a));
     const at = (h.levels?.length ?? 1) > 1 ? (lv.onFloor ? ', upper storey' : ', ground storey') : '';
     lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x), note: `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((y) => y.wall))].join(', ')}` }));     // placed by holddowns.js
+    if (lv.onFloor) continue;                      // past the floor: steel straps, floorstraps.js
     result(b, 'anchor', `Hold-downs of the sheathed panels${at}`, `${n} hold-downs, the pull ${w.T.toFixed(1)} kN at the ends of a panel of ${Math.round(w.p)} mm in wall ${w.wall}`,
       [{ check: `pull at the end of a sheathed panel${per(w) > 1 ? `, ${per(w)} hold-downs` : ''}`, ref: 'EN 1995-1-1 9.2.4.2, product data', value: r2(w.T), limit: per(w) * A.hold_down, u: w.T / (per(w) * A.hold_down), unit: 'kN' }],
       'longer closed walls along the wind or a stronger hold-down – ask the engineer.', 'strength.holdDown');
@@ -211,14 +213,14 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
   const { b, rules } = h, S = rules.structure, RK = S.racking, upper = !!h.onFloor;
   // the capacity of every sheathed piece, both directions: the walls across the wind hold the twist of the building
   // building.innerBracing false: partition walls without load or OSB carry no wind, and need no hold-downs
-  const counts = (w) => h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb';
+  const counts = (w) => !w.freeTop && (h.project.building.innerBracing !== false || w.exterior || w.loadBearing || w.sheathing === 'osb');
   const alongX = (w) => Math.abs(w.u[0]) >= 0.5, lines = h.walls.filter(counts).map((wall) => {
     const perM = rackingPerMetre(h, wall.layers, b.cat.calcClass(refOf(wall).stud), h.nailClose), ps = panels(h, wall, RK.min_panel_mm);
     return { wall, dir: /** @type {'x'|'y'} */ (alongX(wall) ? 'x' : 'y'), at: (alongX(wall) ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * perM })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
   // which walls the house stands on for the wind, for who gets the model without this calculation (output/ifc.js): true, false (left
   // out by the user's choice), or nothing where only its anchors count
-  if (!dry) h.racking = Object.fromEntries(h.walls.map((w) => [w.id, counts(w) ? (lines.some((l) => l.wall === w && l.r > 0) || undefined) : false]));
+  if (!dry) h.racking = Object.fromEntries(h.walls.map((w) => [w.id, counts(w) ? (lines.some((l) => l.wall === w && l.r > 0) || undefined) : w.freeTop ? undefined : false]));
   // an extension: the existing building is far stiffer than its walls and takes the wind along its wall through the connection;
   // what lies beside that wall still turns the extension around it
   const stiff = 1e3 * Math.max(1, lines.reduce((a, l) => a + l.r, 0));
@@ -268,7 +270,6 @@ function windReport(h, w, { lines, feet, label, upper, pulls }) {
   if (!w.stable) rows.push({ check: 'bracing walls in both directions, not all through one point: nothing holds the twist of the building', ref: 'EN 1995-1-1 9.2.4.1, statics', value: 0, limit: 1, u: 9, unit: '' });
   const mine = feet.map((x) => ({ ...x, F: shares.find((s) => s.line.wall === x.wall)?.force ?? 0 }));
   const more = feet.filter((x) => x.dir === dir && x.each && x.n > x.own), hold = mine.filter((x) => x.dir === dir).reduce((t, x) => t + x.n * x.each, 0), weak = mine.filter((x) => x.F > 0.01 && x.each).reduce((t, x) => (!t || x.F / x.n > t.F / t.n ? x : t), null);
-  for (const x of more) b.item(x.item, x.n - x.own, `extra in the bottom plate of wall ${x.wall.id}, from the racking calculation`);
   if (more.length) b.message('info', `Anchors: the wind along ${dir}${label} needs more fasteners in the bottom plates than at their usual spacing: ${more.map((x) => `wall ${x.wall.id} ${x.n} instead of ${x.own}`).join(', ')}; they are on the shopping list.`, 'strength.anchors');
   if (!existing) rows.push({ check: timberFloor(h) ? 'sliding: screws of the bottom plates into the floor' : 'sliding: anchor bolts of the bottom plates', ref: 'EN 1995-1-1 8, product data', value: r2(Fd), limit: r2(hold), u: hold > 0 ? Fd / hold : 9, unit: 'kN' });
   if (weak) rows.push({ check: `sliding of wall ${weak.wall.id} on its ${weak.n} fasteners`, ref: 'EN 1995-1-1 8, product data', value: r2(weak.F), limit: r2(weak.n * weak.each), u: weak.F / (weak.n * weak.each), unit: 'kN' });
