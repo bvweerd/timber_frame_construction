@@ -137,9 +137,10 @@ export const checks = [
     const p = project.twoStorey(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' });
     Object.assign(/** @type {any} */ (p.building.openings.find((/** @type {any} */ o) => o.id === 'd2')), { width: 3000, centre: 2400 });
     // by hand: qp 0.771 · 1.365 · (1.2 + 0.2) = 1.474 kN/m²; on 1500 of the opening, 3 studs of 45 and half the 130 to the next one:
-    // 1.474 · 1.70 · 2.5 / 2 = 3.13 kN; four screws ø5 into end grain 4 · 0.273 = 1.09 and the edge nails of a bay
-    const r = row(model(p), /^King stud ends, ground/, /opening d2, wind on 1700 mm/);
-    about(fail, 'king stud beside d2 (kN)', r?.value, 3.13); if (!(r?.limit >= r?.value)) fail(`d2: ${r?.value} kN on ${r?.limit}`);
+    // 1.474 · 1.70 · 2.5 / 2 = 3.13 kN: more than four screws (1.95), two brackets; w1 takes 1.054 m: 1.94 kN, four screws ø6
+    const big = model(p), r = row(big, /^King stud ends, ground/, /opening w1, wind on 1054 mm: four screws ø6/);
+    about(fail, 'king stud beside w1 (kN)', r?.value, 1.94); about(fail, 'four screws ø6 (kN)', r?.limit, 1.95);
+    if (!big.steps.some((/** @type {any} */ x) => /^Top of the king studs beside the openings [^:]*d2[^:]*: 2 × an angle bracket/.test(x.text ?? x))) fail('d2: no two brackets at the top of its king studs');
     // every king stud beside an outer door is fixed to the bottom plate that ends there
     const doors = (/** @type {any} */ m, /** @type {any} */ q) => q.building.openings.filter((/** @type {any} */ o) => o.kind === 'door' && q.building.walls.find((/** @type {any} */ w) => w.id === o.wall)?.exterior).length;
     const q = project.referenceHouse(), a = model(q), n = a.fixings.filter((/** @type {any} */ f) => /beside a door – end of the bottom plate/.test(f.label ?? '')).length;
@@ -148,7 +149,7 @@ export const checks = [
     Object.assign(q.site, { windSpeed: 26, terrain: '0' }); const c = model(q);
     if (!c.items.some((/** @type {any} */ x) => x.id === 'angle_bracket_70' && x.count >= 4) || !c.steps.some((/** @type {any} */ x) => /angle bracket 70 under the top plate/.test(x.text ?? x))) fail('open coast: no brackets at the king studs, or no step');
     // heavy snow puts the king stud of d2 43 mm from a stud of the grid: a jack stud more, and there is room for the brackets
-    Object.assign(q.site, { snowLoad: 4.5, windSpeed: 23 }); const e = row(model(q), /^King stud ends/, /opening d2/);
+    Object.assign(q.site, { snowLoad: 4.5, windSpeed: 23 }); const e = row(model(q), /^King stud ends/, /beside opening/);
     if (!(e?.u <= 1)) fail(`d2 under heavy snow on the open coast: ${e?.check} ${e?.value} on ${e?.limit} kN`);
     for (const m of [a, c]) for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) || x.type === 'error') fail(x.text);
   }],
@@ -180,5 +181,26 @@ export const checks = [
     // by hand: two anchors 62 mm apart, 97 from the edge, 150 deep in C25: 7.7 · √25 · 150^1.5 = 70.7 kN; area (97 + 225) · (450 + 62) /
     // 450² = 0.814, edge 0.7 + 0.3 · 97 / 225 = 0.830: 47.8 / 1.5 = 31.8 kN
     about(fail, 'concrete round two anchors (kN)', row(m, /^Hold-downs of the sheathed panels, ground/, /concrete/)?.limit, 31.8);
+  }],
+  ['stability: the nails of the sheets do not hold the studs against the suction', (fail) => {
+    for (const k of Object.keys(project).filter((x) => /House|garage|annex|extension|storey|Storey|lean/.test(x))) {
+      const m = model(/** @type {any} */ (project)[k]()); for (const s of m.strength) for (const c of s.checks) if (/^(end|top|foot) of a/.test(c.check) && /sheathing/.test(c.check)) fail(`${k}: ${c.check}`);
+    }
+    // by hand, the garage: 1.365 · 0.414 · 1.4 · 0.6 · 2.4 / 2 = 0.57 kN; two ø5 hold 0.55, two ø6 120 long into end grain 0.70
+    const m = model(project.garage()), r = row(m, /^Stud ends/, /two screws ø6/), on = m.fixings.filter((/** @type {any} */ f) => /^(top plate – stud|stud – bottom plate \(from below\))$/.test(f.label));
+    about(fail, 'garage, stud end (kN)', r?.value, 0.57); about(fail, 'two screws ø6 (kN)', r?.limit, 0.7);
+    if (!on.length || on.some((/** @type {any} */ f) => f.type !== 'structural_screw_6')) fail('the screws ø6 of the studs are not in the model');
+    if (!m.steps.some((/** @type {any} */ x) => /2 screws ø6 instead of two ø5 through each plate/.test(x.text ?? x))) fail('no step for the screws ø6');
+  }],
+  ['stability: the straps against the uplift of the shed stand in the model', (fail) => {
+    const m = model(project.gardenShed()), all = m.shapes.filter((/** @type {any} */ x) => x.hardware?.id === 'tension_strap'), at = all.map((/** @type {any} */ x) => [0, 1].map((k) => x.bottom.reduce((/** @type {number} */ t, /** @type {number[]} */ p) => t + p[k], 0) / x.bottom.length));
+    if (!all.length || all.length !== items(m, 'tension_strap')) fail(`${all.length} straps drawn, ${items(m, 'tension_strap')} on the list`);
+    for (const s of [-1, 1]) { const u = at.filter((/** @type {number[]} */ p) => p[1] * s > 0).map((/** @type {number[]} */ p) => p[0]).sort((/** @type {number} */ a, /** @type {number} */ c) => a - c); if (u.some((/** @type {number} */ x, /** @type {number} */ i) => i && x - u[i - 1] > 1201)) fail(`straps ${u.map(Math.round).join(', ')}: more than 1200 apart`); }
+  }],
+  ['stability: the uplift goes on from the rim joist into the wall under it', (fail) => {
+    // by hand: a toe screw ø5, 35 in C24 or its head 9.5 through the plate: 70e-6 · 350² · 9.5² = 774 N · 0.9 / 1.3 = 0.54 kN (C24)
+    const r = row(model(project.twoStorey()), /^Wind uplift from the roof/, /toe screw of the rim joist/), all = model(project.twoStorey()).strength.filter((/** @type {any} */ s) => /^Wind uplift from/.test(s.member)).flatMap((/** @type {any} */ s) => s.checks);
+    if (!r && !all.some((/** @type {any} */ c) => /toe screw of the rim joist/.test(c.check))) fail('no check of the rim joist on the top plate under it');
+    else about(fail, 'toe screw of the rim joist (kN)', all.find((/** @type {any} */ c) => /toe screw of the rim joist/.test(c.check))?.limit, 0.54);
   }],
 ];

@@ -5,6 +5,8 @@ import { extent, refOf } from './plan.js';
 import { timberFloor } from './frame.js';
 import { edgeFastener, rackingSheets, panels, result, windForce } from './bracing.js';
 import { secondPlank } from './planks.js';
+import { pullOf } from '../../structure/screws.js';
+import { weakest } from '../common.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -117,7 +119,10 @@ export function upliftPath(h, { net, line, wallLine }) {
     load = foot;
   }
   if (strapped.length) b.message('info', `Wind uplift: ${line.toFixed(1)} kN/m at the eaves is more than the edge nails of the sheathing hold beside the racking, or a wall has no closed sheathed panel: steel straps from the top plate over a stud to the bottom plate (${strapped.map((x) => `wall ${x.w.id}: at most ${x.c} c/c`).join('; ')}; and beside every opening), at the places in the wall drawings.`, 'strength.anchor');
-  if (h.onFloor) { const F = (wallLine * (h.onFloor.spacing ?? 600)) / 1000; rows.push({ check: 'uplift on a screw of the bottom plate into the rim joist', ref: 'EN 1995-1-1 8.7.2', value: r2(F), limit: A.floor_screw_withdrawal, u: F / A.floor_screw_withdrawal, unit: 'kN' }); }
+  if (h.onFloor) { const F = (wallLine * (h.onFloor.spacing ?? 600)) / 1000; rows.push({ check: 'uplift on a screw of the bottom plate into the rim joist', ref: 'EN 1995-1-1 8.7.2', value: r2(F), limit: A.floor_screw_withdrawal, u: F / A.floor_screw_withdrawal, unit: 'kN' });
+    // and from the rim joist into the top plate of the wall under it: its toe screws ø5 × 80 every 600 (floorparts.js), 35 deep
+    const X = S.fasteners.structural_screw_5, R = pullOf(S, { cls: weakest(S, [b.cat.calcClass(refOf(h.walls.find((w) => w.exterior)).stud), 'C24']), d: X.thread, dh: X.dh, pen: 35, screw: true, serviceClass: h.loads.serviceClass, duration: S.wind.duration });
+    rows.push({ check: 'uplift on a toe screw of the rim joist into the top plate under it, c/c 600', ref: 'EN 1995-1-1 8.7.2', value: r2(wallLine * 0.6), limit: r2(R), u: (wallLine * 0.6) / R, unit: 'kN' }); }
   const up = Math.max(0, net), sp = rules.framing.roof.rafter_spacing_mm / 1000;
   for (const s of h.strips) for (const l of s.beamLines ?? []) {
     const what = l.kind === 'ridge' ? 'ridge beam' : 'purlin', w = l.width / 1000, reach = Math.max(...l.sup.map((x, i) => ((l.sup[i + 1] ?? x) - (l.sup[i - 1] ?? x)) / 2)) / 1000;
