@@ -139,6 +139,18 @@ function offPlates(h, F, g, lines) {
   });
 }
 
+/**
+ * The rectangle of an opening with its two edges across the joists moved in.
+ * @param {(p: number[]) => number[]} ac  plan to [along, across] of the floor
+ * @param {{x0: number, x1: number, y0: number, y1: number}} s
+ * @param {number[]} give  mm at the low and the high side, in the direction across
+ */
+const shrunk = (ac, s, give) => {
+  const o = ac([0, 0])[1], dx = ac([1, 0])[1] - o, dy = ac([0, 1])[1] - o, [u, v] = Math.abs(dx) > 0.5 ? ['x0', 'x1'] : ['y0', 'y1'];
+  const [lo, hi] = [Math.min(s[u], s[v]), Math.max(s[u], s[v])], [a, z] = dx + dy > 0 ? give : [give[1], give[0]];
+  return { [u]: lo + a, [v]: hi - z };
+};
+
 /** The stairs opening of the upper storey in the floor frame, checked for size; its trimmers and headers sized. */
 function stairsOf(h, hU, fl) {
   const { b, rules } = h, C = rules.framing.house.storey, T = C.stairs, s = hU.src.stairs;
@@ -160,6 +172,13 @@ function stairsOf(h, hU, fl) {
     const i = bad[0] ? 0 : 1, w = wallAt(i ? ce : cs), L = i ? L1 : L0;
     b.message('error', `Stairs opening: ${Math.round(L)} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists${w ? `, or put its edge at the face of wall ${w.id} (${Math.round(faceOf(w))} mm from its centre line)` : ''}, or move it.`, 'storey.stairs');
     return null;
+  }
+  // an edge in the boards of the wall only (another board on it, chosen later): the opening gives way, the studs stay free
+  const give = [L0, L1].map((L, i) => (onWall[i] && !onWall[i].beam && L < faceOf(onWall[i]) - 5 && faceOf(onWall[i]) - L <= 30 ? faceOf(onWall[i]) - L : 0));
+  if (give.some(Boolean)) {
+    for (const [i, d] of give.entries()) if (d) b.message('info', `Stairs opening: its edge lay ${Math.round(d)} mm inside the boards of wall ${onWall[i].id}; drawn at the face of the wall, so the opening is that much smaller than drawn in the plan.`, 'storey.stairs');
+    hU.src = { ...hU.src, stairs: { ...s, ...shrunk(fl.F.ac, s, give) } };
+    return stairsOf(h, hU, fl);
   }
   // an edge inside the wall: the stairs and the header would stand in its studs
   for (const [i, w] of onWall.entries()) { const L = [L0, L1][i]; if (w && !w.beam && L < faceOf(w) - 5) { b.message('error', `Stairs opening: its edge lies ${Math.round(faceOf(w) - L)} mm inside wall ${w.id}, where the stairs and the header would stand in the studs; move the opening by that much, to the face of the wall (${Math.round(faceOf(w))} mm from its centre line).`, 'storey.stairs'); return null; } }

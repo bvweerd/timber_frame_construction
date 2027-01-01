@@ -51,12 +51,12 @@ export const checks = [
   }],
   ['the timber share of a gable counts the area up to the sloping ceiling', (fail) => {
     // by hand, the gable of the attic truss house (east2, 45 x 195): the triangle under the ceiling at 42 degrees, 3760 high at
-    // the ridge: 3.76^2 / tan 42 = 15.70 m2, less two windows of 1.1 m2 = 13.50 m2. Timber: 39.67 m of studs, 7.9 m of
-    // bottom plate and 2 m of sills x 0.045 = 2.230; the sloping plates 7.9 x 0.0606 = 0.478; four header planks
-    // (1.09 x 0.095) and two closers (1 x 0.045) at 45 and 95 of 195 mm = 0.140; together 2.848 / 13.50 = 21 %
+    // the ridge: 3.76^2 / tan 42 = 15.70 m2, less two windows of 1.1 m2 = 13.50 m2. Timber: 40.03 m of studs, 7.9 m of
+    // bottom plate, 2 m of sills and 3.2 m of noggins behind the sheet edges x 0.045 = 2.391; the sloping plates 7.9 x 0.0606 = 0.478; four header planks
+    // (1.09 x 0.095) and two closers (1 x 0.045) at 45 and 95 of 195 mm = 0.140; together 3.01 / 13.50 = 22 %
     const wall = (/** @type {any} */ m, /** @type {string} */ id) => m.physics.elements.find((/** @type {any} */ e) => e.name.startsWith(`Wall ${id} `));
     const e = wall(run(project.storeyAndHalfAttic(), cat, rules).model, 'east2');
-    if (!/timber 21 % \+/.test(e.detail)) fail(`storeyAndHalfAttic, east2: ${e.detail}, by hand 21 %`);
+    if (!/timber 22 % \+/.test(e.detail)) fail(`storeyAndHalfAttic, east2: ${e.detail}, by hand 22 %`);
     for (const k of ['storeyAndHalfAttic', 'storeyAndHalfTie']) for (const bu of ['wall_standard_195', 'wall_double_crossed']) {
       const p = project[k](); p.building.buildUps.exterior = bu;
       for (const x of run(project.normalise(p), cat, rules).model.physics.elements.filter((/** @type {any} */ y) => /^Wall (east2|west2) /.test(y.name))) for (const s of x.detail.split('timber')[1].match(/\d+/g)) if (Number(s) > 35) fail(`${k}, ${bu}, ${x.name}: ${x.detail}`);
