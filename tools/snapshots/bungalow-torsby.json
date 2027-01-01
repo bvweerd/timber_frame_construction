@@ -421,7 +421,7 @@
   "floor_screw ×709",
   "railing_indoor ×1",
   "loft_ladder ×1",
-  "roof_underlay ×19",
+  "roof_underlay ×20",
   "sewer_vent_hood ×1",
   "duct_collar ×12",
   "sewer_50_3000 ×2",
@@ -496,16 +496,16 @@
   "door_interior:980x2080 ×4",
   "door_interior:880x2080 ×1",
   "door_interior:780x2080 ×1",
-  "staple ×2148",
+  "staple ×2753",
   "osb_nail ×847",
   "wire_nail_75 ×10979",
   "batten_screw ×207",
   "tile_screw ×597",
+  "sheet_screw ×425",
   "panel_nail ×3292",
-  "sheet_screw ×308",
   "trim_nail ×384",
   "panel_nail_70 ×5563",
-  "roofing_nails ×7",
+  "roofing_nails ×8",
   "frame_screw ×147"
  ],
  "cutting": [
@@ -522,10 +522,10 @@
  "costs": {
   "timber": 139523,
   "fixings": 14625,
-  "items": 88679,
+  "items": 89356,
   "units": 490177,
-  "materials": 443544,
-  "total": 1176548
+  "materials": 447290,
+  "total": 1180971
  },
  "weight": 46996,
  "geometry": {
