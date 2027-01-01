@@ -393,7 +393,7 @@
   "truss_anchor ×22",
   "gable_truss:7200x1000 ×2",
   "roof_truss:7200x1000 ×9",
-  "roof_underlay ×13",
+  "roof_underlay ×14",
   "floor_screw ×2265",
   "sewer_vent_hood ×1",
   "duct_collar ×5",
@@ -471,15 +471,15 @@
   "door_interior:880x2080 ×9",
   "door_interior:780x2080 ×1",
   "gypsum_screw ×11425",
-  "staple ×3036",
+  "staple ×3600",
   "wire_nail_75 ×6336",
   "batten_screw ×360",
   "tile_screw ×508",
+  "sheet_screw ×402",
   "panel_nail ×4207",
-  "sheet_screw ×306",
   "trim_nail ×504",
   "panel_nail_70 ×7335",
-  "roofing_nails ×5",
+  "roofing_nails ×6",
   "frame_screw ×195"
  ],
  "cutting": [
@@ -496,10 +496,10 @@
  "costs": {
   "timber": 121064,
   "fixings": 7738,
-  "items": 108694,
+  "items": 109344,
   "units": 503628,
-  "materials": 457335,
-  "total": 1198459
+  "materials": 460972,
+  "total": 1202746
  },
  "weight": 33596,
  "geometry": {

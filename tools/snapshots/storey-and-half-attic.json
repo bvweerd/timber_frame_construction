@@ -401,7 +401,7 @@
   "truss_anchor ×46",
   "attic_truss:8400x1000 ×23",
   "attic_gable_rafters:8400x1000 ×2",
-  "roof_underlay ×18",
+  "roof_underlay ×20",
   "floor_screw ×2737",
   "sewer_vent_hood ×1",
   "duct_collar ×3",
@@ -475,17 +475,17 @@
   "door_interior:880x1980 ×1",
   "door_interior:780x1980 ×2",
   "gypsum_screw ×11227",
-  "staple ×2764",
+  "staple ×3340",
   "wire_nail_75 ×12003",
   "batten_screw ×313",
   "tile_screw ×567",
+  "sheet_screw ×423",
   "panel_nail ×3014",
-  "sheet_screw ×300",
   "trim_nail ×408",
   "panel_nail_70 ×5022",
   "anchor_nail_40 ×616",
   "frame_screw ×625",
-  "roofing_nails ×7"
+  "roofing_nails ×8"
  ],
  "cutting": [
   "battens 28x70: 50×5400, 1×3000",
@@ -502,10 +502,10 @@
  "costs": {
   "timber": 78240,
   "fixings": 6451,
-  "items": 80727,
+  "items": 81829,
   "units": 514094,
-  "materials": 456081,
-  "total": 1135593
+  "materials": 460625,
+  "total": 1141239
  },
  "weight": 38781,
  "geometry": {

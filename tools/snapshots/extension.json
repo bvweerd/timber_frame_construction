@@ -147,11 +147,11 @@
   "unit_packer ×3",
   "window_house:980x1280 ×2",
   "gypsum_screw ×889",
-  "staple ×363",
+  "staple ×502",
   "wire_nail_75 ×970",
   "batten_screw ×35",
   "tile_screw ×150",
-  "sheet_screw ×81",
+  "sheet_screw ×115",
   "panel_nail ×670",
   "trim_nail ×118",
   "panel_nail_70 ×1086",
@@ -168,10 +168,10 @@
  "costs": {
   "timber": 9609,
   "fixings": 1405,
-  "items": 17816,
+  "items": 17861,
   "units": 59934,
-  "materials": 70100,
-  "total": 158864
+  "materials": 72104,
+  "total": 160913
  },
  "weight": 5149,
  "geometry": {
