@@ -140,7 +140,7 @@ export function wallFeet(h, axesOf, members) {
 export function wallJoints(h) {
   const out = {}, walls = new Map((h.levels ?? [h]).flatMap((lv) => lv.walls.map((w) => [w.id, w])));
   // the straps past the floor, on the sheet of both walls they join
-  const past = (h.levels ?? []).flatMap((lv) => (lv.onFloor ? lv.holdDowns ?? [] : []).flatMap((x) => (x.straps ?? []).filter(Boolean).map((y) => ({ x, y, lv }))));
+  const past = (h.levels ?? []).flatMap((lv) => (lv.onFloor ? lv.holdDowns ?? [] : []).flatMap((x) => (x.straps ?? []).filter((y) => y && !y.rod).map((y) => ({ x, y, lv }))));
   for (const lv of h.levels ?? [h]) {
     for (const x of lv.footing ?? []) out[x.w.id] = { foot: { kind: x.kind, u: x.u }, ...(x.rim ? { rim: x.rim, sill: x.sill } : {}), ...(x.nogg?.length || x.blocks?.length ? { footNoggins: [...x.nogg, ...x.blocks].map((g) => g.u) } : {}) };
     for (const x of lv.strapped ?? []) out[x.wall] = { ...out[x.wall], straps: x.u };
@@ -164,7 +164,7 @@ export function jointSteps(b, h, where) {
   }
   if (where === 'floor') {
     if (!up) return;
-    const straps = up?.holdDowns?.some((x) => x.straps?.some(Boolean));
+    const straps = up?.holdDowns?.some((x) => x.straps?.some((y) => y && !y.rod)), tied = up?.floorTies?.length;
     b.step('joint_floor', `Joints at the intermediate floor, by the wall drawings (sheets K) and the floor framing plan: the rim joists and the joists toe-screwed to the top plates, closer in the walls that take much wind${noggin(h.tops) || noggin(up?.footing) ? '; noggins (kortlingar) 45 × 95 on the flat between the joists over and under the interior walls that run along them, an angle bracket at each end, before the floor boards' : ''}; the bottom plates of the upper walls screwed through the floor into the rim joist, a joist or a noggin, never into the boards alone${straps ? '; the steel straps (hålband) from the end studs of the braced panels past the floor onto the studs below, every nail as drawn, before the wind barrier and the plasterboard go over them' : ''}.`);
     return;
   }

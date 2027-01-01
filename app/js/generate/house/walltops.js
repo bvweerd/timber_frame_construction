@@ -24,6 +24,8 @@ function bay(s, u, level, on) {
   const v0 = left.v1, v1 = right.v0, a = Math.max(s.p, v0), c = Math.min(s.q, v1), [z0, z1] = level;
   if (c - a < 2 * EDGE - 0.1) return null;
   if (s.near.some((x) => x.kind !== 'hardware' && x.u1 > u - HALF + 1 && x.u0 < u + HALF - 1 && x.v1 > v0 + 1 && x.v0 < v1 - 1 && x.z1 > z0 + 1 && x.z0 < z1 - 1)) return null;
+  // the angle brackets of a block under the end of a panel (floorties.js) lie beside it
+  if (s.near.some((x) => x.d.element?.startsWith('pull/') && x.u1 > u - 92 && x.u0 < u + 92 && x.v1 > v0 - 1 && x.v0 < v1 + 1 && x.z1 > z0 - 72 && x.z0 < z1)) return null;
   const m = (a + c) / 2;
   return { u, v0, v1, m, at: c - a >= 70 ? [m - 17, m + 17] : [m] };
 }

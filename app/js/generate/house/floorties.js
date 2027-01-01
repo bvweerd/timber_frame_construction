@@ -11,6 +11,7 @@ import { refOf } from './plan.js';
 import { inWall, nogginRule } from './wallfix.js';
 
 const T = 45, ROD = 42, CLEAR = 30, LEAN = 46, OUT = 15, STEP = 20, TOP = 30, UNDER = 20, r2 = (x) => Math.round(x * 100) / 100;
+/** @param {any[]} near @param {number[]} box u0, u1, v0, v1, z0, z1 @param {any[]} [not] */
 const hits = (near, [u0, u1, v0, v1, z0, z1], not = []) => near.some((x) => !not.includes(x) && x.kind !== 'hardware' && x.u1 > u0 + 1 && x.u0 < u1 - 1 && x.v1 > v0 + 1 && x.v0 < v1 - 1 && x.z1 > z0 + 1 && x.z0 < z1 - 1);
 
 /** The members of the floor under the wall round c: upright planks with one top, along the wall and across it. */
@@ -23,7 +24,7 @@ function joists(near, depth) {
 const shares = (l, r, a, s) => { const g = r[`${a}0`] - l[`${a}1`], f = (s - l[`${a}1`]) / g; return [{ j: l, f: 1 - f }, { j: r, f }]; };
 
 /** The place for the tie of a pull at the end stud at c (the rod at p), or null. */
-function place(near, { c, p, m, sides, depth, nails }) {
+function place(near, { c, p, m, half, sides, depth, nails, long }) {
   const { along, across } = joists(near, depth), hb = [220, 195, 170, 145].find((d) => d <= depth && nails <= 1 + (d - TOP - UNDER) / STEP);
   // across the wall: a block between the two joists beside the strap, its face in line with the stud
   const over = across.filter((x) => x.v0 < m + 20 && x.v1 > m - 20).sort((a, b) => a.u0 - b.u0);
@@ -36,18 +37,20 @@ function place(near, { c, p, m, sides, depth, nails }) {
       if (!hits(near, box)) return { kind: 'strap', box, hb, v, d, out, to, z, on: shares(l, r, 'u', to) };
     }
   }
-  const run = along.filter((x) => x.u0 < p - 30 && x.u1 > p + 30), l = run.filter((x) => x.v1 <= m - CLEAR).sort((a, b) => b.v1 - a.v1)[0], r = run.filter((x) => x.v0 >= m + CLEAR).sort((a, b) => a.v0 - b.v0)[0];
-  const hr = depth >= 190 ? 145 : 95;
-  if (l && r && r.v0 - l.v1 <= 1300 && !run.some((x) => x.v1 > m - CLEAR && x.v0 < m + CLEAR)) {
+  // along the wall: the rod in the middle of the stud, or as far aside as the fitting (60 wide) goes on a deep one
+  const run = along.filter((x) => x.u0 < p - 30 && x.u1 > p + 30), hr = depth >= 190 ? 145 : 95;
+  for (let e = 0; e <= Math.max(0, half - 32); e += 5) for (const at of e ? [m + e, m - e] : [m]) {
+    const l = run.filter((x) => x.v1 <= at - CLEAR).sort((a, b) => b.v1 - a.v1)[0], r = run.filter((x) => x.v0 >= at + CLEAR).sort((a, b) => a.v0 - b.v0)[0];
+    if (!l || !r || r.v0 - l.v1 > 1300 || run.some((x) => x.v1 > at - CLEAR && x.v0 < at + CLEAR)) continue;
     const z = Math.min(l.z1, r.z1), box = [p - 22.5, p + 22.5, l.v1, r.v0, z - hr, z];
-    if (!hits(near, box)) return { kind: 'rod', box, hb: hr, z, on: shares(l, r, 'v', m) };
+    if (!hits(near, box)) return { kind: 'rod', box, hb: hr, z, rodV: at, on: shares(l, r, 'v', at) };
   }
   // a joist in the way of the rod: pieces of joist on its face, out to the face of the stud
   if (hb) for (const x of along.filter((y) => y.v0 < m + 110 && y.v1 > m - 110)) for (const [v, d] of sides) for (const n of [1, 2]) {
     const face = d > 0 ? x.v1 : x.v0, f = face + d * n * T, out = d * (f - v);
     if (out < -2 || out > OUT) continue;
-    for (let k = 0; k <= 160; k += 20) for (const s of k ? [1, -1] : [1]) {
-      const u0 = c - 250 + s * k, box = [u0, u0 + 500, Math.min(face, f), Math.max(face, f), x.z1 - hb, x.z1];
+    for (let k = 0; k <= (long ? 100 : 40); k += 20) for (const s of k ? [1, -1] : [1]) {
+      const len = long ? 500 : 260, u0 = c - len / 2 + s * k, box = [u0, u0 + len, Math.min(face, f), Math.max(face, f), x.z1 - hb, x.z1];
       if (box[0] > x.u0 - 1 && box[1] < x.u1 + 1 && !hits(near, box, [x])) return { kind: 'packer', box, hb, v, d, out, to: c, z: x.z1, n, face, on: [{ j: x, f: 1 }] };
     }
   }
@@ -57,17 +60,21 @@ function place(near, { c, p, m, sides, depth, nails }) {
 /** The ends of a joist: what it stands on there, and the sides where an angle bracket has room. */
 function ends(all, j) {
   const b = j.b, k = b.max[0] - b.min[0] > b.max[1] - b.min[1] ? 0 : 1, o = 1 - k, inside = (x, lo, hi) => x.kind !== 'hardware' && x.d !== j.d && [0, 1, 2].every((i) => x.b.max[i] > lo[i] + 1 && x.b.min[i] < hi[i] - 1);
-  const at = [b.min[k], b.max[k]].map((e, i) => {
-    const under = all.filter((x) => x.kind === 'timber' && Math.abs(x.b.max[2] - b.min[2]) < 3 && x.b.max[o] > b.min[o] + 5 && x.b.min[o] < b.max[o] - 5 && x.b.max[k] > e - 150 && x.b.min[k] < e + 150).map((x) => [Math.max(x.b.min[k], b.min[k]), Math.min(x.b.max[k], b.max[k])]).filter(([p, q]) => q - p > 30).sort((p, q) => (i ? q[1] - p[1] : p[0] - q[0]))[0];
+  // the first and the last support: an overhang goes past it
+  const at = [0, 1].map((i) => {
+    const e = i ? b.max[k] : b.min[k], under = all.filter((x) => x.kind === 'timber' && Math.abs(x.b.max[2] - b.min[2]) < 3 && x.b.max[o] > b.min[o] + 5 && x.b.min[o] < b.max[o] - 5 && x.b.max[k] > b.min[k] && x.b.min[k] < b.max[k]).map((x) => [Math.max(x.b.min[k], b.min[k]), Math.min(x.b.max[k], b.max[k])]).filter(([p, q]) => q - p > 30).sort((p, q) => (i ? q[1] - p[1] : p[0] - q[0]))[0];
     if (!under) return { free: [], s: e };
-    const s = (under[0] + under[1]) / 2, free = [-1, 1].filter((d) => {
+    const mid = (under[0] + under[1]) / 2, sides = (s) => [-1, 1].filter((d) => {
       const lo = [0, 0, b.min[2]], hi = [0, 0, b.min[2] + 72], f = d < 0 ? b.min[o] : b.max[o];
       lo[k] = s - 20; hi[k] = s + 20; lo[o] = Math.min(f, f + d * 72); hi[o] = Math.max(f, f + d * 72);
       // the plate goes on beside the joist for the other leg
       const pl = [[0, 0, b.min[2] - 5], [0, 0, b.min[2] - 1]]; for (const p of pl) { p[k] = s; p[o] = f + d * 50; }
       return !all.some((x) => inside(x, lo, hi)) && all.some((x) => x.kind === 'timber' && [0, 1].every((i) => x.b.min[i] < pl[0][i] && x.b.max[i] > pl[0][i]) && Math.abs(x.b.max[2] - b.min[2]) < 3);
     });
-    return { s, free };
+    // in the middle of the support, or where more of the sides are free
+    let best = { s: mid, free: sides(mid) };
+    for (let s = under[0] + 20; s <= under[1] - 20 && best.free.length < 2; s += 10) { const free = sides(s); if (free.length > best.free.length) best = { s, free }; }
+    return best;
   });
   return { k, o, at, L: Math.abs(at[1].s - at[0].s) };
 }
@@ -93,7 +100,7 @@ function joistForces(h, all, plans) {
     const fm = ((k * m.f_m_k) / m.gamma_M) * lateral(m, { b, h: H, held: E.L }), fv = (k * m.f_v_k) / m.gamma_M, sm = (1000 * M) / W, tv = (1500 * V) / (S.timber.k_cr * b * H);
     const n = need.map((x) => Math.max(0, Math.ceil(x / A.angle_bracket_uplift - 1e-9)));
     if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i].free.length)) { for (const x of loads) x.p.lost = true; continue; }
-    rows.push({ check: `bending of a joist upwards, ${r2(M)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
+    rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
     for (const i of [0, 1]) if (n[i]) { rows.push({ check: `pull at the support of a joist on ${n[i]} angle brackets, less 0.9 times the weight of the floor`, ref: 'EN 1995-1-1 8, product data', value: r2(need[i]), limit: r2(n[i] * A.angle_bracket_uplift), u: need[i] / (n[i] * A.angle_bracket_uplift), unit: 'kN' }); ties.push({ solid, E, i, n: n[i] }); }
   }
   return { rows, ties };
@@ -119,11 +126,15 @@ function build(h, p, nailed) {
       const at = cross ? [e ? u1 : u0, s ? v1 : v0] : [s ? u1 : u0, e ? v1 : v0], out = s ? 1 : -1, back = e ? -1 : 1;
       b.angleBracket({ c: A.p(at[0], at[1], mid), nA: cross ? A.d(0, out, 0) : A.d(out, 0, 0), nB: cross ? A.d(back, 0, 0) : A.d(0, back, 0), note: 'both ends of the blocks between joists under the ends of sheathed panels, on both faces' });
     }
+    // a screw through each joist into its end grain holds it while the brackets go on
+    for (const [i, { j }] of p.on.entries()) { const a = cross ? 'u' : 'v', t = j[`${a}1`] - j[`${a}0`], from = i ? j[`${a}1`] : j[`${a}0`], s = i ? -1 : 1, c = cross ? (v0 + v1) / 2 : (u0 + u1) / 2; if (t < 50) A.screw(cross ? [from, c, z0 + 30] : [c, from, z0 + 30], cross ? [s, 0, 0] : [0, s, 0], { through: t, receive: 100, penetration: 50, type: 'structural_screw_6', label: 'joist – block between joists (into its end)' }); }
     rows.push({ check: 'two angle brackets at the end of a block between joists', ref: 'EN 1995-1-1 8.3.1, product data', value: r2(most), limit: r2(cap), u: most / cap, unit: 'kN' });
   }
   if (p.kind === 'rod') {
     const len = 45 + 60 - z0 + 30, m = S.timber[cls], area = 45 * (50 + 2 * S.timber.bearing_extra_mm) - (Math.PI * 13 ** 2) / 4, fc = (S.timber.k_c_90.discrete.solid * k * m.f_c_90_k) / m.gamma_M;
-    b.hardware({ id: 'floor_rod', pos: A.p(p.at0, p.m, 105 - len / 2), n: A.d(1, 0, 0), axis: [0, 0, 1], size: [len, 12, 12], label: 'rod through the floor', note: 'from the hold-down on the end stud through the floor and the block between the joists, a hole of 13 mm' });
+    b.hardware({ id: 'hold_down', pos: A.p(p.at0 + (p.i ? 1 : -1) * (ROD - 1), p.rodV, 50 + 170), n: A.d(p.i ? -1 : 1, 0, 0), axis: [0, 0, 1], size: [340, 60, 3], label: 'hold-down', note: 'on a rod through the floor' });
+    p.strap = { rod: true, v: p.rodV };
+    b.hardware({ id: 'floor_rod', pos: A.p(p.at0, p.rodV, 105 - len / 2), n: A.d(1, 0, 0), axis: [0, 0, 1], size: [len, 12, 12], label: 'rod through the floor', note: 'from the hold-down on the end stud through the floor and the block between the joists, a hole of 13 mm' });
     rows.push({ check: 'the washer 50 × 50 under the block', ref: 'EN 1995-1-1 6.1.5', value: r2((1000 * F) / area), limit: r2(fc), u: (1000 * F) / area / fc, unit: 'N/mm²' });
     return rows;
   }
@@ -143,11 +154,12 @@ function build(h, p, nailed) {
  * @returns {{ rows: any[], open: any[], n: number }} the checks, and the pulls that found no place or no joist that holds them
  */
 export function floorTies(h, all, open) {
+  /** @type {any[]} */
   const plans = open.map((o) => {
     const l = refOf(o.w), at0 = o.x.at[o.i] + (o.i ? -ROD : ROD), m = (l.p + l.q) / 2, sides = o.w.exterior ? [[l.q, 1]] : [[l.p, -1], [l.q, 1]];
     const near = all.map((x) => ({ ...inWall(o.w, h.z, x), b: x.b })).filter((x) => x.u0 < o.c + 1400 && x.u1 > o.c - 1400 && x.v0 < m + 1400 && x.v1 > m - 1400 && x.z1 > -500 && x.z0 < 0);
-    const g = o.x.n === 1 ? place(near, { c: o.c, p: at0, m, sides, depth: h.floor?.depth ?? 220, nails: o.n }) : null;
-    return { ...o, ...g, none: !g, nails: o.n, T: o.x.T, at0, m, at: o.A.p(g?.kind === 'rod' ? at0 : g?.to ?? o.c, m, 0) };
+    const g = o.x.n === 1 ? place(near, { c: o.c, p: at0, m, half: (l.q - l.p) / 2, sides, long: o.x.T > 4 * screw(h.rules.structure, 'structural_screw_6', h.b.cat.calcClass('45x145'), T, T, h, h.rules.structure.wind.duration), depth: h.floor?.depth ?? 220, nails: o.n }) : null;
+    return { ...o, ...g, none: !g, nails: o.n, T: o.x.T, at0, m, at: o.A.p(g?.kind === 'rod' ? at0 : g?.to ?? o.c, g?.rodV ?? m, 0) };
   });
   let held = plans.filter((p) => !p.none), out = { rows: [], ties: [] };
   // two blocks in one place: the first stays
