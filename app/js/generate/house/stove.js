@@ -169,7 +169,7 @@ function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits, bay }) {
   if (more) b.item('chimney_extra_m', more, 'the chimney is longer than the longest package');
   if (h.floor) b.item('chimney_plate', 1, 'through the upper floor');
   const air = cfg.air !== false;
-  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : 'through the crawl space');
+  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : h.cellar ? 'through the basement, insulated' : 'through the crawl space');
   if (up > V.platform_from_mm) b.item('chimney_platform', 1, `the mouth is ${(up / 1000).toFixed(1)} m above the roof beside it`);
   report(h, V, { cut, p, ridge: ctx.ridge(p), len, up, mouth, kg, air, slab, chosen, zr: Math.max(...ctx.block.filter((x) => SLOPE.has(x.d.role)).flatMap((x) => corners(x.d).map((c) => c[2])), 0) });
   if (air && slab) b.step('stove_air', `Air duct of the wood stove, Ø${V.air_duct_mm}: under the slab from the outer wall to the stove, its end closed against mud until the stove stands on it.`);

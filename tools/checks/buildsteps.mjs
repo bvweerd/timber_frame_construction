@@ -6,6 +6,8 @@ import { STEP_ORDER, stepRank } from '../../app/js/core/steporder.js';
 import { Builder } from '../../app/js/core/builder.js';
 
 const templates = Object.entries(project).filter(([, f]) => typeof f === 'function' && !f.length && /** @type {any} */ (f)()?.building).map(([k, f]) => /** @type {[string, () => any]} */ ([k, f]));
+/** A plot that falls 2 m from north to south. @param {any} p */
+const SLOPE = (p) => { p.site = { ...p.site, floorLevel: p.building.foundation.kind === 'crawl' ? 131.8 : 131.2, plot: { width: 30000, depth: 36000, levels: { sw: 130, se: 130, ne: 132, nw: 132 } } }; };
 const of = (make, change) => { const p = make(); change(p); return run(p, cat, rules); };
 /** The templates, and buildings no template is: unheated ones and one on a crawl space with an upper storey. */
 const buildings = () => [
@@ -13,6 +15,11 @@ const buildings = () => [
   ...['referenceHouse', 'crawlHouse', 'twoStorey', 'lGableHouse', 'storeyAndHalf', 'extension'].map((n) => [`${n}, unheated`, () => of(project[n], (p) => { p.heated = false; })]),
   ['twoStorey on a crawl space', () => of(project.twoStorey, (p) => { p.building.foundation.kind = 'crawl'; })],
   ['referenceHouse with a stove', () => of(project.referenceHouse, (p) => { p.building.stove = { at: [0, 0] }; })],
+  ['leanTo with a beam on posts', () => of(project.leanTo, (p) => { p.building.roof.leanSupport = 'posts'; })],
+  ['leanTo with a wall of its own', () => of(project.leanTo, (p) => { p.building.roof.leanSupport = 'wall'; })],
+  ['a slab with heavy posts', () => of(project.lGableHouse, (p) => { p.site.snowLoad = 3.5; })],
+  ['leanTo with rafters', () => of(project.leanTo, (p) => { p.building.roof.structure = 'ridge_beam'; })],
+  ...['referenceHouse', 'crawlHouse'].map((n) => [`${n} on a sloping plot`, () => of(project[n], (p) => { SLOPE(p); })]),
 ];
 
 /** What a step may only say when it is there: [words, is it there?]. `list`: the ids and names of the shopping list. */
@@ -42,6 +49,10 @@ const NEEDS = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
   [/eaves ventilation|eaves vents/i, (m, l) => /eaves_vent/.test(l)],
   [/stairs \(trappa\)|the stairs opening/i, (m) => m.layout?.stairs || m.layout?.storeys?.some((s) => s.stairs)],
   [/chimney|wood stove/i, (m, l) => /wood_stove/.test(l)],
+  [/perforated steel strap/i, (m, l) => /strap/.test(l)],
+  [/basement/i, (m) => m.layout?.slab?.basement],
+  [/heavy posts/i, (m) => m.layout?.slab?.across],
+  [/behind the sheet edges/i, (m) => m.parts.some((d) => d.name === 'Noggin behind a sheet edge')],
   [/interior walls/i, (m) => Object.values(m.layout?.exterior ?? {}).some((x) => !x)],
 ]);
 /** What a step must be about when it is there: [title, is it there?]. */
@@ -52,10 +63,13 @@ const MUST = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
   [/^The existing building/, (m) => m.layout?.existing?.length], [/^Ledger on the existing wall/, (m) => m.parts.some((d) => /^Ledger on the existing wall/.test(d.name))],
   [/girder truss of the wing/, (m, l) => /(^|\s)girder_truss/.test(l)], [/lay-on trusses/, (m, l) => /valley_truss/.test(l)],
   [/valley flashing/, (m, l) => /valley_flashing/.test(l)], [/abutment flashing/, (m, l) => /abutment_flashing/.test(l)], [/verge flashing/, (m, l) => /verge_flashing/.test(l)],
+  [/^Beam beside the existing wall/, (m) => m.parts.some((d) => /^Lean-to beam/.test(d.name))],
+  [/^Wind bracing of the roof/, (m) => m.roofBracing], [/^Sloping plot/, (m) => m.layout?.ground], [/^Basement, walls/, (m) => m.layout?.slab?.basement],
   [/^Floors, paint and trim/, (m, l) => /gypsum_13/.test(l)], [/^Final inspection/, (m) => m.layout?.kind === 'house'],
 ]);
 /** [this, comes before that]: only when both are there. */
-const BEFORE = [['Pipes under', 'Pour'], ['Pipes under', 'Floor over the crawl space'], ['Air duct of the wood stove', 'Pour'], ['Thickenings under', 'Reinforcement'], ['Edge and insulation', 'Reinforcement'],
+const BEFORE = [['Sloping plot', 'Excavation'], ['Excavation', 'Basement, footing'], ['Basement, footing', 'Basement, walls'], ['Basement, walls', 'Basement, floor:'], ['Basement, floor:', 'Basement, outside'], ['Basement, floor of', 'Walls'], ['Wind bracing', 'Roof'], ['Walls', 'Wind bracing'], ['Pads', 'Piers'], ['Beams', 'Rafters'], ['Rafters', 'Knee braces'], ['Knee braces', 'Roof boarding'], ['Roof boarding', 'Gutter'],
+  ['Pipes under', 'Pour'], ['Pipes under', 'Floor over the crawl space'], ['Air duct of the wood stove', 'Pour'], ['Thickenings under', 'Reinforcement'], ['Edge and insulation', 'Reinforcement'],
   ['Pour', 'Walls'], ['Floor over', 'Walls'], ['Walls', 'Roof'], ['Roof', 'Weather-tight'], ['Ledger', 'Roof'], ['Way of the chimney', 'Weather-tight'], ['Weather-tight', 'Insulation'], ['Moisture check', 'Insulation'], ['Insulation', 'Airtightness test'],
   ['Ceiling: ', 'Airtightness test'], ['Sloping ceiling', 'Airtightness test'], ['Airtightness test', 'Interior walls'], ['Airtightness test', 'Service cavity'], ['Service cavity', 'Electrical rough-in'], ['Airtightness test', 'Ceiling battens'], ['Interior walls', 'Ceiling battens'],
   ['Weather-tight', 'Pipes and ducts inside'], ['Weather-tight', 'Heating pipes'], ['Interior walls', 'Pipes and ducts inside'], ['Heating pipes', 'Finishing'], ['Electrical rough-in', 'Finishing'], ['Finishing', 'Stairs'], ['Finishing', 'Floors'], ['Fire separation', 'Insulation'], ['Floors', 'Wood stove'], ['Floors', 'Final']];

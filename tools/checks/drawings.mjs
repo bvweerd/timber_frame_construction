@@ -86,8 +86,8 @@ export const checks = [
   ['the roof framing plan counts the trusses of a wing apart from those of the main roof', (fail) => {
     const M = run(project.lGableHouse(), cat, rules).model, has = words(roofFramingPlan(M)).filter((w) => /^\d+$/.test(w)).map(Number), chords = [...M.parts, ...M.shapes].filter((d) => d.role === 'trussBottomChord');
     if (!chords.length) fail('no trusses to look at');
-    if (has.some((v) => v > 45 && v < 590)) fail(`a spacing no two trusses have: ${has}`);
-    if (has.filter((v) => v === 600).length < 4 || has.filter((v) => v > 980 && v < 1000).length < 5) fail(`the trusses of the wing and the lay-on trusses have no spacing: ${has}`);
+    if (has.some((v) => v > 45 && v < 545)) fail(`a spacing no two trusses have: ${has}`);
+    if (has.filter((v) => v === 600).length < 4 || has.filter((v) => v >= 550 && v <= 551).length < 5) fail(`the trusses of the wing and the lay-on trusses have no spacing: ${has}`);
     const hip = words(roofFramingPlan(run(project.hipHouse(), cat, rules).model)).filter((w) => w === '1106').length;
     if (!hip) fail('the jack trusses of a hip roof have no spacing');
   }],

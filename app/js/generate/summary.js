@@ -56,9 +56,11 @@ export function summary(c) {
   b.dimension('front', [-X, 0, 0], [-X, 0, zRidge], 'v', 'left', 0);
   b.dimension('side', [0, -Y, 0], [0, Y, 0], 'h', 'bottom', 0);
   b.dimension('side', [0, -Y, 0], [0, -Y, zTop], 'v', 'left', 0);
+  if (c.wind?.pad) b.step('shed_pads', `Pads: dig every hole ${c.rules.structure.shed_bracing.pad_mm} mm deeper and ${c.wind.pad} × ${c.wind.pad} mm wide at the bottom, cast the pad with a bar ø12 up into the tube, set the tube on it, and fill and pack the soil on the pad: its weight holds the shed down in the wind.`);
   b.step('piers', 'Piers: dig the holes below the frost depth, set the form tubes level at height (diagonals equal) and fill them. Lay the rim joists on them and fix them with angle brackets and expansion anchors.');
   b.step('floor', 'Floor: joists at ≤ 600 c/c between the rim joists (2 structural screws per end), check that it is square; screw the floor boards on.');
   b.step('walls', 'Walls: build them flat on the floor – bottom plate, studs, top plate; king and jack studs with a double header around the door and windows. Raise them, plumb them and screw them together; brace them temporarily.');
+  if (c.wind) b.step('wind_bracing', `Wind bracing, before the cladding: crosses of perforated steel strap on the outside of the frame, from the top corner to the rim joist or the outer floor joist, pulled tight, ${c.wind.nails} anchor nails at each end${c.wind.fold ? ', the upper end folded over the top plate' : ''}; a cross on the top plates before the rafter pairs go on${c.wind.uplift ? '; a steel strap from the top plate over a stud to the rim joist every 1200 mm in the front and back wall' : ''}. Keep temporary braces until the roof boarding is on.`);
   b.step('roof', 'Rafter pairs: make them on the ground (two rafters + tie, carriage bolts, nail plate at the ridge), set them at 600 on the top plates and screw them down. Gable studs under the end pairs.');
   b.step('close_eaves', 'Close the eaves: a block between every two rafter pairs on the top plate, insect mesh over the gap above it.');
   b.step('weathertight', 'Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), drip edge along the edges, shingles and ridge strips. Fascia and barge boards.');

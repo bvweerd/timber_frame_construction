@@ -6,7 +6,7 @@
 // its top plate, carries the rafters: studs under the rafters, a double top plate
 // whose inner top edge meets the underside of the rafters, a bevelled seat block (or the notch) on it. Its outside is
 // clad like the walls (eavescladding.js), its inside insulated: it is part of the heated envelope.
-import { spacedPositions, struct } from '../common.js';
+import { spacedPositions, struct, clsOf } from '../common.js';
 import { sizeMember } from '../../structure/members.js';
 import { peakPressure, withWind } from '../../structure/loads.js';
 import { stud } from '../../structure/timber.js';
@@ -55,7 +55,7 @@ function stripSupports(h, R, s) {
   if (t.lift) b.message('info', `Purlin A, roof strip ${s.id + 1}: ${t.lift} mm further up the slope than at equal spans – at ${R.pitch}° there it had too little height between the rafters and the wall plate for a limträ section that passes.`, 'roof.purlinLift');
   if (asked == null) b.message('info', `Mono-pitch roof on rafters: ${n ? `${['', 'one purlin', 'two purlins', 'three purlins'][n]} (åsar)` : 'no purlins'} – ${t.ok ? 'the fewest with which the rafters pass and come within the stock lengths' : `none of 0–${MAX_PURLINS} purlins lets the rafters pass (see the strength result)`}; Roof → Purlins sets another number.`, 'roof.purlins');
   const spans = t.sup.slice(1).map((d, i) => Math.round(d - t.sup[i])).join(' + ');
-  b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} C24 c/c ${rules.framing.roof.rafter_spacing_mm}, from the low wall to ${s.lean ? { ledger: 'the ledger on the existing wall', posts: 'the lean-to beam beside the existing wall', wall: 'the lean-to wall beside the existing wall' }[roof.leanSupport ?? 'ledger'] : 'the knee wall on the high wall'}${n ? `, continuous over ${n === 1 ? 'a purlin' : `${n} purlins`}` : ''} (spans ${spans} mm in plan)`, roofSay(roof.rafter));
+  b.strengthResult('beam', `Rafters, roof strip ${s.id + 1}`, rafter, `45 × ${rafter.depth} ${rafter.cls} c/c ${rules.framing.roof.rafter_spacing_mm}, from the low wall to ${s.lean ? { ledger: 'the ledger on the existing wall', posts: 'the lean-to beam beside the existing wall', wall: 'the lean-to wall beside the existing wall' }[roof.leanSupport ?? 'ledger'] : 'the knee wall on the high wall'}${n ? `, continuous over ${n === 1 ? 'a purlin' : `${n} purlins`}` : ''} (spans ${spans} mm in plan)`, roofSay(roof.rafter));
   if (t.longest > t.rMax) { b.message('error', `Rafters, roof strip ${s.id + 1}: ${Math.round(t.longest)} mm in one piece${n ? ' between butt joints over the purlins' : ''} – longer than the longest stock length (${t.rMax} mm); choose ${n < MAX_PURLINS ? 'more purlins, ' : ''}trusses, a smaller overhang or a narrower house.`, 'roof.rafterLength'); R.strip.set(s.id, { rafter, beam: null, mono: true }); return; }
   if (t.joints.length) b.message('info', `Rafters, roof strip ${s.id + 1}: ${Math.round(rafterL)} mm from the low eaves to the high edge – longer than the stock (${t.rMax} mm): in pieces with a butt joint over the purlin${t.joints.length > 1 ? 's' : ''} and a nailing plate each side.`, 'roof.rafterJoint');
   // the reactions (mm of plan per mm along the wall): [c0 side, c1 side]
@@ -129,7 +129,7 @@ export function kneeOf(h, R, g, info) {
       { name: 'wind leading, snow', N: gd * (C.g_610b * G + C.q * loads.snow.psi0 * Q), q: gd * C.q * qw, duration: W.duration },
       { name: 'snow', N: gd * Math.max(C.g_610a * G, C.g_610b * G + C.q * Q), q: 0, duration: S.snow.duration },
     ];
-    r = stud(S, { cls: 'C24', b: 45, h: t, L: K.L, serviceClass: loads.serviceClass, combos, plate: { cls: 'C24' } });
+    r = stud(S, { cls: clsOf(h, t), b: 45, h: t, L: K.L, serviceClass: loads.serviceClass, combos, plate: { cls: clsOf(h, t) } });
     // past the stock: two pieces with a lap (studsplice.js), its screws under the wind at the joint
     splice = spliceOf(h, { L: K.L, t, q: Math.max(...combos.map((x) => x.q)), duration: W.duration });
     if (splice) r = { ...r, checks: [...r.checks, spliceCheck(splice)], ok: r.ok && splice.ok };
@@ -210,7 +210,7 @@ function platePieces(a0, a1, max, studs, first = max) {
 function kneeWall(h, R, g, K, xs, out) {
   const { b, H, project } = h, { s, zU } = g, A = R.A, { cw, k, zK, t, L, r, sp, cIn } = K;
   const lap = K.splice ? `, longer than the stock (${K.splice.max} mm): two pieces butt-jointed ${Math.round(K.splice.x)} mm above the bottom plate with a lap 45 × ${t} × ${2 * K.splice.half} beside the joint, ${K.splice.n} screws 6 × 80 each side` : '';
-  result(b, 'stud', `Studs of the knee wall, roof strip ${s.id + 1}`, `45 × ${t} C24 over the studs of the wall below (at most c/c ${sp}), ${Math.round(L)} mm between the plates${lap}, wind across`, r.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), K.splice?.tooLong ? 'more than two pieces would be needed: a lower pitch, a narrower house or trusses.' : 'a steeper roof means a taller knee wall: ask the structural engineer for its studs.', 'strength.stud');
+  result(b, 'stud', `Studs of the knee wall, roof strip ${s.id + 1}`, `45 × ${t} ${clsOf(h, t)} over the studs of the wall below (at most c/c ${sp}), ${Math.round(L)} mm between the plates${lap}, wind across`, r.checks.map((c) => ({ ...c, value: Math.round(c.value * 100) / 100, limit: Math.round(c.limit * 100) / 100 })), K.splice?.tooLong ? 'more than two pieces would be needed: a lower pitch, a narrower house or trusses.' : 'a steeper roof means a taller knee wall: ask the structural engineer for its studs.', 'strength.stud');
   if (t !== K.tw) b.message('info', `Knee wall of the mono-pitch roof: studs 45 × ${t} – the ${K.tw} mm of wall ${K.w.id} do not carry the rafters and the wind over ${Math.round(L)} mm; it stands ${t - K.tw} mm proud of the wall on the inside.`, 'roof.knee');
   const c = [Math.min(cIn, cw), Math.max(cIn, cw)], cm = (cIn + cw) / 2, sec = `45x${t}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf;
   const box = (name, role, a0, a1, z0, z1, id, note = undefined) => A.box(name, sec, [a0, c[0], z0], [a1, c[1], z1], { groups: ['structural'], origin: 'rule:roof.knee', role, element: `roof/${s.id}/knee/${id}`, note });

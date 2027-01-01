@@ -36,6 +36,19 @@ export const LIMITS = {
   overhang: { min: 150, max: 500, step: 10 },
 };
 
+/** Limits of the settings of a carport: the outside of its posts, the height under the low beam (docs/carport.md). */
+export const CARPORT_LIMITS = {
+  length: { min: 2700, max: 8000, step: 100 },
+  depth: { min: 2400, max: 9000, step: 100 },
+  clearHeight: { min: 2000, max: 3500, step: 10 },
+  pitch: { min: 6, max: 20, step: 1 },
+  overhang: { min: 200, max: 600, step: 10 },
+  pierDepth: { min: 600, max: 2500, step: 100 },
+  cars: { min: 1, max: 3, step: 1 },
+};
+/** Limits of the loads of the site: what the form lets in, and what a carport is calculated for. */
+export const SITE_LIMITS = { snowLoad: { min: 0.5, max: 6, step: 0.5 }, windSpeed: { min: 20, max: 30, step: 1 } };
+
 /**
  * The garden shed that is also the reference building: the default settings of Buildplans' `tuinhuis`
  * (3600 × 2500, door M9 in the middle of the front, a window M7 × M8 on both sides of it).
@@ -160,6 +173,7 @@ export function annex() {
   p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
+    sheathing: 'osb',                                                          // the racking across the house: wall west has the window
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
     walls: [...box(X, Y), int('i1', [-300, -Y], [-300, Y]), int('i2', [-300, -350], [X, -350])],   // i2: the shower room 1.95 m deep, accessible (BFS 2024:12)
     openings: [
@@ -210,6 +224,30 @@ export function garage() {
 }
 
 /**
+ * A free-standing carport for two cars (docs/carport.md): 5.5 m between the outsides of the posts, the roof 5.94 × 5.04 m outside
+ * its boards (29.98 m², within the 30 m² of a permit-free outbuilding), mono-pitch with sheet metal. building.cars says for how
+ * many cars the room is checked; building.posts (in each row) is left to the calculation.
+ * @returns {Project}
+ */
+export function carport() {
+  return {
+    version: VERSION,
+    kind: /** @type {'carport'} */ ('carport'),
+    name: 'Carport for two cars (30 m²)',
+    settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
+    site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III' },
+    heated: false,
+    building: {
+      length: 5500, depth: 4600, clearHeight: 2400, cars: 2,
+      foundation: /** @type {{kind: 'piers'}} */ ({ kind: 'piers' }),
+      roof: /** @type {any} */ ({ shape: 'mono', pitch: 6, overhang: 200, covering: 'sheet_metal' }),
+      openings: [],
+    },
+    pins: [],
+  };
+}
+
+/**
  * An extension against an existing house (*tillbyggnad*, permit-free up to 30 m²): 4.2 × 3.2 m outside the framing; the north
  * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
  * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
@@ -223,6 +261,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    buildUps: { exterior: 'wall_double_crossed', interior: 'interior_70' },     // with timber behind every sheet edge the 195 wall has U 0.19
     sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
@@ -253,7 +292,7 @@ export function leanTo() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
-    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0 },   // no raised heel under a mono-pitch roof
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0, insulation: 550 },   // no raised heel under a mono-pitch roof; 550 loose-fill over the trusses c/c 600 (the drifted snow)
     buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
     walls,
     openings: [
@@ -602,6 +641,18 @@ export function crawlHouse() {
   return p;
 }
 
+/**
+ * The house of crawlHouse() on an unheated basement (källare) in a slope: the plot falls 6 m over its 30 m from west to
+ * east, so on the east side the basement has a door and windows at the level of the ground (suterräng). @returns {HouseProject}
+ */
+export function basementHouse() {
+  const p = crawlHouse();
+  p.name = 'House on a basement in a slope (källare, suterräng)';
+  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400, groundwater: false });
+  p.site = /** @type {any} */ ({ ...p.site, floorLevel: 132.5, plot: { width: 30000, depth: 36000, levels: { sw: 134, se: 128, ne: 128, nw: 134 } } });
+  return p;
+}
+
 /** The reference house under a hip roof (valmat tak). @returns {HouseProject} */
 export function hipHouse() {
   const p = referenceHouse();
@@ -646,12 +697,14 @@ export function monoHouse() {
   const p = referenceHouse();
   p.name = 'House with a mono-pitch roof (pulpettak)';
   Object.assign(p.building.roof, { shape: 'mono', high: 'c1', pitch: 14, covering: 'sheet_metal' });
+  p.building.sheathing = 'osb';                                                // the wind on the high wall and the slope behind it (stability.js)
   return p;
 }
 
 /** The names of the templates: shown in the language of the app; a name the user gave stays as it is. */
 const TEMPLATE_NAMES = new Set([
   'Garden shed',
+  'Carport for two cars (30 m²)',
   'Reference house (1 storey, 120 m²)',
   'Annex to live in (komplementbostadshus, 30 m²)',
   'Garage (30 m², unheated)',
@@ -664,6 +717,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half with purlins (åsar, 1½-plan)',
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
+  'House on a basement in a slope (källare, suterräng)',
   'House with a hip roof (valmat tak)',
   'L-shaped house with a hip roof (vinkelhus)',
   'L-shaped house with a gable roof and a valley',
@@ -682,7 +736,19 @@ export function normalise(doc) {
   doc = sanitize(doc);
   if (doc?.purchase) doc.purchase = normalisePurchase(doc.purchase);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
+  if (doc && typeof doc === 'object' && doc.kind === 'carport') return normaliseCarport(doc);
   return normaliseShed(doc);
+}
+
+/** A carport: what is missing from the template, nothing dropped. @param {any} doc @returns {Project} */
+function normaliseCarport(doc) {
+  const base = carport();
+  if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
+  const B = { ...base.building, ...(doc.building ?? {}) };
+  B.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
+  B.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
+  B.openings = [];                 // no walls to put them in
+  return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: false, building: B, pins: doc.pins ?? [] };
 }
 
 /** The prices and boards of the user (analysis/purchase.js): the shapes the page counts on, the values as they are. @param {any} p */

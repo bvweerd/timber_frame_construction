@@ -93,6 +93,9 @@ export const checks = [
     const J = m.parts.filter((d) => /^crawl\/joist\//.test(d.element ?? '')), P = J.filter((d) => /wall-i1/.test(d.element)), len = P.reduce((s, d) => s + d.length, 0);
     if (len < 2 * 7000) fail(`${Math.round(len)} mm of joists beside the wall, not twice its length`);
     if (P.some((d) => ![-1067.5, -1022.5, -977.5].some((x) => Math.abs(d.mid[0] - x) < 1)) || !P.some((d) => /fill$/.test(d.element))) fail('the joists do not stand on both sides of the line of the wall');
+    // two studs side by side in e0 at the edge of the band, 10.2 + 13.5 kN: two blocks side by side under both, not two in one place
+    const Q = m.parts.filter((d) => /^crawl\/squash\/e0\//.test(d.element ?? '') && d.mid[0] > -1000 && d.mid[0] < -700).map((d) => d.mid[0]).sort((x, y) => x - y);
+    if (Q.length !== 2 || Math.abs(Q[1] - Q[0] - 45) > 1) fail(`blocks on end under the two studs at ${Q.map(Math.round)}`);
     if (!m.strength.some((x) => /^Joist across the line of wall i1/.test(x.member) && x.ok)) fail('the screws across the line are not calculated');
   }],
   ['groundwork: plans and details in the drawing set', (fail) => {

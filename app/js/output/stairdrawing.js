@@ -119,14 +119,14 @@ export function stairSection(S, t = (x) => x, { s = 0.2 } = {}) {
     ...(S.lower ? [[2, t('Stair stringer (vangstycke)'), `${t('lower flight')}, ${solid ? t('cut') : 'limträ'} ${sec(S.stringer.section)} ${S.stringer.cls ?? ''}`.trim(), S.lower.length]] : []),
     [S.treads.length, t('Stair tread (plansteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(S.tread.depth) }), Math.round(S.tread.length)],
     ...(S.riser ? [[S.treads.length, t('Stair riser (sättsteg)'), tv('limfog {b}, ripped to {d}', { b: sec(S.riser.section), d: f0(S.riser.h) }), Math.round(solid ? S.width : S.inner)]] : []),
-    ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} C14, ripped to {h}', { s: sec(S.strip.section), h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
+    ...(S.strip ? [[S.treads.length, t('Stair child-safety strip'), tv('{s} {c}, ripped to {h}', { s: sec(S.strip.section), c: S.strip.cls, h: S.strip.h }), Math.round(solid ? S.inner - 2 * ts : S.inner)]] : []),
     // (winding treads in a half turn stand on two frames, the second one higher)
-    ...(S.landing?.frames ?? []).flatMap((f) => [[4, t('Stair landing rim'), `${sec(S.landing.joist)} C24${f.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(f.dF) })}` : ''}`, `${f0(f.length)} / ${S.landing.joistLength}`], [f.joists, t('Stair landing joist'), `${sec(S.landing.joist)} C24`, S.landing.joistLength],
-      ...(f.postCount ? [[f.postCount, t('Stair landing post'), `${sec(S.landing.post)} C24`, Math.round(f.post)]] : []), [f.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(f.stripWidth) }), f0(S.landing.size)]]),
+    ...(S.landing?.frames ?? []).flatMap((f) => [[4, t('Stair landing rim'), `${sec(S.landing.joist)} ${S.landing.joistCls}${f.dF < 220 ? `, ${tv('ripped to {h}', { h: f0(f.dF) })}` : ''}`, `${f0(f.length)} / ${S.landing.joistLength}`], [f.joists, t('Stair landing joist'), `${sec(S.landing.joist)} ${S.landing.joistCls}`, S.landing.joistLength],
+      ...(f.postCount ? [[f.postCount, t('Stair landing post'), `${sec(S.landing.post)} ${S.landing.postCls}`, Math.round(f.post)]] : []), [f.strips, t('Stair landing deck (vilplan)'), tv('limfog {b}, ripped to {d}', { b: sec(S.tread.board), d: f0(f.stripWidth) }), f0(S.landing.size)]]),
     // the stud walls under the cut stringers: of the (upper) flight, and of the lower flight of a stair with a landing
     ...[S.wall, S.lower?.wall].filter(Boolean).flatMap((w, i) => {
       const fl = i ? `${t('lower flight')}, ` : '';
-      return [[2, t('Stair wall bottom plate'), `${fl}${sec(S.wallSection)} C24`, Math.round(w.plates[1][0] - w.plates[0][0])], [2, t('Stair wall top plate'), fl + tv('{s} C24, sloping', { s: sec(S.wallSection) }), Math.round(w.topLength)], [2 * w.count, t('Stair wall stud'), fl + tv('{s} C24, {a} to {b} mm', { s: sec(S.wallSection), a: Math.min(...w.studLengths), b: Math.max(...w.studLengths) }), '']];
+      return [[2, t('Stair wall bottom plate'), `${fl}${sec(S.wallSection)} ${S.wallCls}`, Math.round(w.plates[1][0] - w.plates[0][0])], [2, t('Stair wall top plate'), fl + tv('{s} {c}, sloping', { s: sec(S.wallSection), c: S.wallCls }), Math.round(w.topLength)], [2 * w.count, t('Stair wall stud'), fl + tv('{s} {c}, {a} to {b} mm', { s: sec(S.wallSection), c: S.wallCls, a: Math.min(...w.studLengths), b: Math.max(...w.studLengths) }), '']];
     }),
   ];
   const texts = rows.map(([n, name, what, L]) => `${n} × ${name}, ${what}${L === '' ? '' : `, ${L} mm`}`);   // as wide as its longest line

@@ -122,4 +122,45 @@ export const checks = [
     }
     if (!got(m, 'door_sill_flashing') || !got(m, 'door_sill_strip')) fail('reference house: nothing under the sills of the doors');
   }],
+  ['the floor beside a thick exterior wall: joists on a plate, all their plies too, clear of the collar ties; what does not fit is said', (fail) => {
+    const lefts = (/** @type {any} */ m) => [...new Set(m.parts.filter((/** @type {any} */ d) => /^storey\/joist\//.test(d.element ?? '')).map((/** @type {any} */ d) => Math.round(bounds([d]).min[0])))].sort((x, y) => x - y);
+    // wall_passive_460: the frame up to 5505 from the middle, the plate of the inner wall from 5215 – by hand no joist between
+    const off = (/** @type {number[]} */ xs) => xs.filter((x) => Math.abs(x + 22.5) > 5215 + 7 && Math.abs(x + 22.5) < 5505);
+    for (const c of [-4880, -4860, -4840, -4820, 4820, 4840, 4860]) {
+      const p = project.storeyAndHalfTie(); p.building.buildUps.exterior = 'wall_passive_460';
+      p.building.storeys[0].dormers = [{ id: 'rw', type: 'roofWindow', wall: 'south2', centre: c }];
+      const m = model(project.normalise(p)), xs = lefts(m);
+      for (const x of m.messages) if (x.code.startsWith('check.')) fail(`roof window at ${c}: ${x.text}`);
+      if (off(xs).length) fail(`roof window at ${c}: joists at ${off(xs)} on no plate`);
+    }
+    for (const D of [450, 600]) {
+      const p = project.overhangHouse(), U = p.building.storeys[0], f = (/** @type {number[]} */ q) => (q[1] === -3900 ? [q[0], -3600 - D] : q);
+      p.building.buildUps.exterior = 'wall_passive_460';
+      for (const w of U.walls) { w.a = f(w.a); w.b = f(w.b); }
+      for (const r of U.rooms) r.poly = r.poly.map(f);
+      U.openings = U.openings.filter((/** @type {any} */ o) => !/^j|east2|west2/.test(o.wall));
+      const m = model(project.normalise(p)), xs = lefts(m);
+      if (!m.messages.some((/** @type {any} */ x) => /doubled – two plies/.test(x.text))) fail(`overhang ${D}: the joists are not doubled, the case tests nothing`);
+      if (off(xs).length) fail(`overhang ${D}: plies at ${off(xs)} on no plate`);
+    }
+    // c/c 300 and a strip of 289 (OSB 11): 334 from joist to joist, said with what they carry
+    const p = project.overhangHouse(); p.building.buildUps.exterior = 'wall_passive_460';
+    if (!model(project.normalise(p)).messages.some((/** @type {any} */ x) => /two joists lie 334 mm apart instead of c\/c 300/.test(x.text))) fail('overhang house: joists 334 apart at c/c 300 and not a word about it');
+  }],
+  ['thin and thick inner walls: one packing under a narrow header, a knee wall clear of the rafters', (fail) => {
+    for (const [name, bu] of [['setbackHouse', 'interior_70'], ['storeyAndHalfTie', 'interior_120']]) {
+      const p = project[name](); p.building.buildUps.interior = bu;
+      for (const S of [p.building, ...p.building.storeys]) for (const w of S.walls) if (!w.exterior) delete w.buildUp;
+      for (const x of model(project.normalise(p)).messages) if (x.code.startsWith('check.')) fail(`${name}, ${bu}: ${x.text}`);
+    }
+  }],
+  ['a share of insulation just over the limit inside the vapour barrier does not read as the limit', (fail) => {
+    // the crossed double wall: 16.28 %, so a limit just under it also rounds to 16
+    const p = project.referenceHouse(); p.building.buildUps.exterior = 'wall_double_crossed';
+    const share = model(project.normalise(structuredClone(p))).physics.buildUps.find((/** @type {any} */ x) => x.element === 'wall').warm, R = structuredClone(rules);
+    if (Math.round(share * 100) > share * 100) fail(`the share ${share} rounds up: the case tests nothing`);
+    R.physics.moisture.warm_third = share - 0.0004;
+    const x = run(project.normalise(p), cat, R).model.messages.find((/** @type {any} */ y) => /of the thermal resistance lies on the warm side/.test(y.text)), pct = Number(/ ([\d.]+) % of the thermal/.exec(x?.text ?? '')?.[1]);
+    if (!(pct > (share - 0.0004) * 100)) fail(`${share} over ${share - 0.0004} reads ${pct} %`);
+  }],
 ];

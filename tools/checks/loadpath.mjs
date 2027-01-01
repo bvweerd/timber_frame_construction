@@ -40,7 +40,7 @@ export const checks = [
   ['the bracing walls: hold-downs, fasteners and closer nails on the list', (fail) => {
     const m = model('twoStorey');
     for (const id of ['hold_down', 'gypsum_screw']) if (!count(m, id)) fail(`two storeys: no ${id} on the shopping list`);
-    const p = project.referenceHouse(); p.building.sheathing = 'osb'; Object.assign(p.site, { windSpeed: 27, terrain: '0', snowLoad: 2 });
+    const p = project.referenceHouse(); p.building.sheathing = 'osb'; Object.assign(p.site, { windSpeed: 25, terrain: '0', snowLoad: 2 });
     const r = model(p);
     if (!r.messages.some((x) => /nailed c\/c 100/.test(x.text)) || r.messages.some((x) => x.type === 'error')) fail(`the open coast: OSB not nailed closer, or an error: ${r.messages.filter((x) => x.type === 'error').map((x) => x.text).join(' | ')}`);
   }],

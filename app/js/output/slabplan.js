@@ -22,21 +22,24 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   const L = model.layout, F = L?.slab;
   if (!L?.outline?.length || !F || F.kind === 'crawl' || !F.edge) return '';
   const tv = (k, v) => template(t, k, v);
-  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], all = F.pads ?? [], pads = all.filter((x) => !x.holdDown), holds = all.filter((x) => x.holdDown);
+  const [x0, y0, x1, y1] = bbox([L.outline]), strips = F.strips ?? [], all = F.pads ?? [], pads = all.filter((x) => !x.holdDown), holds = all.filter((x) => x.holdDown), heavy = (F.across?.at ?? []).map((x, i) => ({ a: x.a, b: x.b, v: x.v, label: `T${i + 1}` }));
   const legend = [
     tv('Thickened edge {w} × {d} in the edge elements, on EPS {e}', { w: F.edge[0], d: F.edge[1], e: F.edgeEps ?? 'S100' }),
     ...(strips.length + pads.length + holds.length ? [tv('Strips and pads {d} deeper than the slab:', { d: F.thickening })] : []),
     ...strips.map((x) => (x.eps ? tv('strip under wall {wall}, {w} wide, on EPS {e}', { wall: x.wall, w: x.width, e: x.eps }) : tv('strip under wall {wall}, {w} wide', { wall: x.wall, w: x.width }))),
+    ...(F.runs?.length ? [tv('the edge run on into the slab at the inward corner, {w} wide', { w: F.runs[0].width })] : []),
+    ...(heavy.length ? [tv('{no}: bars ø12 c/c {c} at the top across the edge, under it the stone {s} deep, where heavy posts stand', { no: heavy.length > 1 ? `T1–T${heavy.length}` : 'T1', c: F.across.cc, s: F.across.stone })] : []),
     ...pads.map((x, i) => tv('{no}: pad {w} × {w}, {post}', { no: `P${i + 1}`, w: x.size, post: t(x.post.replace(/ \(from the upper storey\)/, '')) })),
     ...(holds.length ? [tv('{no}: {n} × {w} × {w} under the anchor of a hold-down', { no: holds.length > 1 ? `H1–H${holds.length}` : 'H1', n: holds.length, w: holds[0].size })] : []),
     ...(L.stove ? [tv(L.stove.air ? 'K: the wood stove, about {k} kg; outside air to it in a duct Ø{d} under the slab, laid before the pour' : 'K: the wood stove, about {k} kg', { k: Math.round(L.stove.kg), d: L.stove.duct })] : []),
     tv('Anchor bolts: {n}, ≤ 1200 c/c, 300 from the plate ends', { n: F.anchors?.length ?? 0 }),
   ];
   const lw = Math.max(...legend.map((l) => l.length)) * 5.4 + 20, named = [...pads.map((x, i) => ({ at: x.at, label: `P${i + 1}` })), ...holds.map((x, i) => ({ at: x.at, label: `H${i + 1}` })), ...(L.stove ? [{ at: L.stove.at, label: 'K' }] : [])];
-  const G = settingOut(model, { strips, marks: named }), left = 20 + (G.some ? rowDepth(G.y) : 0), top = 40 + (G.some ? rowDepth(G.x) : 0), off = 26 / s;
+  const G = settingOut(model, { strips, marks: named, runs: F.runs ?? [], spans: heavy }), left = 20 + (G.some ? rowDepth(G.y) : 0), top = 40 + (G.some ? rowDepth(G.x) : 0), off = 26 / s;
   const W = left + (x1 - x0) * s + 60 + lw;
   const foot = [t('Seen from above; outside of the wall frames. Strips and pads sized by calculation (Structure tab); the engineer decides the reinforcement.'),
     ...(G.some ? [t('Green: setting out, running dimensions from the front left corner of the framing: inner corners of the outline, the near face of a strip, the middle of a pad.')] : []),
+    ...(heavy.length ? [t('Red: the stretches with bars at the top; both their ends are in the green dimensions.')] : []),
     ...(L.services?.sewer ? [t('The drains count from the same corner: the table on the drawing of the water and sewage.')] : [])].flatMap((x) => wrapText(x, Math.floor((W - 24) / 5.2)));
   const H = Math.max(top + (y1 - y0) * s + 44, 40 + 13 * (legend.length + 1)) + 13 * foot.length + 10;
   const X = (x) => left + (x - x0) * s, Y = (y) => top + (y1 - y) * s, P = (p) => [Number(X(p[0]).toFixed(1)), Number(Y(p[1]).toFixed(1))];
@@ -47,9 +50,10 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
   out.push(`<polygon points="${pts(L.outline)}" fill="#e6e6e3" stroke="none"/>`);
   // the thickened edge: the outline stroked twice its width, clipped to the inside
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#b9b9b4" stroke-width="${(2 * F.edge[0] * s).toFixed(1)}" clip-path="url(#slab-in)"/>`);
-  for (const x of strips) {
+  for (const x of [...strips, ...(F.runs ?? [])]) {
     const u = [x.b[0] - x.a[0], x.b[1] - x.a[1]], l = Math.hypot(...u), n = [-u[1] / l * x.width / 2, u[0] / l * x.width / 2];
     out.push(`<polygon points="${pts([[x.a[0] - n[0], x.a[1] - n[1]], [x.b[0] - n[0], x.b[1] - n[1]], [x.b[0] + n[0], x.b[1] + n[1]], [x.a[0] + n[0], x.a[1] + n[1]]])}" fill="url(#slab-hatch)" stroke="#444" stroke-width="0.8" stroke-dasharray="5 3"/>`);
+    if (x.run) continue;
     const m = P([(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2]);
     out.push(`<text x="${m[0]}" y="${m[1] - x.width * s / 2 - 4}" text-anchor="middle" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(x.wall)}: ${x.width}</text>`);
   }
@@ -59,6 +63,7 @@ export function slabPlan(model, t = (x) => x, { s = 0.05 } = {}) {
     const [cx, cy] = P(c);
     out.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#333"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9">${x.holdDown ? `H${i + 1 - pads.length}` : `P${i + 1}`}</text>`);
   });
+  for (const x of heavy) { const [p, q] = [P(x.a), P(x.b)], m = P([0, 1].map((k) => (x.a[k] + x.b[k]) / 2 + x.v[k] * 330)); out.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#b3261e" stroke-width="5" stroke-opacity="0.6"/><text x="${m[0]}" y="${m[1] + 3.5}" text-anchor="middle" font-size="9" font-weight="bold" fill="#b3261e" paint-order="stroke" stroke="#fff" stroke-width="3">${x.label}</text>`); }
   if (L.stove) { const [kx, ky] = P(L.stove.at); out.push(`<polygon points="${pts(L.stove.plate)}" fill="#fff" stroke="#8a4b2a" stroke-width="1"/><circle cx="${kx}" cy="${ky}" r="8" fill="#fff" stroke="#8a4b2a"/><text x="${kx}" y="${ky + 3.5}" text-anchor="middle" font-size="9">K</text>`); }
   for (const a of F.anchors ?? []) { const [ax, ay] = P(a); out.push(`<circle cx="${ax}" cy="${ay}" r="2.2" fill="#222"/>`); }
   out.push(`<polygon points="${pts(L.outline)}" fill="none" stroke="#222" stroke-width="1.4"/>`);

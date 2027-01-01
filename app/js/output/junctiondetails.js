@@ -131,7 +131,7 @@ function crawlSill(model, t) {
   const A = L.wallAxes[w], F = frameAcross(A), o = dot(A.o, F.r), n0 = dot(A.o, F.n), zS = S.zSill, k0 = o - 10, k1 = k0 + 105, floor = 15;
   const framing = model.parts.filter((q) => q.role === ROLE.joist), c = clear(framing, F, n0 + d.u0 + 150, n0 + d.u1 - 150, (b) => b[0] < o + 600 && b[2] > o + 60) ?? n0 + (d.u0 + d.u1) / 2 + 40;
   const HIDE = new Set([ROLE.door, ROLE.window, ROLE.casing, ROLE.coverBatten, ROLE.cladding, ROLE.cavityBatten]), cl = layerAt(model, F, n0 + d.u0 - 200, -60, ROLE.cladding, o)?.[0] ?? o - 59;
-  return { title: t('Sill of an outside door (tröskel) over the crawl space'), F, c, box: [o - 620, zS - 330, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role) || (q.role === ROLE.windBarrier && Math.max(...[...q.bottom, ...q.top].map((p) => p[2])) > 60),
+  return { title: t(S.basement ? 'Sill of an outside door (tröskel) over the basement' : 'Sill of an outside door (tröskel) over the crawl space'), F, c, box: [o - 620, zS - 330, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role) || (q.role === ROLE.windBarrier && Math.max(...[...q.bottom, ...q.top].map((p) => p[2])) > 60),
     marks: (g) => [
       rect(g, o - 9, zS - 20, o, -2, '#e9e4da'), rect(g, cl, zS - 20, cl + 22, -45, WOOD),
       rect(g, k1 + 2, 0, o + 640, floor, '#efe3c8'), rect(g, k0, 8, k1, floor + 13, '#b9a27a'), rect(g, k0 + 30, floor + 17, k0 + 85, 340, WOOD), rect(g, k0 + 48, floor + 40, k0 + 68, 340, WARM, 'none'),

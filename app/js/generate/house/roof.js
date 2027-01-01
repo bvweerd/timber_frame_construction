@@ -6,14 +6,16 @@
 // Above: roof boarding (*råspont*), underlay, the covering on its battens, fascia and barge boards, eaves ventilation;
 // under trusses a ceiling of battens (*glespanel*), vapour barrier, plasterboard and loose-fill insulation (cold attic),
 // under rafters a sloping (vaulted) ceiling insulated between the rafters.
+import { trussOrderLoads } from './trussorder.js';
+import { ORDER_END, closeMessage } from './trusstexts.js';
 import { frameOf, underside, tributary, trussSpacing, stripRoof, ofStrip, warmStrip } from './roofplan.js';
-import { spacedPositions } from '../common.js';
+import { spacedPositions, clsOf } from '../common.js';
 import { wallAbove } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
 import { axes } from '../../core/builder.js';
 import { prepareTie, tieRafters, collars } from './tieroof.js';
 import { heelCladding, SITE, prepareSiteTruss, siteTrusses } from './sitetruss.js';
-import { buildLoft, loftKind } from './loft.js';
+import { buildLoft, loftKind, trussPositions } from './loft.js';
 import { chordOf, hasRoom, roomSection, roomWebs } from './roomtruss.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
@@ -182,7 +184,7 @@ const inStrip = (h, s) => { const here = (d) => (d.aL ?? d.a ?? s.a0) >= s.a0 - 
 function frameSummary(h, R, s) {
   const rules = h.rules;
   if (R.attic) return { strip: s.id + 1, kind: 'trusses', attic: true, spacing: R.tieInfo.spacing, chord: R.HR.attic_truss.top_chord };
-  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: 'C24', spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, ...(R.footPost ? { post: { section: R.footPost.section, gw: R.footPost.gw } } : {}), z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
+  if (R.tie) return { strip: s.id + 1, kind: 'rafter_tie', rafter: `45x${R.tieInfo?.rafter?.depth}`, cls: R.tieInfo?.rafter?.depth ? clsOf(h, R.tieInfo.rafter.depth) : null, spacing: R.tieInfo?.fl?.spacing ?? R.tieInfo?.spacing, beam: null, posts: [], plates: nailing(h, R), ...(R.coldTie ? { cold: { joist: `45x${R.tieInfo.fl.depth}`, foot: R.lift ?? 0, ...(R.footPost ? { post: { section: R.footPost.section, gw: R.footPost.gw } } : {}), z: h.H } } : {}), ...(R.collar ? { collar: { section: `45x${R.collar.depth}`, ceil: R.collar.ceil, bolts: R.collar.bolts, d: R.collar.boltD ?? R.HR.collar.bolt_d, pair: !!R.collar.pair, above: R.coldTie ? Math.round(R.collar.zu + (R.lift ?? 0)) : null } } : {}) };
   if (R.siteBuilt) return { strip: s.id + 1, kind: 'trusses', site: true, spacing: trussSpacing(rules.framing.roof, R.roof), chord: `45x${R.site.get(s.id).ht}`, web: `45x${R.site.get(s.id).hw}` };
   if (!R.ridgeBeam) return { strip: s.id + 1, kind: 'trusses', spacing: rules.framing.roof.truss_spacing_mm, chord: R.HR.truss.top_chord, ...(hasRoom(h, R, s) ? { bottom: chordOf(h, R, s) } : {}), ...(R.hip ? { hip: hipPlan(h, R, s).labels } : {}) };
   const info = R.strip.get(s.id);
@@ -191,7 +193,7 @@ function frameSummary(h, R, s) {
   const { line, posts } = summaryParts(R, s);
   const purlins = info.lines.filter((l) => l.kind === 'purlin');
   return {
-    strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: rules.framing.roof.rafter_spacing_mm,
+    strip: s.id + 1, kind: 'ridge_beam', rafter: `45x${info.rafter.depth}`, cls: info.rafter.cls, spacing: rules.framing.roof.rafter_spacing_mm,
     beam: line(info.lines[0]),
     ...(purlins.length ? { purlins: purlins.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts),
@@ -203,7 +205,7 @@ function frameSummary(h, R, s) {
 function monoSummary(h, R, s, info) {
   const { line, posts } = summaryParts(R, s), k = s.mono, cw = k > 0 ? s.c1 : s.c0;
   return {
-    strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: 'C24', spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
+    strip: s.id + 1, kind: 'ridge_beam', mono: true, rafter: `45x${info.rafter.depth}`, cls: info.rafter.cls, spacing: h.rules.framing.roof.rafter_spacing_mm, beam: null,
     ...(info.lines.length ? { purlins: info.lines.map((l) => ({ letter: l.letter, ...line(l) })) } : {}),
     posts: info.lines.flatMap(posts), knee: { line: [R.F.xy(s.a0, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2), R.F.xy(s.a1, cw - (k * Number(info.knee?.section.split('x')[1] ?? 0)) / 2)], section: info.knee?.section, height: info.knee?.height, wall: info.knee?.wall },
   };
@@ -254,6 +256,7 @@ export function buildRoof(h, R, members) {
   if (R.ridgeBeam) out.rafterDepths = [...R.strip.values()].map((x) => x.rafter.depth);
   if (R.tie) out.rafterDepths = R.tieStrips ? h.strips.map((s) => chordDepth(R, s)) : [R.tieInfo.rafter.depth];
   if (R.siteBuilt) Object.assign(out, { trussDrawings: R.siteDrawings ?? [], chord: Math.max(...[...R.site.values()].map((d) => d.hb)), trussSpacing: trussSpacing(h.rules.framing.roof, R.roof) });
+  trussOrderLoads(h, R);
   out.frame = h.strips.map((s) => frameSummary(h, stripRoof(R, s), s));
   for (const o of h.gableList ?? []) if (!o.placed) b.message('error', `Gable window ${o.id} does not stand in a gable (wall ${o.wall}): it needs a gable wall across the ridge, under rafters on a ridge beam or, on one storey, rafter pairs on the ceiling joists.`, 'opening.gable');
   // an opening window of an attic with a floor, more than 2 m above the ground
@@ -269,8 +272,8 @@ export function buildRoof(h, R, members) {
 export function trusses(h, R, g) {
   const { b, H, rules } = h, T = R.HR.truss, { s, zU, cm } = g, D = s.c1 - s.c0, A = R.A;
   const hb = Number(chordOf(h, R, s).split('x')[1]), tw = Number(T.web.split('x')[1]), cE = R.ov, room = hasRoom(h, R, s) ? roomSection(h, R, s) : null;
-  const xs = spacedPositions(s.a0, s.a1, 45, rules.framing.roof.truss_spacing_mm);
-  if (rules.framing.roof.trussesClose) b.message('info', `Trusses c/c ${rules.framing.roof.truss_spacing_mm} mm: c/c 1200 the reaction of a truss crushes the top plate under it (EN 1995-1-1 6.1.5) with this snow, span or interior support (rules/framing.yaml truss_spacing_close).`, 'roof.trussSpacing');
+  const xs = trussPositions(h, R, s).xs;
+  closeMessage(h);
   const { shape, bar } = trussShapes(h, R);
   const exposed = [0, 1].map((e) => exposure(h, R, g, e).length > 0);
   xs.forEach((a, i) => {
@@ -298,9 +301,8 @@ export function trusses(h, R, g) {
     b.unit(gable ? 'gable_truss' : room ? 'attic_truss' : 'roof_truss', span, 1000, room && !gable ? `${note}, with a storage room ${Math.round(room.hi - room.lo)} mm wide between the knee posts` : note, `span ${span} mm, ${R.pitch}°`);
   });
   if (R.heel > 0) heelCladding(h, R, g, R.heel, xs.length);   // wind barrier and cladding on over the heel posts
-  const L = h.loads;
   const midNote = s.mid != null ? `, on an interior support (mellanstöd): wall ${s.midWall}, ${Math.round(s.mid - s.c0)} mm from the eaves (two spans; the support carries ${(tributary(h.walls.find((w) => w.id === s.midWall), h.strips, R.roof, rules.framing.roof) / 1000).toFixed(2)} m of roof)` : '';
-  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (${room ? `a storage room ${Math.round(room.hi - room.lo)} × ${Math.round(room.free)} mm between knee posts` : 'W'}), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(h.rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? h.rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+  b.infoLine(`Truss order, roof strip ${s.id + 1}`, `${xs.length} trusses (${room ? `a storage room ${Math.round(room.hi - room.lo)} × ${Math.round(room.free)} mm between knee posts` : 'W'}), span ${Math.round(D)} mm${midNote}, pitch ${R.pitch}°, overhang ${R.ov} mm${R.lift > 0 ? `, raised heel ${R.heel} mm (underside of the top chord above the top plate at the outside of the framing)` : ''}, c/c ${rules.framing.roof.truss_spacing_mm}; ${ORDER_END}`);
 }
 
 /** Rafters on a ridge beam on posts; studs in the exposed gables. */

@@ -10,6 +10,7 @@ import { drift } from '../../structure/loads.js';
 import { splitAt } from './frame.js';
 import { sourceOf } from './fire.js';
 import { pierPad, GROUND } from './piers.js';
+import { groundNear, pierOnSlope } from './slope.js';
 
 const TREATED = ['treated'], groundOf = (h) => h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm;
 
@@ -30,14 +31,11 @@ function along(h, w) {
   return [Math.max(u0, inner(0)), Math.min(u1, L - inner(L))];
 }
 
-/** Treated timber is sold graded C24 from 145 up; what is thinner is not graded: taken as C14. */
-const gradeOf = (d) => (d >= 145 ? 'C24' : 'C14');
-
 /** Beams, joists and piers of the fewest piers, then the least timber, that pass. */
 function sizeFrame(h, T, { len, first, last, room }) {
   const { rules, loads, b: { cat } } = h, S = rules.structure, sk = loads.snow.sk, q = Math.max(T.live_kn_m2, S.snow.mu1_held * sk);
   const common = { S, cat, snow: loads.snow, serviceClass: 3, safetyClass: loads.safetyClass, duration: S.imposed.floor.duration, psi2: S.imposed.floor.psi2, limit: S.deflection.joist, bearing: 45, held: T.joist_spacing_mm };
-  const one = (d, plies) => ({ kind: 'solid', width: 45 * plies, depth: d, section: `45x${d}`, groups: TREATED, cls: gradeOf(d), ...(plies > 1 ? { plies } : {}) }), out = [];
+  const one = (d, plies) => ({ kind: 'solid', width: 45 * plies, depth: d, section: `45x${d}`, groups: TREATED, ...(plies > 1 ? { plies } : {}) }), out = [];
   for (const d of T.depths_mm.filter((x) => x <= room)) for (let n = 1; n <= 6; n++) {
     const L = (last - first) / n, joist = sizeMember({ ...common, candidates: [one(d, 1)], L, load: { g: T.dead_kn_m2, q, width: T.joist_spacing_mm }, support: 'the hanger' });
     if (!joist.ok) continue;
@@ -54,6 +52,13 @@ function sizeFrame(h, T, { len, first, last, room }) {
   return out.sort((a, b) => a.piers - b.piers || a.d - b.d)[0];
 }
 
+/** The highest and the lowest ground under a terrace. */
+function groundUnder(h, w, us, depth) {
+  if (!h.terrain) { const z = groundOf(h); return { min: z, max: z }; }
+  const { at } = outside(h, w), z = Array.from({ length: 11 }, (_, i) => us[0] + ((us[1] - us[0]) * i) / 10).flatMap((u) => [100, depth / 2, depth].map((d) => Math.round(groundNear(h, at(u, d)))));
+  return { min: Math.min(...z), max: Math.max(...z) };
+}
+
 /** Whether two rectangles in plan overlap (their walls square to each other or along each other). */
 const box = (o) => [0, 1].map((k) => [Math.min(...o.map((p) => p[k])), Math.max(...o.map((p) => p[k]))]);
 const meet = (p, q) => { const [a, c] = [box(p), box(q)]; return [0, 1].every((k) => a[k][0] < c[k][1] - 1 && a[k][1] > c[k][0] + 1); };
@@ -61,7 +66,7 @@ const meet = (p, q) => { const [a, c] = [box(p), box(q)]; return [0, 1].every((k
 /** @param {any} h the ground storey, after its walls and foundation @param {any} w an outer wall with a terrace @param {any[]} others the terraces made before */
 function terrace(h, w, others) {
   const { b, rules } = h, T = rules.framing.house.terrace, depth = w.terrace, name = `Terrace at wall ${w.id}`;
-  const [u0, u1] = along(h, w), len = u1 - u0, zD = -T.below_floor_mm, zJ = zD - 28, zG = groundOf(h), room = zJ - zG - T.air_mm;
+  const [u0, u1] = along(h, w), len = u1 - u0, zD = -T.below_floor_mm, zJ = zD - 28, under = groundUnder(h, w, [u0, u1], depth), zG = under.max, room = zJ - zG - T.air_mm;
   const no = (/** @type {string} */ text) => { b.message('error', text, 'terrace'); return null; };
   if (!(len >= 1000) || !(depth >= 1000) || depth > T.max_depth_mm) return no(`${name}: ${Math.round(len)} × ${depth} mm – make it at least 1000 × 1000 mm and at most ${T.max_depth_mm} mm deep.`);
   const first = T.first_beam_mm, last = depth - 45, F = room >= T.depths_mm[0] && sizeFrame(h, T, { len, first, last, room });
@@ -101,9 +106,11 @@ function terrace(h, w, others) {
     }
   }
   // piers on pads under the beams
-  const gd = rules.structure.safety.gamma_d[h.loads.safetyClass] ?? 1, width = Math.max(n > 1 ? L : 0, L / 2 + first), N = (gd * (1.2 * (T.dead_kn_m2 + 0.15) + 1.5 * F.q) * width * sp) / 1e6, pad = pierPad(h, N);
-  const zP = zG - rules.framing.house.crawl.footing_below_ground_mm, sq = (u, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => A.p(u + x * k, c + y * k, z)), count = beams.length * piersAt.length;
+  const gd = rules.structure.safety.gamma_d[h.loads.safetyClass] ?? 1, width = Math.max(n > 1 ? L : 0, L / 2 + first), N = (gd * (1.2 * (T.dead_kn_m2 + 0.15) + 1.5 * F.q) * width * sp) / 1e6, below = rules.framing.house.crawl.footing_below_ground_mm, pad = pierPad({ ...h, cellar: null }, N, zB - (under.min - below));   // outside: no floor of a basement over it
+  const zG0 = h.terrain ? -below : zG - below, sq = (u, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => A.p(u + x * k, c + y * k, z)), count = beams.length * piersAt.length;
+  if (h.terrain) pierOnSlope(h, N, zB - (under.min - h.rules.framing.house.crawl.footing_below_ground_mm), `under the terrace at wall ${w.id}`);
   for (const c of beams) for (const u of piersAt) {
+    const zP = zG0 + (h.terrain ? Math.round(groundNear(h, at(u, c))) : 0);
     b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: sq(u, c, pad.B / 2, zP - pad.t), n: [0, 0, 1], axis: A.d(1, 0, 0), t: pad.t, colour: '#bdbdbd', layer: 'floor' });
     b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: sq(u, c, 100, zP), n: [0, 0, 1], axis: A.d(1, 0, 0), t: zB - zP, colour: '#a8a8a8', layer: 'floor' });
     b.hardware({ id: 'pier_bracket', pos: A.p(u, c, zB - 3), n: [0, 0, 1], axis: A.d(0, 1, 0), size: [100, 150, 3], label: 'pier bracket', note: 'beams of the terrace' });
@@ -111,14 +118,15 @@ function terrace(h, w, others) {
   b.item('concrete_pier', count, 'under the terrace');
   b.quantity('concrete_c25', count * (pad.B / 1000) ** 2 * (pad.t / 1000), `pads ${pad.B} × ${pad.B} × ${pad.t} under the terrace`);
   b.end(); b.fastenerMaterial = was;
-  b.strengthResult('beam', `${name}: joists`, F.joist, `45 × ${d} ${gradeOf(d)} treated c/c ${Math.round((len - 45) / nj)}, span ${Math.round(L)} mm`, { code: 'strength.terrace' });
-  b.strengthResult('beam', `${name}: beams`, F.beam, `2 × 45 × ${d} ${gradeOf(d)} treated, piers c/c ${Math.round(sp)} mm`, { code: 'strength.terrace' });
-  b.strengthResult('foundation', `${name}: pads`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${N.toFixed(1)} kN`, GROUND);
-  const high = zD - zG;
+  b.strengthResult('beam', `${name}: joists`, F.joist, `45 × ${d} ${F.joist.cls} treated c/c ${Math.round((len - 45) / nj)}, span ${Math.round(L)} mm`, { code: 'strength.terrace' });
+  b.strengthResult('beam', `${name}: beams`, F.beam, `2 × 45 × ${d} ${F.beam.cls} treated, piers c/c ${Math.round(sp)} mm`, { code: 'strength.terrace' });
+  b.strengthResult('foundation', `${name}: pads`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${pad.load.toFixed(1)} kN with the weight of the pier`, GROUND);
+  const high = zD - under.min;
   b.step('terrace', `Terrace at wall ${w.id}: ${count} piers on pads, the beams, the joists in hangers, the decking with ${T.gap_mm} mm between the boards; it stands ${T.from_wall_mm} mm or more free of the facade.`);
   b.message('info', `${name}: ${(len / 1000).toFixed(1)} × ${(depth / 1000).toFixed(1)} m on ${count} piers, calculated with ${F.q.toFixed(1)} kN/m² (balconies of dwellings ${T.live_kn_m2}, BFS 2024:6 tabell 4:1, or the snow). The decking lies ${T.below_floor_mm} mm under the floor inside and ${Math.round(high)} mm above the ground${high > T.step_mm ? '; make a step down to the ground along it' : ''}. Ask the municipality whether it needs a permit.`, 'terrace');
+  if (h.cellar) b.message('info', `${name}: its first piers stand beside the basement, in the fill of the pit. The fill settles there and their load presses on the wall, which is not in its calculation: let them stand on the ground that was not dug, on longer piers from the bottom of the pit, or let the engineer decide.`, 'terrace.basement');
   if (high > T.railing_mm) b.message('warning', `${name}: ${Math.round(high)} mm above the ground – protection against falls is needed where a fall can hurt (BFS 2024:9 10–11 §§; ${T.railing_mm} mm is the usual limit in practice). The railing is not generated: plan one of 1.1 m, openings of at most 100 mm.`, 'terrace.railing');
-  return { wall: w.id, len, depth, joist: d, beams, us: us.map((u) => u - u0), piers: piersAt.map((u) => u - u0), pad: [pad.B, pad.t], deep: zG - zP + pad.t, start, boards: rows, below: T.below_floor_mm, outline: [at(u0, start), at(u1, start), at(u1, depth), at(u0, depth)], height: high };
+  return { wall: w.id, len, depth, joist: d, beams, us: us.map((u) => u - u0), piers: piersAt.map((u) => u - u0), pad: [pad.B, pad.t], deep: below + pad.t, start, boards: rows, below: T.below_floor_mm, outline: [at(u0, start), at(u1, start), at(u1, depth), at(u0, depth)], height: high };
 }
 
 /** The canopy over an outer door. @param {any} h @param {any} w its wall @param {any} o the opening */

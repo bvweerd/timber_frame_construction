@@ -67,9 +67,9 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
 | structure | `app/js/structure/` | loads (snow, combinations), Eurocode 5 member checks and bolts, member sizing, a plane truss, a continuous beam and a plane frame (`frame.js`) – pure functions | core |
 | physics | `app/js/physics/` | U-values (EN ISO 6946, 13370), Glaser, the monthly energy method – pure functions | core |
 | import | `app/js/import/` | generated house plans (`generate.js`, for the checks); plan images (`detect.js`, `rooms.js`); the floor format of home_electrical_plans (`electrical.js`) | core, structure |
-| generate | `app/js/generate/` | the generators (solar panels `house/solar.js`, a terrace and canopy `house/terrace.js`, the rules for windows `house/windowrules.js`, external screens `house/screens.js`; the meter cupboard `house/meterroom.js`; the sauna `house/sauna.js`; wall cupboards, a wall-hung toilet and a rain shower `house/fittings.js`; a wood stove with its chimney: `house/stove.js`; sewage, water and ventilation: `house/services.js`, `risers.js`, `pipes.js`, `ducts.js`, `cooker.js`; heating pipes and radiators: `heatingpipes.js`; their electrical connections: `consumers.js`); they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `groundwork` (digging, drain, bars, frost insulation of both), `floorheating` with `heatinglayout` (loops and their way) and `heatedfloors`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `overhang` (an upper storey that overhangs: cantilevered joists, rim, soffit), `setback` (a smaller upper storey: its checks, the wall under it, the lean-to's loads) with `leanto` (the lean-to roof against the upper wall: plate, ledger, rafters, flashing, cold attic), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
+| generate | `app/js/generate/` | the generators (a carport `carport/`, [carport.md](carport.md); solar panels `house/solar.js`, a terrace and canopy `house/terrace.js`, the rules for windows `house/windowrules.js`, external screens `house/screens.js`; the meter cupboard `house/meterroom.js`; the sauna `house/sauna.js`; wall cupboards, a wall-hung toilet and a rain shower `house/fittings.js`; a wood stove with its chimney: `house/stove.js`; sewage, water and ventilation: `house/services.js`, `risers.js`, `pipes.js`, `ducts.js`, `cooker.js`; heating pipes and radiators: `heatingpipes.js`; their electrical connections: `consumers.js`); they size members with `structure/` while they build. The shed: `layout`, `foundation`, `walls`, `roof`, `cladding`, `summary`; the house in `house/`: `plan` (walls, layers, junctions), `openings` (loads, headers), `frame` (framed layers, pins), `layers` (sheets, insulation, membranes, cavity), `slab`, `crawl`, `groundwork` (digging, drain, bars, frost insulation of both), `floorheating` with `heatinglayout` (loops and their way) and `heatedfloors`, `storey` (intermediate floor, stairs opening: sizing), `floorgeom` (joist positions, wall lines, cuts) and `floorparts` (its parts), `overhang` (an upper storey that overhangs: cantilevered joists, rim, soffit), `setback` (a smaller upper storey: its checks, the wall under it, the lean-to's loads) with `leanto` (the lean-to roof against the upper wall: plate, ledger, rafters, flashing, cold attic), `stairs` with `stairflight`, `stairwall`, `stairquarter`, `roofplan` (strips, load widths), `roof` (what the roof needs before the walls, trusses, rafters), `ridgebeam` (ridge beam, purlins, posts), `roofgable`, `rooflayers` (covering, insulation, ceiling), `drainage` (gutters, downpipes), `roofsafety` (roof ladder, snow guard), `ceilingline` (top of the interior walls), `tieroof` with `collar`, `nailplates` (the nailing plates and their nails), `dormer` and `ceilingtie` (the ceiling joists of a one-storey tie roof, heel blocks, cold ceiling), `sitetruss`, `loft` (a storage floor and loft ladder over trusses or ceiling joists), `rooms` (the plan as a home: room sizes, daylight, doors, stair in the hall, heat-pump room), `stability`, `physics`, `electrical` | core, structure, physics |
 | analysis | `app/js/analysis/` | checks, lists, the pipeline, fixes, budget, progress on the site | core, structure, generate |
-| output | `app/js/output/` | 3D viewer (`viewer3d.js`, DOM) and what surfaces look like (`surfaces3d.js`: textures, their direction, paint); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, IFC, tables | all lower |
+| output | `app/js/output/` | 3D viewer (`viewer3d.js`, DOM), the walk through the house (`walkspace.js`, `walkscene.js`) and what surfaces look like (`surfaces3d.js`: textures, their direction, paint); drawings as SVG strings (plan, elevations, section, roof framing, foundation, build-ups, walls, trusses, stair), the sheets, the report, DXF, IFC, tables | all lower |
 | ui | `app/js/ui/` | the page: `main.js` (the project, updating, tabs), `runner.js` (the pipeline on the page or in a worker), `files.js` (open, save, import, print), `chrome.js` (menus, the parts on a phone, messages); Google Drive (`drive.js`, `drivemenu.js`; [drive.md](drive.md)), Nextcloud (`host.js`, `cloud.js`, `cloudsync.js`, `cloudmenu.js`; [nextcloud.md](nextcloud.md)) – data files are fetched with `dataUrl` of `host.js`, the panel beside the plan (`panel.js`: selection, edits, patching the page) with the settings of the whole building (`form.js`) or the one selected object (`objectpanel.js`), both pure HTML strings from `fields.js`; the plan editor (`planeditor.js`; `planview.js`: zoom and snapping), framing mode in the wall drawings (`framing.js`: pins), image import (`importer.js`); fixes (`fixer.js`), `budgettab.js`, `sitetab.js`, `variants.js` | everything |
 
 `import` and `generate` must not import each other. `npm run layers` enforces the table, rejects cycles and
@@ -124,16 +124,43 @@ vb and terrain from the project site, defaults and coefficients in `rules/struct
 load-bearing wall the worst stud (`structure/timber.js` `stud`: buckling about the strong axis with wind bending,
 eq. 6.23, and bearing on the bottom plate) and the post studs under a ridge beam, the racking of the house in both
 directions (EN 1995-1-1 9.2.4.2 method A from the fastener capacity of the sheathing, `racking`; only sheets fixed to the
-load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 12 on
+load-bearing or partition studs count, not the plasterboard on service battens; `building.sheathing: osb` adds OSB 11 on
 the inside of the load-bearing studs, `projectBuildUps`, `wall.sheathing: osb | none` on one exterior wall, `wallBuildUp`; sliding on the anchor
 bolts, extra bolts proposed by calculation) and the uplift of the roof against the truss/rafter anchors (`anchors`).
+`generate/house/sheetframe.js` plans every layer of sheets with its frame (`l.sheets`: joints, rows, the board by `size_mm` and `longer` in the
+catalogue) and puts timber behind each edge: studs, short studs, noggins. `layers.js` draws that plan and `bracing.js` `panels` counts it, so the
+racking is that of the sheets as laid; the joints of a bracing layer are chosen where they leave the widest sheets. A pin that takes such a stud
+away gives `pin.sheetJoint`, an edge without room `sheet.bearing`. `tools/checks/sheetedges.mjs` measures the finished model.
 `generate/house/connections.js` holds the connections outside the racking: joist hangers, the bottom plates of interior
 walls, sill anchors, the wind uplift down to the foundation. `generate/fixings.js` runs last, over the quantities and
 items: the nails, screws and staples of what is counted and not drawn, by `fixings` in `rules/framing.yaml` (a new
 material or item needs an entry there; `tools/checks/fixings.mjs`).
 
-`generate/house/landings.js` runs before the openings: every truss, rafter and joist is a point load on its wall, for the
-studs, the plate between them and the headers ([structural-review.md](structural-review.md)).
+**The wind force per wall** (`model.windForces`, the same list on every level as `h.windForces`; the interface between the racking
+and the joints). `stability.js` shares the wind of both directions over the walls under a stiff plate (`structure/racking.js`
+`wallShares`: along the wind F r / R, and on every wall, also those across the wind, F e r d / Σ r d² of the twist) and lists one entry per wall and
+wind direction: `{ wall, storey (0 | 1), along ('x' | 'y': the way the wall runs), wind ('x' | 'y': the way it blows), foot, top, twist, capacity, signed }`,
+design forces in kN along the wall. `foot`: what leaves at its bottom plate (the whole wind on its storey and above; for the
+racking, the bolts, the hold-downs, the rim joist on the wall below). `top`: what comes in at its top plate (without the lower half of the storey:
+for the joint to the trusses, the ceiling or the floor above). `twist`: the part of `foot` from the twist. `capacity`: its racking capacity.
+`signed`: the equilibrium with its sign, for the shear in the plate only. `bracing.js` `windForce(h, wallId, 'top' | 'foot')`
+gives the larger of the two winds. `h.feet` (one per wall: `{ wall, dir, F, item, each, own, n }`, F the larger wind with the twist) and `h.holdDowns`
+follow from it and are used by the joints; `h.upliftStraps` has the straps against uplift per eaves wall.
+
+**The plate on the walls.** The shares above need a plate that is really there. `diaphragm.js` takes the wind through it as a
+beam between the walls (`shearFlow`, from `h.plate`) and checks the plasterboard ceiling of a heated building and the chipboard of an
+intermediate floor. A building without a ceiling gets a lying lattice of steel strap and runners under the bottom chords
+(`windbracing.js`: the generator picks the grid, draws it, lists it and adds a step); for a roof this is not calculated for (hip, more
+than one part, no ties, against an existing building) the result is an error, never a green check. The garden shed has its own
+calculation in `generate/shedwind.js`: straps in the walls and on the top plates, uplift straps, pads under the piers.
+
+`generate/house/landings.js` runs before the openings, the upper storey first: every truss, rafter, joist, stairs trimmer
+and stud of the storey above is a point load on its wall (`w.landings`), the rest a line load (`w.restSegs`), for the studs, the
+plate between them and the headers ([structural-review.md](structural-review.md)). `loadpath.js footOf` gives what a wall brings
+to what it stands on, with the reactions of its headers at the jack studs; the storey below, the slab (`slabbeams.js`), the
+beams, piers and footing of a crawl space (`crawlload.js`), the edge under heavy posts (`edgeacross.js`), the top plates under roof beams (`seatplate.js`) and the blocks in the floors read that and nothing else.
+`loadbook.js` keeps the sums (`layout.loadBook`); `tools/checks/loadbooks.mjs` closes them for every template on a slab and
+over a crawl space and looks for the timber or concrete under every group of studs.
 Every result is a `b.strength` entry with its checks; `output/report.js` turns them, with the loads and the site, into
 the standalone calculation report (button *Calculation report*). Snow and wind per municipality come from
 `rules/climate.yaml` (BFS 2024:6, `verify: true`): the highest zone covering at least 5 % of the municipality; `site.climate` warns below
@@ -178,6 +205,25 @@ wall's parts (`inside`) and openings, a vertical drop that collects the members 
 an opening a horizontal run to the first stud bay beside it (`sideways`); a ceiling box per ceiling point between the
 ceiling battens of its storey (`ceilingBoxes`). Result `model.electrical` (`boxes`, `holes`, `ceiling`), drawn by
 `walldrawing.js` and `plandrawing.js`. [electrical.md](electrical.md).
+
+## The walk through the house
+
+A walk at eye height in the 3D view, in three modules:
+
+- `output/walkspace.js` (pure, no DOM): where one can stand and go. Surfaces (floors with the hole of the stairs, treads, landings, sills,
+  terraces, the ground) and convex solids with a height range (walls with every door opening left free, posts, the stove, furniture).
+  `walk` moves in small steps, slides along what is in the way, and lets a solid stop only a move towards it, so nobody gets stuck.
+  `groundOf` is the one place that knows the height of the ground: today a level plane.
+- `output/walkscene.js` (three.js): what is only drawn here – floor finish, open doors, sloping ceilings and cheeks of dormers (counted by the model,
+  not drawn), steps outside a high door, the furniture proposal, light. None of it is in the model or the lists.
+- `ui/walk.js`: keys, mouse, pad and the clock. It draws only while something moves. The layer `#walk` lies over the 3D view, so its keys and
+  pointers reach neither the plan editor nor undo.
+
+`viewer3d.js` only has `stroll`: another camera and look for a while, then the camera, layers and cut there were. A change of the design
+builds the space again and leaves the walker in place, or puts them at the nearest free spot.
+Limits: the crawl space and the loft cannot be entered; open doors do not stop anyone; a bought stair, or one that runs into a wall
+(there is a warning for that), cannot be climbed: choose a room on the other storey. `tools/checks/walk.mjs` walks from the entrance to
+every room of every template and up the stairs in every shape.
 
 ## The interface
 
@@ -228,7 +274,8 @@ load; what the model does not know is left out. A new role needs a line there (`
 IfcBuildingElementProxy of which nothing is claimed. `TimberFrame_Part.Bracing` is TRUE on the sheets and the frame of a wall the racking
 calculation counts on (`layout.racking` per wall, from `stability.js`; `braces` on a sheet): `LoadBearing` is never FALSE there, but left out.
 The project, the building and FILE_DESCRIPTION say how many errors are open, `TimberFrame_Checks` on the building has their texts and the
-warnings; the user hears of them at the download, and an empty model gives no file. `TimberFrame_Part` holds position number,
+warnings; the user hears of them at the download, and an empty model gives no file. A piece without a usable shape (an unfinished plan) is left
+out and counted there (`LeftOut`) and at the download. A name the user gave a room appears in those texts as the use and the id of the room. `TimberFrame_Part` holds position number,
 section, strength class (`model.groups[g].classes`), length, cuts and rule. A GlobalId is a hash of the project name and the `element` of the
 part, or its role, name and place: it stays between exports, not after renaming the project. Not in it: screws and nails (`fixings`), loads,
 an analysis model, rooms, walls as objects of their own, and the address and names of `project.site`. The file says that it is a planning basis.
@@ -239,6 +286,6 @@ framing drawings (K, D): `permitplan.js` (black walls, furnishing from `core/fur
 (site plan, ground section) and `permitset.js` (the list of sheets, what is still missing). The furnishing is a proposal
 and no part of the model. What only the user knows is in `project.site`: `property`, `address`, `builder`, `designer`,
 `revision`, `colours {facade, roof, trim}`, `floorLevel` (m above the sea), `road` and `plot {width, depth, x, y, levels
-{sw, se, ne, nw}}`, or `plot {points, house}`: the boundary points and the middle of the house as text with map coordinates (`core/plot.js`). The title block says *draft* and names what is missing until all of it is filled in and the model has
+{sw, se, ne, nw}}`, or `plot {points, house}`: the boundary points and the middle of the house as text with map coordinates (`core/plot.js`; on a slope `core/ground.js`). The title block says *draft* and names what is missing until all of it is filled in and the model has
 no error. `permitdoc.js` makes the document beside them: checklists, areas (BYA, BTA, rooms), technical description,
 draft *kontrollplan* and waste plan. The Drawing set tab prints both in Swedish in every language of the app.

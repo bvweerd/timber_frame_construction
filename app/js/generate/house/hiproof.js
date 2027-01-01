@@ -10,6 +10,8 @@ import { norm, add, mul } from '../../core/geometry.js';
 import { spacedPositions } from '../common.js';
 import { frameOf } from './roofplan.js';
 import { trussShapes } from './trussshape.js';
+import { ORDER_END, closeMessage } from './trusstexts.js';
+import { valleyField, fieldReaction } from './valley.js';
 
 /** Marks the strip of a hip roof with the setback of its girders (s.hip), before the loads. */
 export function markHip(h) {
@@ -54,10 +56,22 @@ export const GIRDER = 'girder truss';
 /**
  * The landings of a hip roof on a wall (landings.js): the trusses between the hips with half the span, the girder with
  * the half of the jacks as well, the short jacks with their own part; on the end walls half of the jacks.
- * @returns {{ u: number, G: number, Q: number, what: string, floor: boolean }[]}
+ * valley: the part of Q that is drifted snow (valley.js)
+ * @returns {{ u: number, G: number, Q: number, what: string, floor: boolean, valley?: number }[]}
  */
 export function hipLandings(h, R, w) {
   return hipRects(h, R).flatMap(([Q, s]) => landingsOf(h, Q, s, w));
+}
+
+/**
+ * The drifted snow of the valleys (kN/m) that the trusses bring to an eaves wall, as a line load along the whole wall: the
+ * most loaded truss over its spacing, on the safe side. For what stands under the wall and takes the roof as a line load
+ * (storey.js, slab.js; member by member: landings.js); the girders come down on posts of their own (hipposts.js).
+ */
+export function valleyLine(h, w) {
+  if (!h.strips[0]?.hipL) return 0;
+  const roof = h.project.building.roof, R = { F: frameOf(roof.ridge ?? 'x'), ov: roof.overhang, roof };
+  return Math.max(0, ...hipLandings(h, R, w).filter((x) => x.what !== GIRDER).map((x) => x.valley ?? 0)) * 1000 / h.rules.framing.roof.truss_spacing_mm;
 }
 
 /** The hip strips with the frame each is seen in: the main roof, and the wings (hipl.js) in the turned frame. @returns {[any, any][]} */
@@ -69,19 +83,43 @@ export function hipRects(h, R) {
 /** The frame R with along and across changed over. */
 export const turnR = (h, R) => { const F = frameOf(R.F.along[0] ? 'y' : 'x'); return { ...R, F, A: axes(h.b, { u: F.along, v: F.across }) }; };
 
+/**
+ * The snow drifted into the valleys (valley.js), as reactions on the walls: of a truss of a strip with its spacing about
+ * it, of the girder of a wing with the main trusses that end on it, of a jack truss. A strip of a wing is seen in the
+ * turned frame. @returns {null | { truss: (i: number, c: number) => number, junction: (c: number) => number, spot: (a: number, c: number, m2: number) => number }}
+ */
+function valleyShare(h, R, s) {
+  const f = valleyField(h); if (!f) return null;
+  const M = h.strips[0], main = s === M, at = main ? f.at : (a, c) => f.at(c, a), ov = R.ov, { xs } = hipPositions(h.rules, s);
+  /** @returns {[number, number]} */
+  const bay = (l, i) => [((l[i - 1] ?? l[i]) + l[i]) / 2 + 22.5, ((l[i + 1] ?? l[i]) + l[i]) / 2 + 22.5];
+  // the main trusses have no overhang into a wing: that part lies on the trusses of the wing
+  const end = (c, a) => (main && M.hipL.wings.some(({ wing: w, k }) => (k > 0) === (c > s.c0 + 1) && a > w.a0 && a < w.a1) ? 0 : ov);
+  const one = (T, l, i, c, fld, e0, e1) => fieldReaction(fld, bay(l, i), [T.c0 - e0, T.c1 + e1], (x) => (c > T.c0 + 1 ? x - T.c0 : T.c1 - x) / (T.c1 - T.c0));
+  return {
+    truss: (i, c) => one(s, xs, i, c, at, end(s.c0, xs[i] + 22.5), end(s.c1, xs[i] + 22.5)),
+    // the main trusses of the opening stand on the girder at their place: each end of it takes its share
+    junction: (c) => {
+      const X = hipPositions(h.rules, M).xs, wall = s.hip.junction === 0 ? s.a0 : s.a1;
+      return X.reduce((t, a, i) => (a + 22.5 > s.c0 && a + 22.5 < s.c1 ? t + (one(M, X, i, wall, f.at, s.hip.junction === 0 ? ov : 0, s.hip.junction === 0 ? 0 : ov) * (c > s.c0 + 1 ? a + 22.5 - s.c0 : s.c1 - a - 22.5)) / (s.c1 - s.c0) : t), 0);
+    },
+    spot: (a, c, m2) => (at(a, c) * m2) / 1e6,
+  };
+}
+
 function landingsOf(h, R, s, w) {
-  const { rules, loads } = h, ov = R.ov, D = s.c1 - s.c0, g = s.hip.g, P = R.F.ac(w.a), Q = R.F.ac(w.b), out = [], { xs, cs, as } = hipPositions(rules, s);
-  const put = (a, c, m2, what) => { const p = R.F.xy(a, c), u = (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1]; if (u > -50 && u < w.len + 50) out.push({ u, G: (loads.gRoof * m2) / 1e6, Q: (loads.snow.s * m2) / 1e6, what, floor: false }); };
+  const { rules, loads } = h, ov = R.ov, D = s.c1 - s.c0, g = s.hip.g, P = R.F.ac(w.a), Q = R.F.ac(w.b), out = /** @type {any[]} */ ([]), { xs, cs, as } = hipPositions(rules, s), V = w.exterior ? valleyShare(h, R, s) : null;   // a wall under the opening of a wing is spare: the girder over it carries these ends, with their drift
+  const put = (a, c, m2, what, more = 0) => { const p = R.F.xy(a, c), u = (p[0] - w.a[0]) * w.u[0] + (p[1] - w.a[1]) * w.u[1]; if (u > -50 && u < w.len + 50) out.push({ u, G: (loads.gRoof * m2) / 1e6, Q: (loads.snow.s * m2) / 1e6 + more, what, floor: false, ...(more > 0.05 ? { valley: more } : {}) }); };
   const E = hipEnds(s), J = s.hip.junction, girder = (i) => (i === 0 && E[0]) || (i === xs.length - 1 && E[1]), gap = (l, i) => ((l[i + 1] ?? l[i]) - (l[i - 1] ?? l[i])) / 2;
   // the girder of the wing at the main roof (hipl.js) carries the ends of the main trusses over the opening as well
   const junction = (i) => (J === 0 && i === 0) || (J === 1 && i === xs.length - 1);
   if (Math.abs(P[1] - Q[1]) < 1) {
     if (![s.c0, s.c1].some((c) => Math.abs(c - P[1]) < 1)) return out;
-    xs.forEach((a, i) => put(a + 22.5, P[1], (D / 2 + ov) * (gap(xs, i) + (girder(i) ? g / 2 : 0)) + (junction(i) ? s.hip.carries : 0), girder(i) || junction(i) ? GIRDER : 'truss'));
-    for (const a of as) put(a + 22.5, P[1], rules.framing.roof.truss_spacing_mm * (fromHip(s, a) / 2 + ov), 'jack truss');
+    xs.forEach((a, i) => put(a + 22.5, P[1], (D / 2 + ov) * (gap(xs, i) + (girder(i) ? g / 2 : 0)) + (junction(i) ? s.hip.carries : 0), girder(i) || junction(i) ? GIRDER : 'truss', V ? V.truss(i, P[1]) + (junction(i) ? V.junction(P[1]) : 0) : 0));
+    for (const a of as) { const m2 = rules.framing.roof.truss_spacing_mm * (fromHip(s, a) / 2 + ov); put(a + 22.5, P[1], m2, 'jack truss', V?.spot(a + 22.5, P[1], m2)); }
   } else if ([s.a0, s.a1].some((a, e) => E[e] && Math.abs(a - P[0]) < 1)) {
     const all = [s.c0, ...cs, s.c1 - 45];
-    cs.forEach((c, i) => put(P[0], c + 22.5, gap(all, i + 1) * (g / 2 + ov), 'jack truss'));
+    cs.forEach((c, i) => { const m2 = gap(all, i + 1) * (g / 2 + ov); put(P[0], c + 22.5, m2, 'jack truss', V?.spot(P[0], c + 22.5, m2)); });
   }
   return out;
 }
@@ -114,8 +152,8 @@ export function hipTrusses(h, R, g) {
   });
   endJacks(h, R, g, cs, hb, unit); sideJacks(h, R, g, as, unit); hipRafters(h, R, g, unit);
   if (s.hip.quiet) return { ...n, ends: 2 * cs.length * hipEnds(s).filter(Boolean).length / 2, sides: 2 * as.length, hips: corners(s).length };
-  const L = h.loads;
-  b.infoLine('Truss order, hip roof', `${n.full} W trusses and ${n.cut} with a flat top (the first of each hip the girder, ${setback} mm from the end wall), span ${Math.round(D)} mm; ${2 * cs.length} jack trusses from the end walls, ${2 * as.length} short jacks from the eaves walls, 4 hip rafters; pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; loads: snow sk ${L.sk} kN/m² (s = ${L.snow.s.toFixed(2)}), roof ${(rules.structure.dead_loads.roof[R.roof.covering]).toFixed(2)} kN/m² of roof, ceiling ${h.project.heated ? rules.structure.dead_loads.ceiling.insulated : 0} kN/m², safety class ${L.safetyClass}. The truss maker designs the trusses.`);
+  closeMessage(h);
+  b.infoLine('Truss order, hip roof', `${n.full} W trusses and ${n.cut} with a flat top (the first of each hip the girder, ${setback} mm from the end wall), span ${Math.round(D)} mm; ${2 * cs.length} jack trusses from the end walls, ${2 * as.length} short jacks from the eaves walls, 4 hip rafters; pitch ${R.pitch}°, overhang ${R.ov} mm, c/c ${rules.framing.roof.truss_spacing_mm}; ${ORDER_END}`);
   b.message('info', `Hip roof: the set of trusses – girder ${setback} mm from each end wall, jack trusses in joist hangers on it, hip rafters – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.`, 'roof.hip');
 }
 

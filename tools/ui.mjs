@@ -211,13 +211,15 @@ try {
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
-  for (const tpl of ['annex', 'garage', 'extension', 'crawl', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow']) {
+  for (const tpl of ['annex', 'garage', 'carport', 'extension', 'crawl', 'basement', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
     await settle(500);
     const st = await page.textContent('#status');
-    // the bungalow has site-built trusses: one warning, that an engineer checks them (roof.siteTruss)
-    if (!/0 error/.test(st) || !(tpl === 'bungalow' ? /[01] warning/ : /0 warning/).test(st)) errors.push(`template ${tpl}: ${st}`);
+    // the bungalow has site-built trusses: an engineer checks them; the carport: the approval of the post base, and frost in ground that is not known
+    const codes = await page.$$eval('li.msg.warning', (l) => l.map((x) => /** @type {HTMLElement} */ (x).dataset.rule)), said = { bungalow: ['roof.siteTruss'], carport: ['carport.postBase', 'foundation.frost'] }[tpl] ?? [];
+    const other = codes.filter((x) => !said.includes(x)), lacks = tpl === 'carport' ? said.filter((x) => !codes.includes(x)) : [];
+    if (!/0 error/.test(st) || Number(st.match(/(\d+) warning/)?.[1]) !== new Set(codes).size || other.length || lacks.length) errors.push(`template ${tpl}: ${st}; ${other.length ? `also ${other.join(', ')}` : ''}${lacks.length ? ` without ${lacks.join(', ')}` : ''}`);
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }

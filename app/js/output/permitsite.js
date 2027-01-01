@@ -7,6 +7,7 @@ import { inPlot, plotCorners, plotOf as plotOfOutline, roadSide, soakawayOf, toB
 import { esc, wrapText } from './svgkit.js';
 import { areaOf } from '../core/furnish.js';
 import { footprintOf, northArrow } from './permitplan.js';
+import { finishedAt, groundAt } from '../core/ground.js';
 import { entranceOf, existingGround, groundZ, heights, metres, roadOf, sectionCut } from './permitviews.js';
 
 export { entranceOf };
@@ -98,7 +99,7 @@ export function permitSitePlan(model, prj, permit, t = (x) => x, { s = 0.02 } = 
       out.push(text([c[0], c[1] + 250 * u], 'P'), text([c[0], b[1] + 200 * u], `${n} × ${metres(permit.parking.length_mm, 1)} × ${metres(permit.parking.width_mm, 1)} m`, '', 8));
       // the path: from the parking square to the door
       const q = [en.p[0] + en.n[0] * 1500, en.p[1] + en.n[1] * 1500], side = Math.abs(en.n[1]) > 0.5 ? [c[0] < q[0] ? b[2] : b[0], Math.max(b[1] + 600, Math.min(b[3] - 600, q[1]))] : [Math.max(b[0] + 600, Math.min(b[2] - 600, q[0])), c[1] < q[1] ? b[3] : b[1]];
-      const corner = Math.abs(en.n[1]) > 0.5 ? [q[0], side[1]] : [side[0], q[1]], path = [en.p, corner, side], len = path.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0), rise = L.zF - groundZ(L);
+      const corner = Math.abs(en.n[1]) > 0.5 ? [q[0], side[1]] : [side[0], q[1]], path = [en.p, corner, side], len = path.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0), rise = L.zF - (L.ground ? groundAt(L, [en.p[0] + en.n[0] * 600, en.p[1] + en.n[1] * 600]) : groundZ(L));
       out.push(`<polyline points="${path.map(P).join(' ')}" fill="none" stroke="#000" stroke-width="${(1500 * s).toFixed(1)}" stroke-opacity="0.12"/>`);
       const inclin = Math.max(1, Math.floor(len / rise)), at = [(corner[0] + en.p[0]) / 2, (corner[1] + en.p[1]) / 2];
       out.push(text(at, fill(t('path 1:{n}'), { n: inclin }), '', 8));
@@ -142,7 +143,7 @@ export function groundSection(model, prj, t = (x) => x, { s = 0.03 } = {}) {
   const at = (x) => [x * F.r[0] + c * F.n[0], x * F.r[1] + c * F.n[1]], mid = (H.a + H.b) / 2, on = Q.poly && inPlot(Q, at(mid));
   const ends = on ? [mid - toBoundary(Q, at(mid), F.r.map((x) => -x)), mid + toBoundary(Q, at(mid), F.r)] : [[Q.x0, Q.y0], [Q.x1, Q.y1]].map((p) => p[0] * F.r[0] + p[1] * F.r[1]).sort((a, b) => a - b), eg = (x) => (old ? old(at(x)) : zg);
   // the new ground: falling 1:20 for 3 m from the house, then on at 1:3 to the existing ground
-  const side = (x0, dir, end) => { const pts = [[x0, zg]]; let x = x0 + dir * 3000, z = zg - 150; if (dir * (end - x) < 0) x = end; pts.push([x, z]); while (dir * (end - x) > 0) { const e = eg(x); if (Math.abs(e - z) < 40) { pts.push([x, e]); break; } z += Math.sign(e - z) * Math.min(Math.abs(e - z), 250 / 3); x += dir * 250; pts.push([x, z]); } return { pts, x }; };
+  const side = (x0, dir, end) => { if (L.ground) { const n = Math.max(2, Math.round(Math.abs(end - x0) / 250)); return { pts: Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((end - x0) * i) / n; return [x, finishedAt(L.ground, at(x))]; }), x: end }; } const pts = [[x0, zg]]; let x = x0 + dir * 3000, z = zg - 150; if (dir * (end - x) < 0) x = end; pts.push([x, z]); while (dir * (end - x) > 0) { const e = eg(x); if (Math.abs(e - z) < 40) { pts.push([x, e]); break; } z += Math.sign(e - z) * Math.min(Math.abs(e - z), 250 / 3); x += dir * 250; pts.push([x, z]); } return { pts, x }; };
   const lft = side(H.a, -1, ends[0]), rgt = side(H.b, 1, ends[1]), exist = Array.from({ length: 41 }, (_, i) => { const x = ends[0] + (i * (ends[1] - ends[0])) / 40; return [x, eg(x)]; });
   const zs = [...exist, ...lft.pts, ...rgt.pts].map((p) => p[1]), zlo = Math.min(...zs, -700), zhi = H.ground.z + H.ridge + 300, pad = 60, top = 40;
   const notes = [t('Solid: the new ground; dashed: the existing ground.'), ...(old ? [] : [t('The existing ground is not known: enter the heights at the corners of the plot and the floor level (drawn level here).')])];

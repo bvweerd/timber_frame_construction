@@ -67,7 +67,7 @@ export function wallDrawing(wall, model, t = (s) => s, { s: fixed = 0 } = {}) {
   // touch move apart, each with a line to its stud
   const verticals = [...new Set(members.filter((m) => m.z1 - m.z0 > m.u1 - m.u0).map((m) => Math.round(m.u0 - f0)))].sort((a, b) => a - b);
   out.push(`<line x1="${X(f0)}" y1="${yDim}" x2="${X(f1)}" y2="${yDim}" stroke="#333"/>`);
-  const place = spread(verticals.map((u) => X(f0 + u)));
+  const free = spread(verticals.map((u) => X(f0 + u))), place = free.map((x) => x + Math.max(0, 8 - (free[0] ?? 8)));   // within the sheet at the left
   verticals.forEach((u, i) => {
     const x = X(f0 + u), y = yDim + 12;
     out.push(`<path d="M ${x.toFixed(1)} ${yDim - 4} V ${yDim + 3} L ${place[i].toFixed(1)} ${y}" fill="none" stroke="#333" stroke-width="0.6"/>`);

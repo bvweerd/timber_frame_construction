@@ -38,6 +38,8 @@ water:
 # with a heat cable (building.services.pipesFrost 'insulated'); a board over the sewer where its cover is less than the
 # frost depth. The municipal connection point (förbindelsepunkt) usually lies about 0.5 m outside the plot.
 frost:
+  deep_mm: 2500                       # a sewer that arrives deeper than this at the connection: a pump, or another side (practice)
+  steep: 0.05                         # laid steeper than this with the ground: the pipe layer may step it down in a shaft (practice)
   margin_mm: 200
   connection_beyond_mm: 500
   shallow_cover_mm: 600                # with boards and a cable: at least 0.5 m of cover (the cable makers' limit) – practice
@@ -176,13 +178,12 @@ wet_rooms:
   vinyl: {floor: wet_room_vinyl_floor, wall: wet_room_vinyl_wall}
   # GVK 5.1.1 tables 1 and 2 (after Bygg Badrummet Rätt): floor joists of a timber floor under ceramics, 45 × depth:
   # [max distance between the supports mm, max c/c mm, timber class]. A section not in the table needs a load
-  # calculation (5.1.1). The joists of the app are C24 (rules/framing.yaml). The span between the storeys is the bay
+  # calculation (5.1.1). The class of the joists is that of the catalogue. The span between the storeys is the bay
   # between the support lines the floor was sized with (storey.js); over a crawl space the length of the joist piece less
   # 45 mm (half a 45 mm bearing at each end; practice). A c/c between 300 and 600 is held against the 600 row.
   joist_table:
     195: [[2500, 600, C14], [3000, 600, C24], [3200, 300, C14], [3800, 300, C24]]
     220: [[2900, 600, C14], [3400, 600, C24], [3600, 300, C14], [4200, 300, C24]]
-  joist_class: C24
   joist_bearing_mm: 45
   # tiles on a timber floor outside the falls (a tiled zone at the door, a WC without a floor drain): the same
   # reinforcement as GVK 5.1.3 – 12 mm of self-levelling compound on the primed 22 mm chipboard (practice outside the

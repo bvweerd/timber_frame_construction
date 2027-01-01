@@ -35,11 +35,12 @@ function plateOf(model, id) {
 
 /**
  * The places along x and along y. @param {any} model
- * @param {{ storey?: number, walls?: boolean, marks?: { at: number[], label: string }[], strips?: any[] }} o walls: the
- * interior walls of the storey; marks: points (pads) by their centre; strips: by their near face
+ * @param {{ storey?: number, walls?: boolean, marks?: { at: number[], label: string }[], strips?: any[], runs?: any[], spans?: { a: number[], b: number[], label: string }[] }} o walls: the
+ * interior walls of the storey; marks: points (pads) by their centre; strips: by their near face; runs: of the edge
+ * into the slab, by their near face and their end; spans: stretches along the outline, by both ends
  * @returns {{ x: { v: number, label: string }[], y: { v: number, label: string }[], x0: number, y0: number, some: boolean }}
  */
-export function settingOut(model, { storey = 0, walls = false, marks = [], strips = [] }) {
+export function settingOut(model, { storey = 0, walls = false, marks = [], strips = [], runs = [], spans = [] }) {
   const L = model.layout;
   if (!L.outline?.length) return { x: [], y: [], x0: 0, y0: 0, some: false };
   const [x0, y0] = bbox([L.outline]), axis = /** @type {{ v: number, label: string }[][]} */ ([[], []]), zero = [x0, y0];
@@ -55,6 +56,8 @@ export function settingOut(model, { storey = 0, walls = false, marks = [], strip
     }
   }
   for (const s of strips) { const k = Math.abs(s.b[0] - s.a[0]) > Math.abs(s.b[1] - s.a[1]) ? 1 : 0; add(k, (s.a[k] + s.b[k]) / 2 - s.width / 2, s.wall); }
+  for (const r of runs) { const k = Math.abs(r.b[0] - r.a[0]) > Math.abs(r.b[1] - r.a[1]) ? 1 : 0; add(k, r.a[k] - r.width / 2, ''); add(1 - k, r.b[1 - k], ''); }
+  for (const r of spans) { const k = Math.abs(r.b[0] - r.a[0]) > Math.abs(r.b[1] - r.a[1]) ? 0 : 1; for (const p of [r.a, r.b]) add(k, p[k], r.label); }
   for (const m of marks) { add(0, m.at[0], m.label); add(1, m.at[1], m.label); }
   const some = axis.some((l) => l.length) || L.outline.length > 4;
   L.outline.forEach((p) => { add(0, p[0], ''); add(1, p[1], ''); });

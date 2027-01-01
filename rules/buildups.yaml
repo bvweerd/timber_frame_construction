@@ -105,7 +105,7 @@ wall_unheated_95:
     - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
     - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
     - {kind: frame, role: loadbearing, stud: 45x95, spacing: 600, direction: vertical}
-    - {kind: sheet, material: osb, thickness: 12}
+    - {kind: sheet, material: osb, thickness: 11}
 
 interior_70:
   name: "Interior wall 45 × 70 with plasterboard both sides"
