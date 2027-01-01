@@ -153,12 +153,12 @@ function doorChecks(b, L, k, room, name, H, around, sides, beyond, s, doors) {
 
 /** The heater the user chose or the one whose range holds the volume; a warning where they do not fit. */
 function heaterOf(b, R, s, sized, name) {
-  const own = s.heater == null ? null : R.heaters.find((x) => x.kw === s.heater), last = R.heaters.at(-1), m3 = sized.toFixed(1);
+  const own = s.heater == null ? null : R.heaters.find((x) => x.kw === s.heater), last = R.heaters.at(-1), m3 = (Math.ceil(sized * 10 - 1e-6) / 10).toFixed(1), less = (Math.floor(sized * 10 + 1e-6) / 10).toFixed(1); // rounded away from the limit: 14.04 is more than 14
   if (s.heater != null && !own) b.message('warning', `Room ${name}: a heater of ${s.heater} kW is not in the catalogue – counted as proposed; choose ${R.heaters.map((x) => x.kw).join(', ')} kW.`, 'sauna.heater');
   const heater = own ?? heaterFor(R, sized);
   if (!heater) b.message('warning', `Room ${name}: ${m3} m³ to heat, more than the ${last.m3[1]} m³ of the largest heater of the catalogue (${last.kw} kW) – none is counted. Make the sauna lower or smaller, insulate the glass and stone, or ask a maker for a larger heater.`, 'sauna.heater');
   else if (sized > heater.m3[1] + 1e-6) b.message('warning', `Room ${name}: the heater of ${heater.kw} kW is made for ${heater.m3[0]}–${heater.m3[1]} m³ and has ${m3} m³ to heat – it does not get the sauna warm and wears out: choose a larger one.`, 'sauna.heater');
-  else if (sized < heater.m3[0] - 1e-6) b.message('warning', `Room ${name}: the heater of ${heater.kw} kW is made for ${heater.m3[0]}–${heater.m3[1]} m³ and has only ${m3} m³ to heat – too large: the air gets hot before the stones do. ${heater === R.heaters[0] ? 'Make the sauna larger, or ask a maker for a smaller heater.' : 'Choose a smaller one.'}`, 'sauna.heater');
+  else if (sized < heater.m3[0] - 1e-6) b.message('warning', `Room ${name}: the heater of ${heater.kw} kW is made for ${heater.m3[0]}–${heater.m3[1]} m³ and has only ${less} m³ to heat – too large: the air gets hot before the stones do. ${heater === R.heaters[0] ? 'Make the sauna larger, or ask a maker for a smaller heater.' : 'Choose a smaller one.'}`, 'sauna.heater');
   return heater;
 }
 

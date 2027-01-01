@@ -114,6 +114,10 @@ export function tm(text) {
   if (book[`${s}.`]) return before + book[`${s}.`].replace(/\.$/, '') + after;   // a sentence on a place of a pattern that has its full stop
   if (s.endsWith('.') && book[s.slice(0, -1)]) return `${before}${book[s.slice(0, -1)]}.${after}`;
   if (/^\d+( and \d+)+$/.test(s)) return before + s.replaceAll(' and ', ` ${book.and ?? 'and'} `) + after;   // 10 and 15 mm
+  if (s.startsWith('; ')) {   // more than one piece that runs on in a sentence (; A; then B; C): the longest known piece first
+    const x = s.split(/(?=; )/);
+    for (let n = x.length - 1; n; n--) { const head = x.slice(0, n).join(''); if (book[head]) return before + book[head] + tm(x.slice(n).join('')) + after; }
+  }
   if (s.endsWith(';')) return `${before}${tm(s.slice(0, -1))};${after}`;   // a list that runs on in the sentence: A; B; then …
   const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
   const plain = (x) => { const m = x.match(/^(.*?)( \d+(?: × \d+| mm)*)$/); return book[x] ?? (m && book[m[1]] ? book[m[1]] + m[2] : null); };   // also with its size behind it

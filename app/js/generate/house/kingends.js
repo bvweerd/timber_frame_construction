@@ -37,10 +37,12 @@ export function bracket(b, A, { w, u, v, z, dir, d, note }) {
  */
 function packs(o, ref, ts, spacing) {
   const full = ref.filter((m) => /[sS]tud$|trimmer/.test(m.role) && m.u1 - m.u0 < 100 && m.z1 - m.z0 > 1800);
+  // short ones too, above and under a noggin the user placed: no room for a stud more there
+  const short = ref.filter((m) => /[cC]ripple/.test(m.role));
   return kings(o, ts).map((k) => {
     const gaps = (/** @type {number} */ face) => full.map((m) => ({ m, x: k.dir > 0 ? m.u0 - face : face - m.u1 })).filter((y) => y.x > -1).sort((a, c) => a.x - c.x);
     const beside = gaps(k.face)[0], pack = !!beside && beside.x < 5, face = pack ? k.face + k.dir * (ts + beside.x) : k.face, next = gaps(face)[0]?.x ?? spacing - ts;
-    return { ...k, face, pack, gap: next, own: (o.u1 - o.u0) / 2 + o.k, strip: (o.u1 - o.u0) / 2 + o.k + (pack ? ts : 0) + Math.min(spacing - ts, next) / 2 };
+    return { ...k, face, pack, gap: next, own: (o.u1 - o.u0) / 2 + o.k, strip: (o.u1 - o.u0) / 2 + o.k + (pack ? ts : 0) + Math.min(spacing - ts, next) / 2 , short: Math.min(...short.map((m) => (k.dir > 0 ? m.u0 - face : face - m.u1)).filter((x) => x > -1)) };
   });
 }
 
@@ -78,7 +80,7 @@ export function kingEnds(h, w, ref, { one, into, tie, line, four, ts, depth, spa
       return /** @type {any} */ (best(tries));
     };
     // where that is not enough: one to three studs more tight beside it, as far as the place to the next stud (and its hold-down) goes
-    const most = Math.max(0, Math.min(3, Math.floor((k0.gap - (holds ? 70 : 5)) / ts)));
+    const most = Math.max(0, Math.min(3, Math.floor((Math.min(k0.gap, k0.short) - (holds ? 70 : 5)) / ts)));
     const all = Array.from({ length: most + 1 }, (_, E) => { const k = { ...k0, face: k0.face + k0.dir * E * ts }; return { E, top: choose(true, k, E), foot: choose(false, k, E) }; }), low = (/** @type {any} */ x) => Math.min(x.top.R, x.foot.R);
     const { E, top, foot } = all.find((x) => low(x) >= F) ?? all.reduce((p, q) => (low(q) > low(p) ? q : p)), k = k0;
     if (E) h.moreStuds.push({ wall: w.id, u0: k.dir < 0 ? k.face : k.u0, u1: k.dir > 0 ? k.face : k.u1, side: k.dir, more: E, N: 2 * F, n: k.pack ? 2 : 1, king: o.id });     // the wind at both ends

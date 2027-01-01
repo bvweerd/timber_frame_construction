@@ -66,7 +66,9 @@ export function check(b) {
     else if (!tip && f.kind === 'screw' && !f.existing) badTip.push(f.label);
   }
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
-  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
+  // (a short piece between two others, with a screw of both right through it, is held)
+  const through = (d) => b.fixings.some((f) => f.kind === 'screw' && f.L > 60 && Math.hypot(...f.pos.map((x, i) => x - d.mid[i])) < f.L + 50 && Array.from({ length: Math.floor(f.L / 5) }, (_, k) => idx.at(add(f.pos, mul(f.dir, 5 * k + 2)), 0.3).includes(d)).filter(Boolean).length >= 6);
+  const loose = b.parts.filter((d) => !d.of && !fixed.has(d) && !through(d));
   // a refused roof is not there: the plates, joists and studs it would hold are loose because of that error, not of one of their own
   if (b.roofless) { if (clashes.length + badStart.length + badTip.length + loose.length + shallow.length) msg('info', 'The roof is not built (see the error about it), so the fixings between the walls, the floor and the roof are not checked yet.', 'check.roofless'); badStart.length = badTip.length = loose.length = shallow.length = 0; }
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
