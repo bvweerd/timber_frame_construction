@@ -115,7 +115,7 @@ function joistForces(h, all, plans) {
     const num = (x, R) => Math.max(0, Math.ceil(x / R - 1e-9)), strong = need.map((x, i) => num(x, A.angle_bracket_uplift) > E.at[i].slots.length), n = need.map((x, i) => num(x, strong[i] ? A.truss_anchor_uplift : A.angle_bracket_uplift));
     if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i][strong[i] ? 'anchors' : 'slots'].length)) { for (const x of loads) x.p.lost = true; continue; }
     rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
-    for (const i of [0, 1]) if (n[i]) { const R = n[i] * (strong[i] ? A.truss_anchor_uplift : A.angle_bracket_uplift); rows.push({ check: `pull at the support of a joist on ${n[i]} ${strong[i] ? 'truss anchors' : 'angle brackets'}, less 0.9 times the weight of the floor`, ref: 'EN 1995-1-1 8, product data', value: r2(need[i]), limit: r2(R), u: need[i] / R, unit: 'kN' }); ties.push({ solid, E, i, n: n[i], strong: strong[i] }); }
+    for (const i of [0, 1]) if (n[i]) { const R = n[i] * (strong[i] ? A.truss_anchor_uplift : A.angle_bracket_uplift); rows.push({ check: strong[i] ? `pull at the support of a joist on ${n[i]} truss anchors, less 0.9 times the weight of the floor` : `pull at the support of a joist on ${n[i]} angle brackets, less 0.9 times the weight of the floor`, ref: 'EN 1995-1-1 8, product data', value: r2(need[i]), limit: r2(R), u: need[i] / R, unit: 'kN' }); ties.push({ solid, E, i, n: n[i], strong: strong[i] }); }
   }
   return { rows, ties };
 }
