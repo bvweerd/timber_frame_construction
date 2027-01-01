@@ -6,6 +6,9 @@ import { drawingSet } from '../../app/js/output/sheets.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { slabPlan } from '../../app/js/output/slabplan.js';
 import { planDrawing } from '../../app/js/output/plandrawing.js';
+import { basementPlan } from '../../app/js/output/basementdrawing.js';
+import { detailDrawings } from '../../app/js/output/details.js';
+import { stairSide } from '../../app/js/output/stairdrawing.js';
 import { spread } from '../../app/js/output/settingout.js';
 
 const templates = Object.entries(project).filter(([, f]) => typeof f === 'function' && !f.length && /** @type {any} */ (f)()?.building).map(([k, f]) => /** @type {[string, () => any]} */ ([k, f]));
@@ -90,5 +93,19 @@ export const checks = [
     if (has.filter((v) => v === 600).length < 4 || has.filter((v) => v >= 550 && v <= 551).length < 5) fail(`the trusses of the wing and the lay-on trusses have no spacing: ${has}`);
     const hip = words(roofFramingPlan(run(project.hipHouse(), cat, rules).model)).filter((w) => w === '1106').length;
     if (!hip) fail('the jack trusses of a hip roof have no spacing');
+  }],
+  ['what is drawn and noted fits the building: the stair on a landing, the window of a garage, the ground at the wall, the basement', (fail) => {
+    const model = (/** @type {any} */ p) => run(p, cat, rules).model, tie = model(project.storeyAndHalfTie()), side = words(stairSide(tie.layout.stairs, tie.layout.floor)).join(' ');
+    if (/level cut on the floor 0 mm/.test(side) || !/against the landing rim/.test(side) || !/Lower flight/.test(side)) fail(`stair on a landing: ${side.slice(-500)}`);
+    const text = (/** @type {any} */ m, /** @type {string} */ id) => words(detailDrawings(m).find((d) => d.id === id)?.svg ?? '').join(' ');
+    const cold = text(model(project.garage()), 'window'), warm = model(project.referenceHouse()), w = text(warm, 'window');
+    if (/triple|window board and lining/.test(cold) || !/triple glazing/.test(w)) fail('the window of an unheated garage is drawn with triple glazing or a window board, or that of a house without');
+    if (!/bevelled/.test(text(warm, 'foot')) || !/300 mm under the cladding/.test(text(warm, 'foot'))) fail('the foot of the wall says nothing of the top of the edge element or of paving');
+    const base = model(project.basementHouse()), K = base.layout.slab.basement, O = base.layout.outline, got = words(basementPlan(base)), zero = [0, 1].map((k) => Math.min(...O.map((/** @type {number[]} */ p) => p[k])));
+    for (const c of K.columns) for (const k of [0, 1]) if (!got.some((x) => x.split(' ')[0] === String(Math.round(c.at[k] - zero[k])))) fail(`basement: the column at ${c.at} has no dimension`);
+    const p = project.lGableHouse(); p.site.snowLoad = 3.5;
+    const H = model(p), plan = words(slabPlan(H)), o = H.layout.outline, z = [0, 1].map((k) => Math.min(...o.map((/** @type {number[]} */ q) => q[k])));
+    if (!H.layout.slab.across?.at?.length) fail('no heavy posts: the case tests nothing');
+    for (const x of H.layout.slab.across?.at ?? []) { const k = Math.abs(x.a[0] - x.b[0]) > 1 ? 0 : 1; for (const q of [x.a, x.b]) if (!plan.some((t) => t.split(' ')[0] === String(Math.round(q[k] - z[k])))) fail(`bars at the top of the edge: no dimension of ${q}`); }
   }],
 ];

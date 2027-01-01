@@ -120,6 +120,9 @@ export const checks = [
       const x = model(make());
       if (x.shapes.some((/** @type {any} */ s) => s.role === 'cavityBatten') && !got(x, 'cladding_mesh')) fail(`${k}: a cavity behind the cladding without insect mesh`);
     }
+    // the garden shed: what its last step paints and puts round the units is on the list
+    const shed = model(project.gardenShed());
+    for (const id of ['casing_outside', 'head_flashing', 'sill_flashing', 'facade_paint', 'trim_paint']) if (!got(shed, id)) fail(`garden shed: no ${id}`);
     if (!got(m, 'door_sill_flashing') || !got(m, 'door_sill_strip')) fail('reference house: nothing under the sills of the doors');
   }],
   ['the floor beside a thick exterior wall: joists on a plate, all their plies too, clear of the collar ties; what does not fit is said', (fail) => {
