@@ -45,7 +45,8 @@ export function endStuds(h, members) {
         if (side) h.moreStuds.push({ wall: w.id, u0: p.u0, u1: p.u1, side, more, N: c.N + x.C, n: p.n });
       }
       const n = p.n + (side ? more : 0), r = of(n), worst = r.checks.reduce((/** @type {any} */ q, /** @type {any} */ y) => (y.u > q.u ? y : q));
-      rows.push({ ...worst, check: `${/bearing/.test(worst.check) ? 'bearing on the plate under' : 'buckling of'} the ${n > 1 ? `${n} studs` : 'stud'} at the end of a panel of wall ${w.id}, ${(c.N + x.C).toFixed(1)} kN`, value: r2(worst.value), limit: r2(worst.limit) });
+      const N = (c.N + x.C).toFixed(1);
+      rows.push({ ...worst, check: /bearing/.test(worst.check) ? `bearing on the plate under the studs at the end of a panel of wall ${w.id} (${n} × ${ts} mm), ${N} kN` : `buckling of the studs at the end of a panel of wall ${w.id} (${n} × ${ts} mm), ${N} kN`, value: r2(worst.value), limit: r2(worst.limit) });
     }
   }
   if (rows.length) result(b, 'stud', `End studs of the braced panels${at(h)}`, 'the wind presses on one end of every panel (F · h / b) with the load from above', [rows.reduce((q, y) => (y.u > q.u ? y : q))], 'a wall with deeper studs, or more closed wall along that direction.', 'strength.stud');

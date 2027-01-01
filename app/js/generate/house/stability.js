@@ -159,7 +159,7 @@ export function holdDown(h, list, Fd, above = () => null, suction = 0, press = (
 function anchorCone(h, lv, x, n) {
   const K = h.rules.structure.anchors.hold_down_anchor, wall = lv.walls.find((w) => w.id === x.wall), l = refOf(wall), ccr = 1.5 * K.hef_mm, c = wall.exterior ? (l.p + l.q) / 2 : h.rules.framing.house.slab.hold_down_pad_mm / 2;
   const area = ((Math.min(c, ccr) + ccr) * (2 * ccr + (n - 1) * K.apart_mm)) / (2 * ccr) ** 2, edge = Math.min(1, 0.7 + (0.3 * c) / ccr), R = ((K.k * Math.sqrt(K.f_ck) * K.hef_mm ** 1.5) / 1000 / K.gamma_Mc) * area * edge;
-  return { check: `concrete round the ${n > 1 ? `${n} anchors` : 'anchor'} of a hold-down, ${K.hef_mm} mm deep`, ref: 'EN 1992-4 7.2.1.4', value: r2(x.T), limit: r2(R), u: x.T / R, unit: 'kN' };
+  return { check: `concrete round the anchors of the hold-downs at one end (${n}), ${K.hef_mm} mm deep`, ref: 'EN 1992-4 7.2.1.4', value: r2(x.T), limit: r2(R), u: x.T / R, unit: 'kN' };
 }
 
 /** Hold-downs at the ends of the panels that are pulled up, on the shopping list and against their capacity. */
