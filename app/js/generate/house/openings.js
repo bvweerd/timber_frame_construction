@@ -186,5 +186,10 @@ export function resolveOpenings(h) {
     out.get(w.id).push({ id: o.id, kind: o.kind, product: productOf(o), u0, u1, z0, z1, hinge: o.hinge, opens: o.opens, header, k, exterior: w.exterior, width: o.width, height: z1 - z0 });
   }
   for (const list of out.values()) list.sort((p, q) => p.u0 - q.u0);
+  // an opening that is refused leaves the wall closed: a post over it stands on studs of its own again, not on a header that is not there
+  for (const w of walls.filter((x) => x.posts)) {
+    const built = new Set((out.get(w.id) ?? []).map((o) => o.id));
+    w.posts = w.posts.filter((p) => !p.jack || built.has(p.jack)).map((p) => { if (!p.header || p.gable || built.has(p.header)) return p; const { header: _header, ...rest } = p; return rest; });
+  }
   return { openings: out };
 }

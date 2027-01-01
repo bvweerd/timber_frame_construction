@@ -19,6 +19,7 @@ import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
 import { positions } from './floorgeom.js';
 import { refOf } from './plan.js';
+import { ceilingLine } from './ceilingline.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { bothWays, dormerPacks, floorPacks, hangerUse, plyJoint, plyScrewsAt, strips } from './headerpack.js';
@@ -257,7 +258,9 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS, gab = null }) {
   // the short rafters as a line load (nS of them over L; at least one per spacing)
   const per = Math.max(nS / (L / 1000), 1000 / sp) / 1000;
   let best = null;
-  for (const p of dormerPacks(h.b.cat, dh, dh / R.ca)) {
+  // no deeper than the walls under it leave: their top plates stand right under the ceiling
+  const packs = dormerPacks(h.b.cat, dh, dh / R.ca), low = (p) => wallUnder(h, R, d, G, p.width), fit = packs.filter((p) => G.zTop - p.depth >= (low(p)?.z ?? -Infinity));
+  for (const p of fit.length ? fit : packs.slice(0, 1)) {
     const bw = p.width, d0 = p.depth, mp = T[p.cls], checks = [];
     let P = 0, Ph = 0, flow = [0, 0];
     for (const c of pair.byCase) {
@@ -281,7 +284,26 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS, gab = null }) {
     best = { pack: p, join, width: bw, depth: d0, L, checks, P, Ph, ok: top.u <= 1 && hangerUse(h, p, { F: P / 1000, H: Ph / 1000, duration: S.snow.duration }) <= 1 };
     if (best.ok) break;
   }
+  const w = fit.length ? null : low(best.pack);
+  if (w) h.b.message('error', `Dormer ${d.id}: its upper header (${best.pack.text}) hangs ${Math.ceil(w.z - G.zTop + best.depth)} mm into the top of wall ${w.id} of the upper storey; ${w.by > 1 ? `move that wall ${Math.ceil(w.by)} mm further from the dormer's header` : 'end that wall before the header'}, or make the dormer another height.`, 'roof.dormerWall');
   return best;
+}
+
+/** The highest top of an inner wall under the upper header (wide: across it), absolute z, and how far it has to move to be clear. */
+function wallUnder(h, R, d, G, wide) {
+  const [c0, c1] = [G.cOf(G.xh0), G.cOf(G.xh0 + wide)].sort((p, q) => p - q), a = [d.aL + 45, d.aR - 45]; let top = null;
+  for (const w of h.walls.filter((x) => !x.exterior && !x.cheek && !x.dormerFront)) {
+    const A = R.F.ac(w.a), B = R.F.ac(w.b), t = refOf(w).t / 2, along = Math.abs(A[1] - B[1]) < 1, [u0, u1] = [A[0], B[0]].sort((p, q) => p - q), [w0, w1] = [A[1], B[1]].sort((p, q) => p - q);
+    // (its frame ends at the face of the wall it meets)
+    const meets = (v) => { const x = h.walls.find((y) => y !== w && Math.abs(R.F.ac(y.a)[1] - v) < 1 && Math.abs(R.F.ac(y.b)[1] - v) < 1 && (R.F.ac(y.a)[0] - A[0]) * (R.F.ac(y.b)[0] - A[0]) <= 0); return along || !x ? 0 : refOf(x).t / 2; }, [v0, v1] = [w0 + meets(w0), w1 - meets(w1)];
+    const by = along ? Math.min(c1 + t - A[1], A[1] + t - c0) : 0; if (u1 + t < a[0] || u0 - t > a[1] || v1 + (along ? t : 0) < c0 + 1 || v0 - (along ? t : 0) > c1 - 1) continue;
+    const line = ceilingLine(h, { ...R, ok: true }, w, h.z); if (!line) continue;
+    // (a wall across the ridge: its sloping top where the header passes over it)
+    const uOf = (c) => Math.max(0, Math.min(w.len, Math.abs(c - A[1]))), zAt = (u) => { const i = Math.max(1, line.findIndex((p) => p[0] >= u)), [p, q] = [line[i - 1], line[i]]; return p[1] + ((q[1] - p[1]) * (u - p[0])) / Math.max(1, q[0] - p[0]); };
+    const z = h.z + (along ? Math.max(...line.map((p) => p[1])) : Math.max(...[c0, c1].map((c) => zAt(uOf(Math.max(v0, Math.min(v1, c)))))));
+    if (!top || z > top.z) top = { id: w.id, z, by };
+  }
+  return top;
 }
 
 /** The covering of dormer d: sheet metal on the low shed roof, the main roof's on a gable dormer. */

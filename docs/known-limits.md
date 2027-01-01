@@ -35,6 +35,7 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Automatic OSB** is 11 mm the clear widths in the plan editor do not know of: choose the OSB there for exact widths.
 - **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
   A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
+- **Post of a ridge beam or purlin beside a wall below**: where it comes down partly next to a wall, no post is made; the error says what to move.
 - **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
   part. Not calculated: a car hitting a post, drifted or uneven snow, a limit on the sway (reported only). Wide roofs in open terrain
   ask more than the bolted braces carry: an error. Piers are worked out in friction soil only; clay, silt and rock ask an engineer. The wind

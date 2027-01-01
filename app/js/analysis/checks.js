@@ -58,9 +58,11 @@ export function check(b) {
     else if (!tip && f.kind === 'screw' && !f.existing) badTip.push(f.label);
   }
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
+  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
+  // a refused roof is not there: the plates, joists and studs it would hold are loose because of that error, not of one of their own
+  if (b.roofless) { if (badStart.length + badTip.length + loose.length) msg('info', 'The roof is not built (see the error about it), so the fixings between the walls, the floor and the roof are not checked yet.', 'check.roofless'); badStart.length = badTip.length = loose.length = 0; }
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
   if (badTip.length) msg('error', `Check: ${badTip.length} screw(s) do not reach a second part: ${ex(badTip)}.`, 'check.fixingTip');
-  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
   if (loose.length) msg('error', `Check: ${loose.length} part(s) are not fixed to anything: ${ex(loose.map((d) => d.name))}.`, 'check.fixed');
   // 4. catalogue
   for (const d of b.parts) if (!b.cat.findSection(d.section, [d.group])) msg('error', `Check: ${d.name} ${d.section} is not in the catalogue.`, 'check.catalogue');
