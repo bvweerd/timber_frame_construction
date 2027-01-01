@@ -51,4 +51,14 @@ export const checks = [
     // wall j6 at y = 450, frame 70: no batten of the west gable between 415 and 485
     const on = part(m, /^roof\/0\/gableBatten\/0\/\d+\/\d+$/).filter((d) => d.mid[1] - d.length / 2 < 485 && d.mid[1] + d.length / 2 > 415); if (on.length) fail(`${on.length} cross battens through wall j6`);
   }],
+  ['the pads beside two neighbouring wide openings that would lie in each other: one pad under both loads', (fail) => {
+    // the studs of d3 and dX stand 265 mm apart, pads of 600 under each: overlap 335 mm. Together 6.5 + 22.1 kN on 800 × 800: EPS S100
+    // (G + 0.3·Q)/A + the slab: (6.5 + 6.6)/0.64 = 20 kPa and about 8 of the slab and its floor, of 30
+    const m = twoDoors(-1500, 2000, 900, 2000), P = m.layout.slab.pads.filter((x) => !x.holdDown), one = P.find((x) => x.both); internal(m, fail, 'pads');
+    for (const [i, p] of P.entries()) for (const q of P.slice(i + 1)) if ([0, 1].every((k) => Math.abs(p.at[k] - q.at[k]) < (p.size + q.size) / 2 - 1)) fail(`${p.post} and ${q.post} lie in each other`);
+    if (P.length !== 3 || one?.size !== 800 || Math.abs(one.G - 6.5) > 0.2 || Math.abs(one.Q - 22.1) > 0.5) fail(`${P.length} pads, together ${JSON.stringify(one)}`);
+    // its middle under the middle of the loads: 16.4 kN at −432 and 12.2 (incl. the wall) at −167
+    if (one && Math.abs(one.at[0] + 334) > 15) fail(`the pad at ${one.at[0].toFixed(0)}`);
+    const r = m.strength.find((x) => /^Slab: one pad under/.test(x.member)); if (!r?.ok || !(r.utilisation > 0.85)) fail(`one pad: ${r?.utilisation}`);
+  }],
 ];
