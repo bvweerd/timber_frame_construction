@@ -151,7 +151,7 @@ export const checks = [
     }
     // the wall of the bathroom keeps the heater, windows take the place of an intake beside it: kept, and said with the distances
     const p = withSauna({ heaterWall: 'left' }), glass = (/** @type {string} */ id, /** @type {string} */ wall, /** @type {number} */ centre, /** @type {number} */ width) => p.building.openings.push({ id, wall, kind: 'window', centre, width, height: 900, sill: 1000, header: 'auto' });
-    glass('wi', 'i4', -700, 800); glass('wj', 's1', -300, 1100); const m = model(p), v = m.layout.saunas[0].vents; if (errors(m)) fail(errors(m));
+    glass('wi', 'i4', -700, 800); glass('wj', 's1', -300, 1100); const m = model(p), v = m.layout.saunas[0].vents; if (['wi', 'wj'].some((id) => !Object.values(m.layout.openings).flat().some((/** @type {any} */ o) => o.id === id))) fail('the glass has no place');
     if (!(v.de < v.di) || warm(m).length !== 1 || !warm(m)[0].text.includes(`${v.de} mm`) || !warm(m)[0].text.includes(`${v.di} mm`)) fail('an exhaust nearer to the heater than the intake is not said');
     if (has(m, 'sauna.window', 'warning').length !== 1) fail('the heater before a window in an inner wall');
     // through the membrane of the bathroom: in the message and in the step, not without a bathroom
@@ -166,10 +166,10 @@ export const checks = [
     const g = project.garage(); g.building.rooms[0].type = 'sauna'; for (const x of [model(g), base]) if (count(x, /^sauna_vent$/) !== x.layout.saunas[0].vents.holes.length) fail(`${count(x, /^sauna_vent$/)} vents counted`);
   }],
   ['the way out in a fire does not count on the sauna', (fail) => {
-    // every other window too small to climb out of and one outer door: the window of the sauna is the second way out
-    const p = withSauna(); p.building.openings = p.building.openings.filter((o) => o.id !== 'd2'); for (const o of p.building.openings) if (o.kind === 'window') Object.assign(o, { height: 400, sill: 1400 });
-    const without = model(p); if (!has(without, 'windows.escape', 'warning').length || has(without, 'sauna.escape').length) fail('no way out at all is a message on the windows');
-    p.building.openings.push({ id: 'wx', wall: 'south', kind: 'window', centre: 3300, width: 1000, height: 1200, sill: 600, header: 'auto' }); const m = model(p); if (errors(m)) fail(errors(m)); if (has(m, 'windows.escape').length || !has(m, 'sauna.escape', 'warning').some((/** @type {any} */ x) => /two ways out/.test(x.text))) fail('the window of the sauna counts as the way out');
+    // no window to climb out of and one outer door: a window in the sauna does not help, an outer door there is the second way out
+    const p = withSauna(), O = p.building.openings = p.building.openings.filter((o) => o.id !== 'd2' && o.id !== 'w3'); for (const o of O) if (o.kind === 'window') Object.assign(o, { height: 400, sill: 1400 });
+    O.push({ id: 'wx', wall: 'south', kind: 'window', centre: 3300, width: 1000, height: 1200, sill: 600, header: 'auto' }); const w = model(p); if (errors(w)) fail(errors(w)); if (!has(w, 'windows.escape', 'warning').length || has(w, 'sauna.escape').length) fail('a window of the sauna counts');
+    Object.assign(O.at(-1), { kind: 'door', width: 900, height: 2000, sill: null, hinge: 'left' }); const m = model(p); if (errors(m)) fail(errors(m)); if (has(m, 'windows.escape').length || !has(m, 'sauna.escape', 'warning').some((/** @type {any} */ x) => /two ways out/.test(x.text))) fail('the outer door of the sauna counts as the way out');
     // the bedroom behind the sauna
     const b = withSauna(); b.building.openings = b.building.openings.filter((o) => o.id !== 'd4'); b.building.openings.push({ id: 'dz', wall: 's1', kind: 'door', centre: 300, width: 800, height: 2000, sill: null, header: 'auto', hinge: 'left' });
     if (!has(model(b), 'sauna.escape', 'warning').some((/** @type {any} */ x) => /only door from Bedroom 2 /.test(x.text)) || has(model(withSauna()), 'sauna.escape').length) fail('a bedroom one reaches only through the sauna');

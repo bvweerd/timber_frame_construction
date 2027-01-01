@@ -4,9 +4,9 @@
 // the step of an L) has its pack beside that line and one joist more on the other side of it, screwed to the pack; close to a foundation wall
 // the pack stands against its rim joist. Where a pack ends on a beam line that beam gets a pier; on the foundation wall the footing is checked.
 import { sizeMember } from '../../structure/members.js';
-import { struct } from '../common.js';
+import { struct, clsOf } from '../common.js';
 import { roofLine } from './slab.js';
-import { GROUND, pierPad, piers } from './piers.js';
+import { GROUND, pierHeight, pierPad, piers } from './piers.js';
 import { screw } from './planks.js';
 import { ROLE } from '../../core/roles.js';
 
@@ -64,7 +64,7 @@ export function packs(h, groups, along, hj, inside) {
         if (e) e.N += N; else beam.extra.push({ a: pick.a, N });
       }
     }
-    if (!placed) b.message('warning', `Crawl space: load-bearing wall ${w.id} along the joists stands on no joists of this floor – ask the engineer, or move the wall.`, 'crawl.wallAlong');
+    if (!placed) b.message('warning', h.cellar ? `Basement: load-bearing wall ${w.id} along the joists stands on no joists of the floor over it – ask the engineer, or move the wall.` : `Crawl space: load-bearing wall ${w.id} along the joists stands on no joists of this floor – ask the engineer, or move the wall.`, 'crawl.wallAlong');
   }
   return out;
 }
@@ -87,13 +87,13 @@ export function addPack(h, F, g, p, { zJ, zU }) {
     b.box({ name: 'Joist under a load-bearing wall', role: ROLE.joist, section: `45x${hj}`, min: lo.map((x, i) => Math.min(x, hi[i])), max: lo.map((x, i) => Math.max(x, hi[i])), groups: ['structural'], origin: 'rule:crawl.wallAlong', element: `crawl/joist/wall-${id}/fill`, note: `under the other half of wall ${p.wall.id}, screwed to the ${p.n} joists beside it: 2 screws c/c 300` });
     for (let c = c0 + 100; c < c1 - 60; c += 300) for (const q of [0.25, 0.75]) b.screw({ pos: F.xy(p.fill > 0 ? a + 45 : a, c, zU + hj * q), dir: F.xy(-p.fill, 0, 0), through: 45, receive: 45, penetration: 35, type: 'structural_screw_6', label: 'joist – joist (pack under a wall)' });
     // half of the wall goes over into the pack
-    const Fv = screw(S, 'structural_screw_6', 45, S.fasteners.structural_screw_6.L - 45, h, S.imposed.floor.duration), q = (p.member.load.uls / 2) * 0.3 / 2;
-    b.strengthResult('beam', `Joist across the line of wall ${p.wall.id}, bay ${p.k + 1}`, { ok: q <= Fv, checks: [{ check: 'its screws to the joists beside it: half of the wall', ref: 'EN 1995-1-1 8.2.2', value: q, limit: Fv, u: q / Fv, unit: 'kN' }] }, `45 × ${hj} C24, 2 screws 6 × 80 c/c 300`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
+    const Fv = screw(S, 'structural_screw_6', clsOf(h, hj), 45, S.fasteners.structural_screw_6.L - 45, h, S.imposed.floor.duration), q = (p.member.load.uls / 2) * 0.3 / 2;
+    b.strengthResult('beam', `Joist across the line of wall ${p.wall.id}, bay ${p.k + 1}`, { ok: q <= Fv, checks: [{ check: 'its screws to the joists beside it: half of the wall', ref: 'EN 1995-1-1 8.2.2', value: q, limit: Fv, u: q / Fv, unit: 'kN' }] }, `45 × ${hj} ${clsOf(h, hj)}, 2 screws 6 × 80 c/c 300`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
   }
   const N = p.piers.length ? (1.25 * p.member.load.uls * p.L) / 1000 + (p.wall.posts.length ? p.wall.postLoad : 0) : 0;
-  b.strengthResult('beam', `Joists under wall ${p.wall.id}, bay ${p.k + 1}`, p.member, `${p.n} × 45 × ${hj} C24, span ${Math.round(p.L)} mm${p.piers.length ? `, ${p.piers.length} pier(s) under them` : ''}, with the wall's ${p.wall.G.toFixed(1)} + ${p.wall.Q.toFixed(1)} kN/m (G + Q)`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
+  b.strengthResult('beam', `Joists under wall ${p.wall.id}, bay ${p.k + 1}`, p.member, `${p.n} × 45 × ${hj} ${p.member.cls}, span ${Math.round(p.L)} mm${p.piers.length ? `, ${p.piers.length} pier(s) under them` : ''}, with the wall's ${p.wall.G.toFixed(1)} + ${p.wall.Q.toFixed(1)} kN/m (G + Q)`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
   if (!p.piers.length) return;
-  const pad = pierPad(h, N);
-  b.strengthResult('foundation', `Crawl space: pads under the joists of wall ${p.wall.id}, bay ${p.k + 1}`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${N.toFixed(1)} kN (design) on a pier`, GROUND);
-  piers(h, F, p.piers.map((c) => [p.a, c]), { pad, zTop: zU, width: p.n * 45, acrossA: true, note: 'joists on pier', what: `under the joists of wall ${p.wall.id}` });
+  const pad = pierPad(h, N, Math.max(...p.piers.map((c) => pierHeight(h, F, [p.a, c], zU))));
+  b.strengthResult('foundation', h.cellar ? `Basement: pads under the joists of wall ${p.wall.id}, bay ${p.k + 1}` : `Crawl space: pads under the joists of wall ${p.wall.id}, bay ${p.k + 1}`, pad, `${pad.B} × ${pad.B} × ${pad.t} mm, ${pad.load.toFixed(1)} kN (design) with the weight of the pier`, GROUND);
+  piers(h, F, p.piers.map((c) => [p.a, c]), { pad, zTop: zU, width: p.n * 45, acrossA: true, note: 'joists on pier', what: `under the joists of wall ${p.wall.id}`, N });
 }

@@ -7,6 +7,7 @@ import { peakPressure } from '../../structure/loads.js';
 import { refOf } from './plan.js';
 import { result } from './bracing.js';
 import { ROLE } from '../../core/roles.js';
+import { clsOf } from '../common.js';
 
 /** Bending and deflection of a member laid flat (b vertical, d horizontal) under the wind q over L (EN 1995-1-1 6.1.6, 7.2). */
 function flat(S, { cls, b, d, n = 1, L, qk, qd, duration, serviceClass, what }) {
@@ -52,11 +53,11 @@ export function plateWind(h, R, g, K) {
   const sup = supports(h, R, along, K.cw, k, inner), L = Math.max(...sup.slice(1).map((x, i) => x.a - sup[i].a));
   const hw = H - (h.z ?? 0), hk = K.zK - H, qk = peakPressure(S, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, K.zK / 1000).qp * (Math.abs(W.cpe.A) + W.cpi.pressure) * (hw + hk) / 2 / 1000;   // kN/m = N/mm
   const qd = S.safety.gamma_d[loads.safetyClass] * S.combination.q * qk, o = { L, qk, qd, duration: W.duration, serviceClass: loads.serviceClass };
-  const plies = (n) => flat(S, { ...o, cls: 'C24', b: 45, d: t, n, what: `top plate laid flat, ${n} plies` }), ok = (cs) => cs.every((c) => c.u <= 1);
+  const plies = (n) => flat(S, { ...o, cls: clsOf(h, t), b: 45, d: t, n, what: `top plate laid flat, ${n} plies` }), ok = (cs) => cs.every((c) => c.u <= 1);
   let checks = plies(2), beam = null;
   if (!ok(checks)) {
     const cands = b.cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([bw, d]) => d <= 405 && bw <= 225).sort((p, q) => p[0] * p[1] - q[0] * q[1]);
-    const cls = b.cat.group('glulam')?.strength_class ?? 'GL30c', tried = cands.map(([bw, d]) => ({ bw, d, cs: flat(S, { ...o, cls, b: bw, d, what: `wind beam limträ ${bw} × ${d} laid flat` }) }));
+    const cls = b.cat.glulamClass(), tried = cands.map(([bw, d]) => ({ bw, d, cs: flat(S, { ...o, cls, b: bw, d, what: `wind beam limträ ${bw} × ${d} laid flat` }) }));
     beam = tried.find((x) => ok(x.cs)) ?? tried.at(-1);
     if (beam) checks = beam.cs;
   }

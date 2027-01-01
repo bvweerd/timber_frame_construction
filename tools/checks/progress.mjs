@@ -35,7 +35,7 @@ export const checks = [
       const p = make(), P = plan(p), before = JSON.stringify(p);
       for (const [kind, rows] of Object.entries({ goods: P.stages.flatMap((s) => s.lines), sawn: P.sawn, walls: P.walls, steps: P.steps })) {
         const keys = rows.map((r) => r.key), twice = keys.filter((k, i) => keys.indexOf(k) !== i);
-        if (!rows.length) fail(`${name}: no ${kind}`);
+        if (!rows.length && !(p.kind === 'carport' && kind === 'walls')) fail(`${name}: no ${kind}`);   // a carport has no walls
         if (twice.length) fail(`${name}: the same key twice in ${kind}: ${twice.join(' ; ')}`);
       }
       tickAll(p, P);

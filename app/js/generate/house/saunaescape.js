@@ -1,5 +1,5 @@
-// A sauna and the way out in a fire: nobody should have to go through a hot room. windowrules.js counts every window and
-// outer door of a storey (BFS 2024:7); here the ones in a sauna are left out, and the rooms behind one are named. What the
+// A sauna and the way out in a fire: nobody should have to go through a hot room. windowrules.js counts no window in a
+// sauna but every outer door (BFS 2024:7); here a door in a sauna is left out, and the rooms behind one are named. What the
 // rules say of a sauna itself was not read: planning basis.
 import { insidePoly, wallsOf } from '../../core/furnishplan.js';
 
@@ -33,7 +33,7 @@ export function saunaEscape(h, L) {
     // the saunas that can be built (not under the least height), in a building with other rooms
     const hot = (st.rooms ?? []).filter((r) => h.saunas?.some((s) => s.id === r.id && s.storey === k && s.inner.length)); if (!hot.length || hot.length === st.rooms.length) return;
     const ways = L.windows.filter((w) => w.outer && w.storey === k && (w.escape || (!k && w.kind === 'door' && w.product !== 'garage_door'))), cool = ways.filter((w) => !hot.some((r) => r.id === w.room?.id)), need = k ? 1 : 2;
-    if (ways.length >= need && cool.length < need) h.b.message('warning', `Room ${hot.map((r) => r.name ?? r.id).join(', ')}: a way out in a fire that this storey needs is a window or door in the sauna – nobody should have to go through a hot room (BFS 2024:7 asks for two ways out; what it says of a sauna was not read). Plan a window to climb out of, or an outer door, in another room.`, 'sauna.escape');
+    if (ways.length >= need && cool.length < need) h.b.message('warning', `Room ${hot.map((r) => r.name ?? r.id).join(', ')}: a way out in a fire that this storey needs is an outer door in the sauna – nobody should have to go through a hot room (BFS 2024:7 asks for two ways out; what it says of a sauna was not read). Plan a window to climb out of, or an outer door, in another room.`, 'sauna.escape');
     const groups = parts(L, k, hot), size = (g) => g.rooms.reduce((s, r) => s + area(r), 0), main = groups.reduce((a, g) => (!a || size(g) > size(a) ? g : a), /** @type {any} */ (null));
     for (const g of groups) {
       const people = g.rooms.filter((r) => used.includes(r.type)); if (!g.by.size || g.out || (g === main && k) || !people.length) continue;

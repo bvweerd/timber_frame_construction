@@ -6,9 +6,9 @@ import { ROLE } from '../../core/roles.js';
 import { TIMBER, railOf, postSpacing } from './railing.js';
 
 /**
- * @param {any} h @param {{ p: number[], q: number[], n: number[], zp: number, zq: number, over?: number, depth: number, hold?: number, deck?: number, sheet?: any, narrow?: boolean }[]} sides
+ * @param {any} h @param {{ p: number[], q: number[], n: number[], zp: number, zq: number, over?: number, cls: string, depth: number, hold?: number, deck?: number, sheet?: any, narrow?: boolean }[]} sides
  *   p–q the outer face of the stringer or rim (x, y), n square to it, outwards; zp, zq the line of the nosings (or the
- *   deck) at both ends; over: the top of the stringer above that line; narrow: a handrail as wide as the post, between two flights; depth: what the posts are bolted to, from its top down
+ *   deck) at both ends; over: the top of the stringer above that line; narrow: a handrail as wide as the post, between two flights; depth: what the posts are bolted to, from its top down; cls: its strength class
  * @param {{ rect: number[], zUnder: number }} o the opening in the floor, the ceiling below the floor
  * @returns {{ part: number, posts: number }[]} per side what is drawn, for the list: the part of its length up to the ceiling, and the posts
  */

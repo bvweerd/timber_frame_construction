@@ -101,8 +101,9 @@ export const checks = [
         if (exterior !== 'wall_double_crossed' && !H.some((x) => x.run === 'vertical' && x.u === box.run.u)) fail(`box under window ${o.id} (${exterior}): no drop at the end of the horizontal run`);
         if (box.run.u > (L / 2 + o.centre - o.width / 2) && box.run.u < (L / 2 + o.centre + o.width / 2)) fail(`box under window ${o.id} (${exterior}): the drop is under the window`);
         // the run crosses the members of the service cavity beside the window in the crossed build-up (standing battens);
-        // between horizontal battens it crosses nothing
-        if (exterior === 'wall_double_crossed' ? !hor.length : hor.length) fail(`box under window ${o.id} (${exterior}): ${hor.length} holes for the horizontal run`);
+        // between horizontal battens it crosses only the upright noggins behind the board joints
+        const up = res.model.parts.filter((d) => d.element?.startsWith(`wall/${w.id}/service/noggin/`)).length;
+        if (exterior === 'wall_double_crossed' ? !hor.length : hor.length > up) fail(`box under window ${o.id} (${exterior}): ${hor.length} holes for the horizontal run`);
       }
     }
   }],

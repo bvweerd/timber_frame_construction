@@ -3,6 +3,7 @@
 // windows and doors in them without a fire class, the gable triangle of a cold attic and the eaves. The user says how
 // near the building stands and on which side of the plan; it is taken as a wall along that whole side.
 import { stripRoof } from './roofplan.js';
+import { insidePoly } from '../../core/furnishplan.js';
 
 const SIDES = { left: [-1, 0], right: [1, 0], top: [0, 1], bottom: [0, -1] };
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1];
@@ -51,6 +52,37 @@ export function fireSeparation(h, R, area, isEaves) {
   // it is done with the insulation
   const at = b.steps.findIndex((x) => x.startsWith('Insulation and vapour barrier')), step = b.steps.pop();
   b.steps.splice(at < 0 ? b.steps.length : at, 0, step);
+}
+
+const HOME = /^(living|kitchen|kitchen_living|dining|bedroom.*|bathroom.*|wc|laundry|hall|entrance|office|sauna)$/;
+
+/** The walls between a garage and the rest of a storey: { w, us } with the places along the wall where it stands between them. @param {any} lv @param {any[]} rooms */
+function garageWalls(lv, rooms) {
+  const inGarage = (p) => rooms.some((r) => insidePoly(p, r.poly));
+  return [...lv.walls.filter((w) => !w.exterior), ...(lv.existing ?? [])].map((w) => {
+    const v0 = w.layers ? Math.min(...w.layers.map((l) => l.p)) - 150 : null, v1 = w.layers ? Math.max(...w.layers.map((l) => l.q)) + 150 : 300, at = (u, v) => [0, 1].map((i) => w.a[i] + w.u[i] * u + w.v[i] * v), us = [];
+    for (let u = 100; u < w.len; u += 100) { const a = inGarage(at(u, v1)); if (w.existing || v0 == null ? a : a !== inGarage(at(u, v0))) us.push(u); }
+    return { w, us };
+  }).filter((x) => x.us.length);
+}
+
+/**
+ * A garage in the same building as a home, or built against an existing house: a fire compartment of its own (BFS 2024:7
+ * 5 kap. 26 §), EI 30 towards a house for one family. What the walls between them can be is said; nothing is changed.
+ * @param {any} h the ground storey
+ */
+export function garageFire(h) {
+  const { b, rules, project } = h, F = rules.buildingTypes.fire_distance, E = F.ei30, levels = h.levels ?? [h], roomsOf = (lv, k) => (k ? lv.rooms : project.building.rooms) ?? [], drawn = (r) => r.poly?.length >= 3;
+  const home = !!h.existing?.length || (project.heated !== false && levels.some((lv, k) => roomsOf(lv, k).some((r) => HOME.test(r.type ?? ''))));
+  if (home) levels.forEach((lv, k) => {
+    const rooms = roomsOf(lv, k).filter((r) => r.type === 'garage' && drawn(r)); if (!rooms.length) return;
+    const walls = garageWalls(lv, rooms), ids = (l) => l.map((x) => x.w.id).join(', '), old = walls.filter((x) => x.w.existing), own = walls.filter((x) => !x.w.existing), good = own.filter((x) => canBeRated(x.w.layers, E)), weak = own.filter((x) => !good.includes(x));
+    const doors = walls.flatMap(({ w, us }) => (lv.openings.get(w.id) ?? (project.building.openings ?? []).filter((o) => o.wall === w.id).map((o) => ({ id: o.id, u0: w.len / 2 + o.centre - o.width / 2, u1: w.len / 2 + o.centre + o.width / 2 }))).filter((o) => us.some((u) => u > o.u0 && u < o.u1)).map((o) => o.id));
+    const parts = [own.length ? `the walls ${ids(own)}` : '', old.length ? `the wall ${ids(old)} of the existing house` : '', levels[k + 1] ? 'the floor above it' : 'its ceiling, or the walls on up to the roof boarding so that a fire does not pass through the attic', doors.length ? `${doors.join(', ')} as fire-rated units (the list has ordinary ones)` : ''].filter(Boolean).join('; ');
+    b.message('warning', `Fire: ${rooms.map((r) => r.name ?? r.id).join(', ')} is a closed garage in or against a home. BFS 2024:7 5 kap. 26 § asks a fire compartment of its own, normally ${F.rating} towards a house for one family: ${parts}. Seal every pipe, duct and cable that goes through. The app does not design this: ask the fire consultant or the inspector (kontrollansvarig).`, 'fire.garage');
+    if (weak.length) b.message('warning', `Fire: walls ${ids(weak)} of the garage cannot be ${F.rating} as they are built up: ${E.wool_mm} mm stone wool between the studs and gypsum of at least ${E.outside_mm} and ${E.inside_mm} mm on the two sides are needed (maker's approval). Choose another build-up.`, 'fire.garage');
+    if (good.length) b.message('info', `Fire: walls ${ids(good)} of the garage have a build-up that can be ${F.rating}, with stone wool (stenull) between the studs and as the approval of the maker prescribes.`, 'fire.garage');
+  });
 }
 
 /** The opening of the project with this id (fireRated lives there). */

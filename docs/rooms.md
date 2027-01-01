@@ -70,8 +70,8 @@ search results of 2026-12-31 or is practice, so all of it is `verify: true`.
   less than the sauna needs.
 - **Where no hole goes**: a garage, a meter cupboard, another sauna, the place of a shower or a bathtub. A vent through the membrane of a
   bathroom has a note and a line in the build step (the certified wet room company seals it); so has a hole behind furniture, with the piece.
-- **Way out in a fire** (`generate/house/saunaescape.js`): a warning when a storey has its second way out only through a window or door of
-  the sauna, or when the only door of a living room, bedroom, kitchen or office goes through it. What BFS 2024:7 says of a sauna was not read.
+- **Way out in a fire** (`generate/house/saunaescape.js`): a window in a sauna is not counted (`windowrules.js`); a warning when the ground
+  storey has its second way out only through an outer door of the sauna, or when the only door of a living room, bedroom, kitchen or office goes through it. What BFS 2024:7 says of a sauna was not read.
 - **Floor**: a membrane and tiles without a drain (its water seal dries out in the heat). GVK does not describe a sauna, so it
   is not in the message on wet rooms. The fall goes to the shower outside the door only when there is one.
 - **Warnings**: size, height, no door, a door that opens inwards or is higher than the ceiling, no place for bench or heater, heater too

@@ -12,9 +12,15 @@ triangle is closed: the rafter foot stands on the end of a floor joist, which ta
   ridge, blocking between the joists, a truss anchor at each end. The eaves walls of the upper storey move in as knee walls (no windows in
   them: a dormer or roof window); interior walls end on them, the gable walls run up to the rafters.
 - **Calculation.** A three-hinged frame, H = (W1 + W2) D / 8r; the rafter as strut with bending (EN 1995-1-1 6.3.2), the joist in tension
-  with bending (6.2.3), snow on one side (EN 1991-1-3 5.3.3). At the stairs opening the headers are checked sideways.
+  with bending (6.2.3), snow on one side (EN 1991-1-3 5.3.3). At the stairs opening the thrust goes tail joist → header → trimmer:
+  nailing plates over and under both joints, the trimmers as the tie. On the side where an interior wall carries the joists the trimmers
+  end at that wall: that path is not calculated, a message gives it to the engineer.
+- **Headers bent sideways** (stairs opening, dormers; `headerpack.js`): screws between planks share a load, they do not make one beam, so
+  each plank bends on its own (W = n · h · 45² / 6). Two, three (floor: four) planks, else glulam, sideways with the strength of its
+  weaker lamellas (`timber.glulam_sideways`, `verify`).
 - **Nailing plates** (*hålplåt* 100 × 300 × 2 with anchor nails 4.0 × 40, not the toothed *spikplåt* of a truss factory;
-  `structure/nailplate.js`): 1.66 kN per nail (8.10), the group with n_ef and its eccentricity; every pattern on its own sheet.
+  `structure/nailplate.js`): 1.66 kN per nail (8.10), the group with n_ef and its eccentricity; every pattern on its own sheet. Nails
+  4.0 × 60 at a header where those of 40 do not hold.
 - **Collar ties** (*hanbjälkar*, `roof.collar`, `collar.js`): a board beside each pair with M12 bolts under a flat ceiling
   (`roof.collarCeiling`, 2400), the pair solved as a plane frame.
 - **Stepped roof strips**: each strip its own knee walls, rafters, collars, dormers, roof windows and overhang. The gable above the
@@ -85,7 +91,8 @@ frames it. Barge board and abutment flashing: `rooflayers.js stepEdges`.
 warning says so); factory trusses are usually cheaper and faster.
 
 - **Calculation**: pinned joints; full snow, snow on one side, permanent load; chords with the bending of their panel, webs with buckling,
-  nails (glue not counted), gussets, final deflection with creep and slip ≤ span/300.
+  nails (glue not counted), gussets, final deflection with creep and slip ≤ span/300. At a chord that runs through, the nails take the
+  vector sum of its webs, not the largest of them.
 - **Raised heel** (*förhöjd takfot*, `roof.heel`, 300–900 mm): a heel post and a diagonal per end. Factory trusses take it too.
 - **Double W** where no W passes; braces at the middle of its webs where they fail. Not with a raised heel or a loft.
 - **Interior support** (*mellanstöd*, `roof.trussSupport: interior`): the wall along the ridge in the middle half of the span; solved on
@@ -123,8 +130,9 @@ balance. A raised heel of 300 mm is the default of the crawl-space house and the
   wall** (*knävägg*) on the high wall. Its studs stand over those below (`kneeframe.js`), spliced past the stock length
   (`studsplice.js`); the wind on the plate between them goes into the two plies or a glulam wind beam (`windbeam.js`).
 - **Low roofs**: the lowest purlin moves up the slope, then free-standing posts, else an error with the pitch or section that fits.
-- **Lean-to against an existing wall** (*tillbyggnad med pulpettak*), trusses or rafters (`leanrafters.js`): on a ledger 45 × 195 screwed to
-  every stud of that wall, or with `roof.leanSupport: 'posts'` a glulam beam (`leanbeam.js`) or `'wall'` a stud wall of its own
+- **Lean-to against an existing wall** (*tillbyggnad med pulpettak*), trusses or rafters (`leanrafters.js`): on a ledger screwed to every
+  stud of that wall (`leanledger.js`: 45 × 195, wider or glulam where the end of a truss, 10 mm clear of the wall, or the ledger is crushed
+  across the grain; one whole truss on the screws of one stud), or with `roof.leanSupport: 'posts'` a glulam beam (`leanbeam.js`) or `'wall'` a stud wall of its own
   (`leanwall.js`), 20 mm clear of it, so that the existing building carries nothing. Abutment flashing, vents in the gable triangles, the
   drift against the higher building (`roof.existingAbove`). A low eaves against the existing wall is refused.
 
@@ -142,6 +150,20 @@ side at least both overhangs + 1200 mm apart. A wing wider than the main roof, i
 
 **Gable roof with a valley** (`shape: 'gable'`, `roof.lRoof: 'valley'`): the same set with gable trusses instead of hips. Without `lRoof` a
 plan with wings keeps stepped roof strips, each with its own gables.
+
+**Snow in the valley** (`valley.js`): EN 1991-1-3 names no load for the valley of a wing across a roof. The app takes that of multi-span
+roofs (5.3.4) by analogy: μ2 = 0.8 + 0.8 α/30 on the line of the valley, falling evenly to μ1 at the ridges beside it, on top of the load on
+the whole roof. That is on the safe side, and a message asks the engineer to confirm it. It is in the reaction of every truss and girder
+(`hipLandings`), so in the walls and their studs, the landings below, the spacing and the order.
+
+## Bought trusses: spacing, bearing, order
+
+- **Spacing** (`trussbearing.js`): c/c 1200; c/c 600 where the real reaction of one truss, with its drifted snow and storage loft, is more than 45 mm of
+  chord takes across the grain on the plate or the ledger (EN 1995-1-1 6.1.5), and always over an interior support. A message says why. Each
+  wall under trusses has a row `Truss on the top plate`.
+- **Order** (`trussorder.js`): the same lines for every roof on bought trusses: snow with its drift, dead load with solar panels, wind,
+  safety and service class, bearing length and largest reaction, and the thickness a girder needs on its plate.
+- **Counter battens** c/c 600, also between trusses c/c 1200 (nailed in the råspont); one tile batten, 25 × 38, is enough on them.
 
 ## Attic trusses (vindsstolar)
 
