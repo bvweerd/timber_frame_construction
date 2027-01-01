@@ -83,6 +83,7 @@ products:
   eps_s200_100: {group: insulation, factor: eps, mm: 100, density: 30}
   eps_s300_100: {group: insulation, factor: eps, mm: 100, density: 40}
   ground_insulation_100: {group: insulation, factor: eps, mm: 100, density: 30, stand_in: "EPS S200; XPS is about 20 % more"}
+  drain_board_100: {group: insulation, factor: eps, mm: 100, stand_in: "ordinary EPS; the drained board is of EPS beads with a geotextile, its density is not known"}
   mineral_wool_45: {group: insulation, factor: glass_wool, mm: 45}
   mineral_wool_70: {group: insulation, factor: glass_wool, mm: 70}
   mineral_wool_95: {group: insulation, factor: glass_wool, mm: 95}
@@ -94,7 +95,9 @@ products:
   gypsum_13: {group: sheets, factor: gypsum, mm: 12.5}
   wet_room_board_13: {group: sheets, factor: gypsum_wet, mm: 12.5}
   wind_barrier_gypsum_9: {group: sheets, factor: gypsum_outside, kg: 7.2, basis: "9.5 mm × 760 kg/m³"}
-  osb_12: {group: sheets, factor: osb, mm: 12}
+  wind_barrier_gypsum_9_3000: {group: sheets, factor: gypsum_outside, kg: 7.2, basis: "9.5 mm × 760 kg/m³"}
+  osb_11: {group: sheets, factor: osb, mm: 11}
+  osb_11_2700: {group: sheets, factor: osb, mm: 11}
   plywood_15: {group: sheets, factor: plywood, mm: 15}
   floor_chipboard_22: {group: sheets, factor: chipboard, mm: 22}
   floor_chipboard_grooved_22: {group: sheets, factor: chipboard, mm: 22, stand_in: "a full board; the grooves are not deducted"}

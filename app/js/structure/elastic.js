@@ -6,7 +6,9 @@
 /**
  * @typedef {{ u: number, G: number, Q: number }} Point a point load (kN, characteristic) at u (mm)
  * @typedef {{ u0: number, u1: number, G: number, Q: number }} Stretch a line load (kN/m) from u0 to u1
- * @typedef {{ L: number, points: Point[], segs: Stretch[], springs?: { u: number, k: number }[], j0?: number, j1?: number }} Loaded a beam with its loads;
+ * @typedef {{ L: number, points: Point[], segs: Stretch[], springs?: { u: number, k: number }[], j0?: number, j1?: number, thin?: { u0: number, u1: number, f: number }[], bend?: { u0: number, u1: number, f: number }[] }} Loaded a beam with its loads;
+ *   thin: stretches where it has only a share f of the bed (two strips over each other at a corner);
+ *   bend: stretches where it is only a share f as stiff in bending (a slab beside its thicker edge)
  *   j0, j1: where the one before and the one after it in a closed line meet it (its ends)
  */
 
@@ -27,12 +29,12 @@ function solve(K, F) {
  * @param {Loaded} o @param {number} EI N·mm² @param {number} k the bed under the beam, N/mm per mm (0: only springs) @param {number} [step]
  */
 function respond(o, EI, k, step = 250) {
-  const { L } = o, j0 = o.j0 ?? 0, j1 = o.j1 ?? L, inside = (x) => Math.max(0, Math.min(L, x)), must = [0, L, j0, j1, ...o.points.map((p) => inside(p.u)), ...o.segs.flatMap((s) => [inside(s.u0), inside(s.u1)]), ...(o.springs ?? []).map((s) => inside(s.u))].sort((p, q) => p - q);
+  const { L } = o, j0 = o.j0 ?? 0, j1 = o.j1 ?? L, inside = (x) => Math.max(0, Math.min(L, x)), must = [0, L, j0, j1, ...o.points.map((p) => inside(p.u)), ...[...o.segs, ...(o.thin ?? []), ...(o.bend ?? [])].flatMap((s) => [inside(s.u0), inside(s.u1)]), ...(o.springs ?? []).map((s) => inside(s.u))].sort((p, q) => p - q);
   const us = [0]; for (const x of must) { const from = us[us.length - 1]; if (x - from < 1) continue; const n = Math.ceil((x - from) / step); for (let i = 1; i <= n; i++) us.push(from + ((x - from) * i) / n); }
   const n = us.length, K = Array.from({ length: 2 * n }, () => [0, 0, 0, 0]), F = Array.from({ length: 4 }, () => new Float64Array(2 * n)), els = [];
   const node = (x) => us.reduce((b, y, i) => (Math.abs(y - inside(x)) < Math.abs(us[b] - inside(x)) ? i : b), 0);
   for (let e = 0; e + 1 < n; e++) {
-    const l = us[e + 1] - us[e], c = EI / l ** 3, w = (k * l) / 420, mid = (us[e] + us[e + 1]) / 2;
+    const l = us[e + 1] - us[e], mid = (us[e] + us[e + 1]) / 2, share = (list) => list?.find((s) => mid > s.u0 && mid < s.u1)?.f ?? 1, c = (EI * share(o.bend)) / l ** 3, w = (k * l * share(o.thin)) / 420;
     const ke = [[12 * c + 156 * w, (6 * c + 22 * w) * l, -12 * c + 54 * w, (6 * c - 13 * w) * l], [0, (4 * c + 4 * w) * l * l, (-6 * c + 13 * w) * l, (2 * c - 3 * w) * l * l], [0, 0, 12 * c + 156 * w, (-6 * c - 22 * w) * l], [0, 0, 0, (4 * c + 4 * w) * l * l]];
     for (let i = 0; i < 4; i++) for (let j = i; j < 4; j++) K[2 * e + i][j - i] += ke[i][j];
     const q = ['G', 'Q'].map((x) => o.segs.reduce((s, y) => s + (mid > y.u0 && mid < y.u1 ? y[x] : 0), 0));   // kN/m = N/mm

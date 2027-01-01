@@ -1,10 +1,10 @@
-// The other layers of a wall: sheets (wind barrier, plasterboard) laid in columns of a sheet width with the joints on
-// studs, insulation between the members of a framed layer (and as a layer of its own), the vapour barrier, the
+// The other layers of a wall: sheets (wind barrier, OSB, plasterboard) as planned with the frame (sheetframe.js), insulation between the members of a framed layer (and as a layer of its own), the vapour barrier, the
 // ventilated cavity with its battens (real timber, screwed through the wind barrier into the studs) and the
 // cladding. Sheets, insulation, membrane and cladding are drawn as shapes and counted by area (b.quantity); the
 // openings are cut out.
 import { extent, materialId } from './plan.js';
 import { gridCentres, topSegments, topMin } from './frame.js';
+import { reach } from './sheetframe.js';
 import { roofUnderAt } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { polygonArea } from '../../core/geometry.js';
@@ -35,29 +35,28 @@ export function subtract(rect, holes) {
 function under(w, r) {
   const [a, c, z0, z1] = r;
   if (!w.top) return [[[a, z0], [c, z0], [c, z1], [a, z1]]];
-  return topSegments(w, a, c).map(([x, zx, y, zy]) => [[x, z0], [y, z0], [y, Math.max(z0, Math.min(z1, zy))], [x, Math.max(z0, Math.min(z1, zx))]]).filter((q) => q[2][1] - z0 > 1 || q[3][1] - z0 > 1);
+  return topSegments(w, a, c).flatMap(([x, zx, y, zy]) => {
+    // the corners of the rectangle under the line, and the points where the line crosses its sides
+    const q = [[x, z0], [y, z0], [y, z1], [x, z1]], over = (/** @type {number[]} */ [u, z]) => z - zx - ((zy - zx) * (u - x)) / (y - x);
+    const cut = q.flatMap((p, i) => { const n = q[(i + 1) % 4], f = over(p), g = over(n); return [...(f <= 0 ? [p] : []), ...(f * g < 0 ? [[p[0] + ((n[0] - p[0]) * f) / (f - g), p[1] + ((n[1] - p[1]) * f) / (f - g)]] : [])]; });
+    return cut.length > 2 && polygonArea(cut) > 100 ? [cut] : [];
+  });
 }
 
 const area = (rs, w = {}) => rs.reduce((s, r) => s + under(w, r).reduce((x, q) => x + polygonArea(q), 0), 0) / 1e6;
 
-/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. braces: the wall it can brace (a sheet on its frame); board: what a sheet is made of. */
-function plate(A, [name, role], r, p, q, m, /** @type {{ opacity?: number, braces?: string, board?: string }} */ { braces, board, ...o } = {}, w = {}) {
-  for (const poly of under(w, r)) Object.assign(A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }), { outward: [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]], ...(braces ? { braces } : {}), ...(board ? { board } : {}) });
+/** Shape of a layer region: a thin plate in the wall plane (cut under the top of a raked wall); its name and role. braces: the wall it can brace (a sheet on its frame); board: what a sheet is made of, sheet: which one of the wall. */
+function plate(A, [name, role], r, p, q, m, /** @type {{ opacity?: number, braces?: string, material?: string, board?: string, sheet?: string }} */ { braces, material, board, sheet, ...o } = {}, w = {}) {
+  for (const poly of under(w, r)) Object.assign(A.b.shape({ name, role, poly: poly.map(([u, z]) => A.p(u, p, z)), n: A.d(0, 1, 0), axis: A.d(1, 0, 0), t: Math.max(0.2, q - p), colour: m?.colour ?? '#cccccc', layer: m?.layer ?? 'other', ...o }), { outward: [-A.d(0, 1, 0)[0], -A.d(0, 1, 0)[1]], ...(braces ? { braces } : {}), ...(board ? { material, board, sheet } : {}) });
 }
 
 /**
  * @param {any} h @param {any} w wall @param {any} A wall axes @param {any[]} opens @param {Map<any, any[]>} framed members per frame layer
  */
 export function otherLayers(h, w, A, opens, framed) {
-  const { b, H } = h, cat = b.cat, W = h.rules.framing.house.sheet_width_mm;
+  const { b } = h, cat = b.cat, { top, low } = reach(h, w);
   const holes = opens.map((o) => [o.u0, o.u1, o.z0, o.z1]);
   const frames = w.layers.filter((l) => l.kind === 'frame');
-  // under an upper storey the layers outside the frame run on over the floor zone (rim joist) to the storey above
-  const refP = frames.find((l) => l.role === 'loadbearing' || l.role === 'partition')?.p ?? 0;
-  const top = (l) => (w.top ? Math.max(...w.top.map(([, z]) => z)) : H) + (w.topExtra && l.q <= refP + 0.5 ? w.topExtra : 0);
-  // over a crawl space: down over the rim joist and the sill; behind a lean-to roof (leanto.js) the cavity and the
-  // cladding start over its abutment flashing
-  const low = (l) => (w.outerFrom && (l.kind === 'cladding' || l.kind === 'cavity') ? w.outerFrom : w.down && l.q <= refP + 0.5 ? -w.down : 0);
   const racks = rackingSheets(w.layers).filter((l) => h.rules.structure.racking.sheets[l.material]);
   for (const l of w.layers) {
     const [u0, u1] = extent(w, l), rect = [u0, u1, low(l), top(l)];
@@ -69,7 +68,7 @@ export function otherLayers(h, w, A, opens, framed) {
       // a member shallower than the layer has wool beside it; between the planks of a sandwich header it is a batt of its own
       const sand = opens.filter((o) => l.role === 'loadbearing' && o.header?.sandwich), mm = framed.get(l) ?? [];
       const inSand = (x) => x.role === 'header' && sand.some((o) => x.u0 < o.u1 && x.u1 > o.u0);
-      const timber = mm.reduce((s, x) => s + (x.u1 - x.u0) * (x.z1 - x.z0) * (inSand(x) ? 1 / mm.filter((y) => y.role === 'header' && y.u0 === x.u0).length : Math.min(1, (x.v1 - x.v0) / (l.q - l.p))), 0) / 1e6;
+      const timber = mm.reduce((s, x) => s + (x.poly ? polygonArea(x.poly) : (x.u1 - x.u0) * (x.z1 - x.z0)) * (inSand(x) ? 1 / mm.filter((y) => y.role === 'header' && y.u0 === x.u0).length : Math.min(1, (x.v1 - x.v0) / (l.q - l.p))), 0) / 1e6;
       for (const o of sand) {
         const th = [45, 70, 95, 120, 145].find((x) => x >= o.header.sandwich.core && cat.material(id.replace(/\d+$/, String(x)))), core = th && id.replace(/\d+$/, String(th));
         if (core) b.quantity(core, (o.header.length * o.header.depth) / 1e6, `between the planks of header ${o.id}, pressed into ${o.header.sandwich.core} mm`);
@@ -80,19 +79,20 @@ export function otherLayers(h, w, A, opens, framed) {
       continue;
     }
     if (l.kind === 'cavity') { (claddingKind(h.project) === 'battens' && w.layers.some((x) => x.kind === 'cladding') ? nailers : cavity)(h, w, A, l, opens, frames[0], framed.get(frames[0]) ?? [], top(l), low(l)); continue; }
-    const id = materialId(cat, l), m = cat.material(id);
+    const S = l.sheets, id = S?.id ?? materialId(cat, l), m = cat.material(id);
     if (!m) { b.message('error', `Material ${id} of wall ${w.id} is not in the catalogue.`, 'material.item'); continue; }
-    const rs = subtract(rect, holes);
+    const rs = subtract(S ? [S.u0, S.u1, S.z0, S.z1] : rect, holes);
     const what = { sheet: l.material === 'gypsum' ? ['Plasterboard', ROLE.plasterboard] : l.bracing || l.material === 'osb' ? ['OSB sheathing', ROLE.bracingSheet] : ['Wind barrier', ROLE.windBarrier], membrane: l.wind ? ['Wind barrier', ROLE.windBarrier] : ['Vapour barrier', ROLE.vapourBarrier], insulation: [`Insulation ${l.t}`, ROLE.insulation], cladding: ['Cladding', ROLE.cladding] }[l.kind] ?? [l.kind, undefined];
     b.quantity(id, area(rs, w), `wall ${w.id}`);
     if (l.kind === 'membrane' && !l.wind) {
       const tape = opens.reduce((s, o) => s + 2 * (o.u1 - o.u0 + o.z1 - o.z0), 0) / 1000 + (2 * (u1 - u0)) / 1000;
       b.quantity('vapour_barrier_tape', tape, 'laps, openings, connections to slab and ceiling');
     }
-    // sheets in columns of the sheet width from the start of the wall: joints on the studs at 600 c/c
-    const cols = l.kind === 'sheet' ? gridCentres(u0, u1, W).filter((x) => x > u0 && x < u1) : [];
-    const edges = [u0, ...cols, u1];
-    for (let i = 0; i < edges.length - 1; i++) for (const r of subtract([edges[i], edges[i + 1], low(l), top(l)], holes)) plate(A, what, r, l.p, l.q, m, l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : { ...(racks.includes(l) ? { braces: w.id } : {}), ...(l.kind === 'sheet' ? { board: m.name } : {}) }, w);
+    // sheets as planned with the frame (sheetframe.js): columns of a board with the joints on studs, a horizontal joint where
+    // no board is long enough; the pieces of one board round an opening have its name in common
+    const over = l.kind === 'insulation' ? { opacity: 0.25 } : l.kind === 'membrane' && !l.wind ? { opacity: 0.5 } : racks.includes(l) ? { braces: w.id } : {};
+    const us = S ? [S.u0, ...S.joints, S.u1] : [u0, u1], zs = S ? [S.z0, ...S.rows, S.z1] : [low(l), top(l)];
+    for (let i = 0; i + 1 < us.length; i++) for (let k = 0; k + 1 < zs.length; k++) for (const r of subtract([us[i], us[i + 1], zs[k], zs[k + 1]], holes)) plate(A, what, r, l.p, l.q, m, { ...over, ...(S ? { material: id, board: m.name, sheet: `${w.id}/${w.layers.indexOf(l)}/${i}/${k}` } : {}) }, w);
   }
 }
 

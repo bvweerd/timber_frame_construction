@@ -142,7 +142,7 @@ export const checks = [
     for (const { d, p } of props) if (p.Bracing === '.T.' && p.LoadBearing === '.F.') fail(`${d.name} braces and "carries nothing"`);
     for (const { d, p } of sheets) if (all.model.layout.racking[d.braces] && p.Bracing !== '.T.') fail(`${d.name} on wall ${d.braces}: Bracing ${p.Bracing}`);
     // the calculation leaves the partitions out when the user says so; then the file does too
-    const out = house({ innerBracing: false }), without = partProps(out), inner = without.filter(({ d }) => d.element?.startsWith('wall/i2/') && d.role === 'stud');
+    const out = house({ innerBracing: false, sheathing: 'none' }), without = partProps(out), inner = without.filter(({ d }) => d.element?.startsWith('wall/i2/') && d.role === 'stud');
     if (!inner.length || inner.some(({ p }) => p.Bracing !== '.F.' || p.LoadBearing !== '.F.')) fail(`a partition left out of the calculation: ${JSON.stringify(inner[0]?.p)}`);
     const worst = (r) => Math.max(...r.model.strength.filter((x) => x.kind === 'racking').map((x) => x.utilisation));
     if (!(worst(out) > worst(all))) fail('the partitions do not count in the calculation: this check has lost its reason');

@@ -1,8 +1,8 @@
 // Joints and members checked after the walls are framed: the screws between the planks of a header, the wind on a window
-// passed to its header, and the ends of the studs (docs/structural-review.md).
+// passed to its header (docs/structural-review.md).
 import { refOf } from './plan.js';
-import { edgeFastener, rackingSheets, result } from './bracing.js';
-import { plyScrews, screw, worst } from './planks.js';
+import { result } from './bracing.js';
+import { plyScrews, worst } from './planks.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 /** Suction on a stud or a window near a corner, design (kN/m²). */
@@ -33,17 +33,3 @@ export function headerJoints(h) {
 /** The wind beside full snow counts with its ψ0. */
 const W0 = (S) => S.wind.psi0;
 const at = (h) => ((h.levels?.length ?? 1) > 1 ? (h.onFloor ? ', upper storey' : ', ground storey') : '');
-
-/** The ends of the studs of the outer walls: two screws through each plate against the wind, with the sheathing where they are not enough. */
-export function studEnds(h) {
-  const { b, rules } = h, S = rules.structure, dur = S.wind.duration, rows = [];
-  for (const w of h.walls.filter((x) => x.exterior)) {
-    const l = refOf(w), ts = Number(l.stud.split('x')[0]), cls = b.cat.calcClass(l.stud), L = w.top ? Math.max(...w.top.map(([, z]) => z)) : h.H;
-    const F = (suction(h) * (l.spacing / 1000) * (L / 1000)) / 2, R = 2 * screw(S, 'structural_screw_5', cls, ts, 55, h, dur, true);
-    // the sheets on the frame are nailed to the plate and to the stud: the fasteners in the plate over one stud bay
-    const X = S.racking.sheets, sheets = Math.max(0, ...rackingSheets(w.layers).filter((y) => X[y.material]).map((y) => (edgeFastener(h, y.material, cls) ?? 0) * Math.floor(l.spacing / X[y.material].s)));
-    const own = F <= R, cap = own ? R : R + sheets * Math.sqrt(1 - Math.min(0.99, h.rackU?.[Math.abs(w.u[0]) >= 0.5 ? 'x' : 'y'] ?? 0) ** 2);
-    rows.push({ check: `end of a stud under the wind on two screws ø5${own ? '' : ' and the edge fasteners of the sheathing'} (wall ${w.id})`, ref: 'EN 1995-1-1 8.3.1.2 (4), 8.7.1', value: r2(F), limit: r2(cap), u: F / cap, unit: 'kN' });
-  }
-  if (rows.length) result(b, 'joint', `Stud ends${at(h)}`, 'the screws through the top and bottom plates', [worst(rows)], 'angle brackets at the ends of the studs.', 'strength.stud');
-}

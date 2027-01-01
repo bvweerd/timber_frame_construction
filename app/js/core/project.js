@@ -261,6 +261,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    buildUps: { exterior: 'wall_double_crossed', interior: 'interior_70' },     // with timber behind every sheet edge the 195 wall has U 0.19
     sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
@@ -291,7 +292,7 @@ export function leanTo() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
-    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0 },   // no raised heel under a mono-pitch roof
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0, insulation: 550 },   // no raised heel under a mono-pitch roof; 550 loose-fill over the trusses c/c 600 (the drifted snow)
     buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
     walls,
     openings: [
@@ -640,6 +641,18 @@ export function crawlHouse() {
   return p;
 }
 
+/**
+ * The house of crawlHouse() on an unheated basement (källare) in a slope: the plot falls 6 m over its 30 m from west to
+ * east, so on the east side the basement has a door and windows at the level of the ground (suterräng). @returns {HouseProject}
+ */
+export function basementHouse() {
+  const p = crawlHouse();
+  p.name = 'House on a basement in a slope (källare, suterräng)';
+  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400, groundwater: false });
+  p.site = /** @type {any} */ ({ ...p.site, floorLevel: 132.5, plot: { width: 30000, depth: 36000, levels: { sw: 134, se: 128, ne: 128, nw: 134 } } });
+  return p;
+}
+
 /** The reference house under a hip roof (valmat tak). @returns {HouseProject} */
 export function hipHouse() {
   const p = referenceHouse();
@@ -704,6 +717,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half with purlins (åsar, 1½-plan)',
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
+  'House on a basement in a slope (källare, suterräng)',
   'House with a hip roof (valmat tak)',
   'L-shaped house with a hip roof (vinkelhus)',
   'L-shaped house with a gable roof and a valley',
@@ -808,7 +822,8 @@ export function bungalowTorsby() {
       // whose nailing plates at the heel and the butt joints do not hold the thrust: the deep ones are chosen
       ceilingJoist: '45x220', raisedFoot: 195 },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
     walls: [
-      ...box(X, Y),
+      // OSB on the two gables: the wind along them would use nearly all of the wind barrier board (stability.js)
+      ...box(X, Y).map((w) => (['east', 'west'].includes(w.id) ? { ...w, sheathing: 'osb' } : w)),
       // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
       // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
       int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor

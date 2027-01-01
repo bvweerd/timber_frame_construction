@@ -49,4 +49,4 @@ fire_distance:
   # a wall that can be EI 30: 13 mm plasterboard + 95 mm stone wool between studs 45 × 95 is EI 30 in Paroc's product
   # approval (read in a search summary, 2026-12-23); gypsum outside too, for a fire from the other building (practice)
   ei30: {wool_mm: 95, outside_mm: 9, inside_mm: 13, source: "Paroc, technical approval of timber stud walls (search summary 2026-12-23); practice", verify: true}
-  source: "BFS 2024:7 6 kap. 5, 7 and 10 §§, 10 § as changed by BFS 2025:10 (in force 2025-12-01), read 2026-12-23"
+  source: "BFS 2024:7 6 kap. 5, 7 and 10 §§, 10 § as changed by BFS 2025:10 (in force 2025-12-01), read 2026-12-23; confirmed on https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/brandskydd/spridning-mellan-byggnader/brandskydd/, read 2026-12-31; a closed garage 5 kap. 26 §, EI 30 in a house for one family: https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/brandskydd/spridning-inom-byggnad/brandcellsindelning/, read 2026-12-31"

@@ -39,9 +39,10 @@ export function check(b) {
   const out = [], msg = (type, text, code) => { if (!out.some((m) => m.text === text)) out.push({ type, text, code }); };
   const idx = index(b.parts);
   // 1. interpenetration
-  const clashes = [];
-  for (const [p, q] of idx.pairs()) { const d = penetration(p, q); if (d > 1) clashes.push(`${p.name} / ${q.name} (${Math.round(d)} mm)`); }
-  if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes)].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
+  const clashes = [], stairs = [], ofStairs = (d) => /^Stair /.test(d.name);
+  for (const [p, q] of idx.pairs()) { const d = penetration(p, q); if (d > 1) (ofStairs(p) !== ofStairs(q) ? stairs : clashes).push({ d, text: `${p.name} / ${q.name} (${Math.round(d)} mm)` }); }
+  if (clashes.length) msg('error', `Check: ${clashes.length} pair(s) of parts overlap: ${[...new Set(clashes.map((x) => x.text))].slice(0, 3).join(', ')}${clashes.length > 3 ? ' …' : ''}.`, 'check.overlap');
+  if (stairs.length) { const x = stairs.reduce((a, y) => (y.d > a.d ? y : a)); msg('error', `Check: the stairs stand in the timber of the house: ${stairs.length} pair(s) of parts overlap, at most ${x.text}. Move the stairs opening by at least that much away from the wall, or change the landing or the turn.`, 'check.stairs'); }
   // 2 + 3. fixings in timber; parts fixed
   // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
   const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord || d.role === ROLE.hipJack));

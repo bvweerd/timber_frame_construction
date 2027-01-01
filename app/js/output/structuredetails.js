@@ -123,13 +123,14 @@ function holdDownDetail(model, t) {
 /** The end of a braced panel over a crawl space: the pull goes through the floor into the foundation wall. */
 function holdDownCrawl(model, t) {
   const L = model.layout, tv = mapped(t), list = (L.holdDowns ?? []).filter((x) => L.wallAxes[x.wall]?.o[2] === 0); if (L.slab?.kind !== 'crawl' || !list.length) return null;
+  const K = L.slab.basement;
   const outer = list.filter((x) => L.exterior[x.wall]), ground = (outer.length ? outer : list).sort((a, b) => b.T - a.T)[0], ext = L.exterior[ground.wall], A = L.wallAxes[ground.wall], F = frameAlong(A);
   const end = ground.at?.[0] ?? ground.u0, x = dot(A.o, F.r) + end;
   // the anchor stands in the middle of the wall's load-bearing frame, the cut through it
   const st = model.parts.filter((d) => HOLDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`)).map((d) => ({ d, q: boxOf(d, F) })).filter((s) => s.q[1] < 60 && Math.min(Math.abs(s.q[0] - x), Math.abs(s.q[2] - x)) < 4)[0]; if (!st) return null;
   const ds = [...st.d.bottom, ...st.d.top].map((p) => dot(p, F.n)), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1, k = Math.abs(st.q[2] - x) < 4 ? 1 : -1, rod = x + k * 42;
-  const at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] < rod && q[2] > rod).sort((a, b) => b[3] - a[3])[0], fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate), low = ft ? ft[1] + 70 : fw ? fw[1] + 100 : -600;
-  return { structure: true, s: 0.25, scales: [20], title: t('Hold-down over the crawl space (förankring)'), F, c, minW: 600, box: [x - 620, (ft ? ft[1] : low) - 70, x + 620, 520], hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation' || d.role === ROLE.groundInsulation,
+  const at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] < rod && q[2] > rod).sort((a, b) => b[3] - a[3])[0], fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate), low = K && fw ? Math.max(fw[3] - 600, fw[1] + 60) : ft ? ft[1] + 70 : fw ? fw[1] + 100 : -600;
+  return { structure: true, s: 0.25, scales: [20], title: t(K ? 'Hold-down over the basement (förankring)' : 'Hold-down over the crawl space (förankring)'), F, c, minW: 600, box: [x - 620, (ft && !K ? ft[1] : low) - 70, x + 620, 520], hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation' || d.role === ROLE.groundInsulation,
     marks: (g) => [rect(g, x, 48, x + k * 4, 390, '#444'), rect(g, x, 45, x + k * 75, 50, '#444'), pl(g, [[rod, 90], [rod, low]], '#222', 3), rect(g, rod - 40, low, rod + 40, low + 8, '#222'), sill ? pl(g, [[sill[0], sill[1]], [sill[2], sill[1]]], GREEN, 2.5) : '',
       ...[110, 160, 210, 260, 310, 360].map((z) => pl(g, [[x + k * 6, z], [x - k * 40, z]], RED, 1.2)),
       `<path d="M ${g.P([x - k * 22, 425])} L ${g.P([x - k * 22, 475])}" stroke="${RED}" stroke-width="2"/><path d="M ${g.P([x - k * 22, 490])} l -4.5 9 l 9 0 z" fill="${RED}"/>`].join(''),
@@ -137,7 +138,7 @@ function holdDownCrawl(model, t) {
       { at: [x - k * 22, 450], to: [x - k * 260, 440], text: tv('the wind pulls the end of the panel up: {T} kN here (design, EN 1995-1-1 9.2.4.2), the storey above counted', { T: ground.T.toFixed(1) }) },
       { at: [x + k * 2, 330], to: [x + k * 280, 400], text: tv('hold-down (förankringsbeslag) on the side of the end stud, {n} at each end of this panel, all nail holes filled – type and capacity by the maker', { n: ground.n }) },
       { at: [rod, -90], to: [rod + k * 330, 140], text: t('threaded rod straight down through the bottom plate, the floor and the sill, clear of the joists: the floor boards and screws do not carry the pull') },
-      { at: [rod, low + 30], to: [rod + k * 330, low + 200], text: ext ? t('anchored low in the foundation: a plate in the strip footing, or an anchor in a core of the block wall filled with concrete. An anchor in the lightweight blocks alone is not enough proof; the structural engineer decides') : t('anchored in the pier, the inner wall or a pad of its own under this end; the structural engineer decides how the pull gets into the ground') },
+      { at: [rod, low + 30], to: [rod + k * 330, low + 200], text: K && ext ? t('cast into the concrete wall between its bars, or a bonded anchor by the maker; the structural engineer decides') : K ? t('anchored to the beam or a column of its own under this end; the structural engineer decides how the pull gets into the ground') : ext ? t('anchored low in the foundation: a plate in the strip footing, or an anchor in a core of the block wall filled with concrete. An anchor in the lightweight blocks alone is not enough proof; the structural engineer decides') : t('anchored in the pier, the inner wall or a pad of its own under this end; the structural engineer decides how the pull gets into the ground') },
       ...(sill ? [{ at: [x - k * 330, (sill[1] + sill[3]) / 2], to: [x - k * 430, sill[1] - 170], text: t('sill on the sill seal (green); its own anchors at most 1200 c/c hold it against sliding, not against this pull') }] : []),
     ] };
 }
@@ -185,13 +186,13 @@ function ridgePost(model, t) {
   const zb = Math.min(...beams.map((q) => q[1])), zt = Math.max(...beams.map((q) => q[3])), joint = beams.length > 1, z0 = L.slab?.kind === 'crawl' ? (L.groundZ ?? -600) - 600 : -520, H = zt + 120 - z0;
   const s = H > 5600 ? 0.08 : 0.16, scale = s === 0.08 ? 50 : 25, half = s === 0.08 ? 1900 : 1100;
   const S = model.strength.filter((x) => /^Studs under/.test(x.member) && x.member.includes(`post ${p.no} on wall ${p.wall}`)).sort((x, y) => y.utilisation - x.utilisation)[0], B = model.strength.find((x) => /^(Ridge beam|Purlin)/.test(x.member) && x.section.includes(beam.section));
-  const pad = L.slab?.pads?.find((x) => x.post.includes(`post ${p.no} on wall ${p.wall}`)), base = L.wallAxes[p.wall].o[2], up = base > 0, plate = model.shapes.some((d) => d.hardware?.id === 'bearing_plate' && Math.abs(boxOf(d, F)[0] - a) < 200);
+  const pad = L.slab?.pads?.find((x) => x.post.includes(`post ${p.no} on wall ${p.wall}`)), base = L.wallAxes[p.wall].o[2], up = base > 0, seat = model.shapes.find((d) => /^bearing_plate_seat/.test(d.hardware?.id ?? '') && Math.abs((boxOf(d, F)[0] + boxOf(d, F)[2]) / 2 - a) < 200), plate = model.shapes.some((d) => d.hardware?.id === 'bearing_plate' && Math.abs(boxOf(d, F)[0] - a) < 200);
   const zS = up ? base + 700 : 900;
   return { structure: true, s, scales: scale === 25 ? [25, 50] : [50], title: `${/^[A-Z]/.test(p.no) ? tv('The load line under purlin post {n}', { n: p.no }) : tv('The load line under ridge post {n}', { n: p.no })}`, F, c, box: [a - half, z0, a + half, zt + 120], hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation' || (d.layer === 'roof' && d.role !== ROLE.ridgeBeam),
     marks: (g) => `<path d="M ${g.P([a, zb - 60])} L ${g.P([a, 80])}" stroke="${RED}" stroke-width="1.2" stroke-dasharray="8 4"/><path d="M ${g.P([a, 20])} l -4 -8 l 8 0 z" fill="${RED}"/>${joint ? pl(g, [[a, zb], [a, zt]], '#222', 1.6) : ''}`,
     notes: [
       { at: [a - half * 0.6, (zb + zt) / 2], to: [a - half * 0.55, zb - 300], text: `${tv('glulam beam {s} {c}', { s: sec(beam.section), c: beam.cls })}${joint ? t(', two pieces meet over the post: each has half of the bearing') : ''}${reaches(B, tv)}` },
-      { at: [a, zb - 25], to: [a + half * 0.6, zb - 260], text: `${plate ? t('steel bearing plate (upplagsplåt) 10 mm between the beam and the post') : t('the beam rests on the end grain of the post or the studs over their whole width; angle brackets hold it')}` },
+      { at: [a, zb - 25], to: [a + half * 0.6, zb - 260], text: `${plate ? t('steel bearing plate (upplagsplåt) 10 mm between the beam and the post') : seat && !p.post ? tv('a steel plate {t} mm on the top plate, as long as all the studs, under the beam', { t: seat.t }) : t('the beam rests on the end grain of the post or the studs over their whole width; angle brackets hold it')}` },
       { at: [a + 60, zS], to: [a + half * 0.6, zS + 150], text: `${p.post ? tv('glulam post {s} on the top plate, {n} studs {d} under it', { s: sec(p.post), n: p.studs, d: sec(p.stud) }) : tv('{n} studs {d} side by side across the ridge, screwed together, from the plate up to the beam', { n: p.studs, d: sec(p.stud) })}, N = ${N.toFixed(1)} kN${reaches(S, tv)}` },
       ...(up ? [{ at: [a - 60, base - 130], to: [a - half * 0.6, base - 330], text: t('squash blocks (short studs) through the floor right under the post: the joists and the boards do not carry it') }, { at: [a - 60, 700], to: [a - half * 0.6, 900], text: t('as many studs in the wall below, on the same line') }] : []),
       ...(pad ? [{ at: [a + pad.size * 0.25, -200], to: [a + half * 0.75, 330], text: tv('pad {b} × {b} × {h} cast with the slab, on the EPS of the calculation', { b: pad.size, h: L.slab.thickening ?? 200 }) }] : []),
@@ -253,7 +254,7 @@ const groundEps = (model, F, c) => model.shapes.filter((d) => d.role === ROLE.gr
 
 /** A pier of the crawl space with its pad, bracket and beam, cut along the beam. */
 function pier(model, t) {
-  const L = model.layout, tv = mapped(t); if (L.slab?.kind !== 'crawl') return null;
+  const L = model.layout, tv = mapped(t); if (L.slab?.kind !== 'crawl' || L.slab.basement) return null;
   const F0 = { r: [1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] }, beam = model.parts.filter((d) => d.role === ROLE.beam).sort((a, b) => b.length - a.length)[0], piers = model.shapes.filter((d) => d.role === ROLE.pier); if (!beam || !piers.length) return null;
   const b0 = boxOf(beam, F0), alongX = b0[2] - b0[0] > 400, F = alongX ? { r: [1, 0, 0], up: [0, 0, 1], n: [0, -1, 0] } : { r: [0, 1, 0], up: [0, 0, 1], n: [1, 0, 0] };
   const ps = piers.map((d) => ({ d, q: boxOf(d, F), m: project(d, F).mid })), x = ps[Math.floor(ps.length / 2)], c = x.m + 1, m = (x.q[0] + x.q[2]) / 2;
@@ -292,7 +293,7 @@ function crawlInner(model, t) {
 
 /** The foot of the exterior wall over a crawl space. */
 function crawlFoot(model, t) {
-  const L = model.layout, tv = mapped(t); if (L.slab?.kind !== 'crawl') return null;
+  const L = model.layout, tv = mapped(t); if (L.slab?.kind !== 'crawl' || L.slab.basement) return null;
   const w = Object.keys(L.wallAxes).filter((k) => L.exterior[k] && L.wallAxes[k].o[2] === 0).map((k) => ({ k, c: clearCut(model, k, frameAcross(L.wallAxes[k]), 2400) })).find((x) => x.c != null); if (!w) return null;
   const A = L.wallAxes[w.k], F = frameAcross(A), c = w.c, o = dot(A.o, F.r), at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] < o + 400 && q[2] > o - 200).sort((a, b) => a[0] - b[0])[0];
   const fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate), rim = at(ROLE.rimJoist) ?? at(ROLE.joist); if (!fw || !ft || !sill) return null;

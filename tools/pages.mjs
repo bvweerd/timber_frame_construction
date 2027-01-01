@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, cat, rules, project, run } from './lib.mjs';
+import { PENDING } from './checks/shared.mjs';
 import { EXAMPLES } from './pages-texts.mjs';
 import { t, setLanguage, missing } from '../app/js/ui/i18n.js';
 
@@ -83,7 +84,7 @@ const ELEMENT = { wall: ['Outer walls', 'Buitenwanden', 'Ytterväggar'], roof: [
 export function factsOf(x) {
   const r = run(project[x.make](), cat, rules), B = r.project.building, P = r.model.physics,
     // the carport always says two: the approval of the post base bought, and frost while the ground is not known (tools/checks/templates.mjs)
-    said = x.key === 'carport' ? ['carport.postBase', 'foundation.frost'] : [], errors = r.model.messages.filter((m) => m.type !== 'info' && !(m.type === 'warning' && said.includes(m.code)));
+    said = x.key === 'carport' ? ['carport.postBase', 'foundation.frost'] : [], errors = r.model.messages.filter((m) => m.type !== 'info' && !(PENDING[x.make] ?? []).includes(m.code) && !(m.type === 'warning' && said.includes(m.code)));
   const foot = Number((r.model.info.find((i) => i.label === 'Footprint')?.value.match(/^([\d.]+) m²/) ?? (x.key === 'carport' ? r.model.info.find((i) => i.label === 'Outside size')?.value.match(/\(([\d.]+) m²\)/) : null))?.[1] ?? (B.length * B.depth) / 1e6), ridge = Number(r.model.info.find((i) => i.label === 'Footprint')?.value.match(/ridge (\d+) mm/)?.[1] ?? 0);
   const timber = new Map(); for (const s of r.cutting.sections) timber.set(s.section, (timber.get(s.section) ?? 0) + s.boughtM);
   const U = new Map(); for (const e of P?.elements ?? []) { const u = U.get(e.kind) ?? { UA: 0, A: 0 }; u.UA += e.U * e.A; u.A += e.A; U.set(e.kind, u); }
@@ -119,7 +120,7 @@ function examplePage(x, f) {
       f.ridge && fact(L(['Ridge above the ground', 'Nok boven de grond', 'Nock över marken']), `${num(f.ridge / 1000, 1)} m`),
       SHAPE[f.roof?.shape] && fact(L(['Roof', 'Dak', 'Tak']), `${L(SHAPE[f.roof.shape])} ${f.roof.pitch}°, ${L(COVER[f.roof.covering])}`),
       STRUCTURE[f.structure] && fact(L(['Roof structure', 'Dakconstructie', 'Takkonstruktion']), L(STRUCTURE[f.structure])),
-      f.foundation && fact(L(['Foundation', 'Fundering', 'Grund']), L(f.foundation === 'crawl' ? ['crawl space', 'kruipruimte', 'krypgrund'] : ['slab on ground', 'betonplaat op isolatie', 'platta på mark'])),
+      f.foundation && fact(L(['Foundation', 'Fundering', 'Grund']), L(f.foundation === 'basement' ? ['unheated basement', 'onverwarmde kelder', 'ouppvärmd källare'] : f.foundation === 'crawl' ? ['crawl space', 'kruipruimte', 'krypgrund'] : ['slab on ground', 'betonplaat op isolatie', 'platta på mark'])),
       f.snow && fact(L(['Calculated for snow', 'Berekend voor sneeuw', 'Beräknat för snölast']), `${num(f.snow, 1)} kN/m²`),
       f.wind && fact(L(['Calculated for wind', 'Berekend voor wind', 'Beräknat för vind']), `${f.wind} m/s`),
       f.limit && fact(L(['Energy (primary energy number)', 'Energie (Zweeds primair energiegetal)', 'Primärenergital']), `${num(f.EP)} kWh/m² ${fill(['(limit {n})', '(grens {n})', '(krav {n})'], { n: num(f.limit) })}`),

@@ -33,6 +33,7 @@ export function brief(res) {
     messages: ms.filter((m) => m.type !== 'info'),
     errors: ms.filter((m) => m.type === 'error').length, warnings: ms.filter((m) => m.type === 'warning').length,
     material: res.costs.total, area, ground: area / storeys, weight: res.weight,
+    form: 2 * (res.model.layout?.slab?.basement?.face ?? 0),
     trench: res.model.layout?.services?.frost?.trench?.length ?? 0,
     carbon: res.carbon ? { total: res.carbon.total, perM2: res.carbon.perM2, covered: res.carbon.covered, missing: res.carbon.missing.map((r) => ({ key: r.key, name: r.name, price: r.price })), price: res.carbon.price } : null,
     energy: P ? { EP: P.EP, limit: P.limit ?? null, bought: P.bought, Um: P.Um } : null,

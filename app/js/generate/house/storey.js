@@ -9,6 +9,7 @@
 import { sizeMember } from '../../structure/members.js';
 import { struct, plateOn } from '../common.js';
 import { crawlFrame, bands, vibration } from './crawl.js';
+import { valleyLine } from './hiproof.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
 import { extent, refOf } from './plan.js';
@@ -138,6 +139,18 @@ function offPlates(h, F, g, lines) {
   });
 }
 
+/**
+ * The rectangle of an opening with its two edges across the joists moved in.
+ * @param {(p: number[]) => number[]} ac  plan to [along, across] of the floor
+ * @param {{x0: number, x1: number, y0: number, y1: number}} s
+ * @param {number[]} give  mm at the low and the high side, in the direction across
+ */
+const shrunk = (ac, s, give) => {
+  const o = ac([0, 0])[1], dx = ac([1, 0])[1] - o, dy = ac([0, 1])[1] - o, [u, v] = Math.abs(dx) > 0.5 ? ['x0', 'x1'] : ['y0', 'y1'];
+  const [lo, hi] = [Math.min(s[u], s[v]), Math.max(s[u], s[v])], [a, z] = dx + dy > 0 ? give : [give[1], give[0]];
+  return { [u]: lo + a, [v]: hi - z };
+};
+
 /** The stairs opening of the upper storey in the floor frame, checked for size; its trimmers and headers sized. */
 function stairsOf(h, hU, fl) {
   const { b, rules } = h, C = rules.framing.house.storey, T = C.stairs, s = hU.src.stairs;
@@ -160,6 +173,15 @@ function stairsOf(h, hU, fl) {
     b.message('error', `Stairs opening: ${Math.round(L)} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists${w ? `, or put its edge at the face of wall ${w.id} (${Math.round(faceOf(w))} mm from its centre line)` : ''}, or move it.`, 'storey.stairs');
     return null;
   }
+  // an edge in the boards of the wall only (another board on it, chosen later): the opening gives way, the studs stay free
+  const give = [L0, L1].map((L, i) => (onWall[i] && !onWall[i].beam && L < faceOf(onWall[i]) - 5 && faceOf(onWall[i]) - L <= 30 ? faceOf(onWall[i]) - L : 0));
+  if (give.some(Boolean)) {
+    for (const [i, d] of give.entries()) if (d) b.message('info', `Stairs opening: its edge lay ${Math.round(d)} mm inside the boards of wall ${onWall[i].id}; drawn at the face of the wall, so the opening is that much smaller than drawn in the plan.`, 'storey.stairs');
+    hU.src = { ...hU.src, stairs: { ...s, ...shrunk(fl.F.ac, s, give) } };
+    return stairsOf(h, hU, fl);
+  }
+  // an edge inside the wall: the stairs and the header would stand in its studs
+  for (const [i, w] of onWall.entries()) { const L = [L0, L1][i]; if (w && !w.beam && L < faceOf(w) - 5) { b.message('error', `Stairs opening: its edge lies ${Math.round(faceOf(w) - L)} mm inside wall ${w.id}, where the stairs and the header would stand in the studs; move the opening by that much, to the face of the wall (${Math.round(faceOf(w))} mm from its centre line).`, 'storey.stairs'); return null; } }
   for (const w of onWall.filter(Boolean)) if (w.beam) b.message('info', `Stairs opening: its edge lies beside beam ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers.`, 'storey.stairs');
   else b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
@@ -213,7 +235,9 @@ function stairsOf(h, hU, fl) {
  * of G that stands on the wall of the upper storey; parts: what it is made of, for landings.js.
  */
 export function lineLoads(h, hU, fl) {
-  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
+  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor, known = new Map();
+  // the drifted snow in the valleys of a roof with wings, by wall
+  const drifted = (x) => { if (!known.has(x)) known.set(x, valleyLine(h, x)); return known.get(x); };
   return (w) => {
     // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
     // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
@@ -237,8 +261,8 @@ export function lineLoads(h, hU, fl) {
     const lean = leanLoads(h, w);
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
-    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
-    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, carrier: carrier && carrier !== w ? carrier.id : null } };
+    const valley = carrier ? k * drifted(cant?.edge ?? carrier) : 0, Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q + valley;
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, valley, carrier: carrier && carrier !== w ? carrier.id : null } };
   };
 }
 

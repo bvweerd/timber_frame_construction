@@ -18,6 +18,8 @@ const timber = (b) => [...b.parts, ...b.shapes.filter((x) => !x.hardware && laye
 /** Shapes (not timber) that the pipe cannot go through. */
 const SOLID = new Set([ROLE.ridgeBatten, ROLE.hipCap, ROLE.loftHatch, ROLE.loftLadder, ROLE.railing, ROLE.gutter]);
 const CARRY = new Set([ROLE.joist, ROLE.ceilingJoist, ROLE.edgeJoist, ROLE.trussBottomChord]), SLOPE = new Set([ROLE.rafter, ROLE.shortRafter, ROLE.dormerRafter, ROLE.trussTopChord]);
+/** The name of a room that says it is a workshop: there is no room type for it. */
+const WORKSHOP = /workshop|verkstad|snickeri|werkplaats/i;
 /** The way the front looks: a unit vector in the plan. */
 export const FRONT = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] };
 
@@ -128,6 +130,9 @@ export function stove(h, R, L) {
   if (j.texts.includes('way')) b.message('error', 'Wood stove: it stands in the way of a door, the stairs or the loft ladder.', 'stove.room');
   if (j.texts.includes('upper')) b.message('error', 'Wood stove: on the upper floor the chimney comes up in a wall, before a door or in the stairs opening.', 'stove.room');
   if (j.texts.includes('room')) b.message('warning', 'Wood stove: it does not stand in one room.', 'stove.room');
+  const at0 = j.room?.name ?? j.room?.id;
+  if (j.room?.type === 'garage' || WORKSHOP.test(j.room?.name ?? '')) b.message('error', `Wood stove: ${at0} is a garage or a workshop, where no stove may stand (BFS 2024:7 4 kap. 15 §: gas and dust there catch fire) unless a fire consultant designs special measures. Choose another room.`, 'stove.room');
+  else if (j.room?.type === 'storage') b.message('warning', `Wood stove: it stands in the storage room ${at0} – not allowed where fumes or fine dust that catch fire can gather, such as petrol, paint or sawdust (BFS 2024:7 4 kap. 15 §). Choose another room, or keep nothing like that there.`, 'stove.room');
   if (j.bay.error) b.message('error', `Wood stove: the floor between the storeys cannot be trimmed for the chimney here: ${j.bay.error}. Move the stove along the wall.`, 'stove.timber');
   if (!cover) { b.message('error', 'Wood stove: there is no roof above it to take the chimney through.', 'stove.place'); return; }
   build(h, R, V, { p, dir: at.dir, chosen, cover, cfg, ctx, hits: j.near < j.r, bay: j.bay });
@@ -169,7 +174,7 @@ function build(h, R, V, { p, dir, chosen, cover, cfg, ctx, hits, bay }) {
   if (more) b.item('chimney_extra_m', more, 'the chimney is longer than the longest package');
   if (h.floor) b.item('chimney_plate', 1, 'through the upper floor');
   const air = cfg.air !== false;
-  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : 'through the crawl space');
+  if (air) b.item('stove_air_duct', 1, slab ? 'in the ground under the slab, laid before the pour' : h.cellar ? 'through the basement, insulated' : 'through the crawl space');
   if (up > V.platform_from_mm) b.item('chimney_platform', 1, `the mouth is ${(up / 1000).toFixed(1)} m above the roof beside it`);
   report(h, V, { cut, p, ridge: ctx.ridge(p), len, up, mouth, kg, air, slab, chosen, zr: Math.max(...ctx.block.filter((x) => SLOPE.has(x.d.role)).flatMap((x) => corners(x.d).map((c) => c[2])), 0) });
   b.step(`Wood stove: ${air && slab ? 'the air duct laid under the slab before the pour; ' : ''}the hearth plate on the finished floor, the chimney from the stove up through the ceiling and the roof (${cut ? 'the bay in the floor trimmed first: the second plies of the trimmers, the headers and the tail joists in their hangers; ' : ''}${nog ? 'noggins beside it, ' : ''}the vapour barrier taped to its collar, the roof collar worked into the roofing), inspected by the chimney sweep before the first fire.`);

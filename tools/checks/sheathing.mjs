@@ -25,7 +25,7 @@ export const checks = [
     for (const make of ['referenceHouse', 'annex', 'storeyAndHalf', 'bungalowTorsby', 'crawlHouse', 'angled']) for (const some of ['x', 'y', 'one', 'not']) {
       const p = make === 'angled' ? angled() : project[make](), all = outer(p), dir = (w) => (w.a[1] === w.b[1] ? 'x' : 'y'), base = p.building.sheathing;
       const pick = some === 'one' ? all.slice(0, 1) : some === 'not' ? all.slice(1, 2) : all.filter((w) => dir(w) === some);
-      if (some === 'not') p.building.sheathing = 'osb'; else delete p.building.sheathing;
+      p.building.sheathing = some === 'not' ? 'osb' : 'none'; for (const w of all) delete w.sheathing;
       for (const w of pick) w.sheathing = some === 'not' ? 'none' : 'osb';
       const q = structuredClone(p); for (const w of outer(q)) delete w.sheathing;
       const m = run(p, cat, rules).model, ref = run(q, cat, rules).model, name = `${make}, ${some}${base ? '' : ' (from the wind barrier)'}`;
@@ -48,7 +48,7 @@ export const checks = [
       if (bad.length) fail(`${name}: ${bad.map((x) => x.text).slice(0, 3).join(' | ')}`);
       const had = new Set(clashes(ref)), a = [...new Set(clashes(m))].filter((x) => !had.has(x) && !had.has(x.replace('OSB sheathing', 'Plasterboard')));     // (a sloping layer against its bounding box, as the plasterboard)
       if (a.length) fail(`${name}: layers through each other: ${a.slice(0, 4).join(', ')}`);
-      const osb = (n) => n.quantities.get('osb_12')?.amount ?? 0, R = (n, d) => n.strength.find((x) => x.member.startsWith(`Racking, wind along ${d}`))?.checks[0].limit ?? 0;
+      const osb = (n) => n.quantities.get('osb_11')?.amount ?? 0, R = (n, d) => n.strength.find((x) => x.member.startsWith(`Racking, wind along ${d}`))?.checks[0].limit ?? 0;
       if (pick.length && !(osb(m) > osb(ref) + 1)) fail(`${name}: no more OSB on the list`);
       if (some !== 'all' && pick.some((w) => Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) > 3000) && !(R(m, some) > R(ref, some))) fail(`${name}: the OSB does not brace (${R(m, some)} kN, was ${R(ref, some)})`);
     }

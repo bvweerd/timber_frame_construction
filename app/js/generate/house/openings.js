@@ -55,7 +55,7 @@ function roofDrift(h, sn) {
   const w = all.filter((x) => x.d && x.d.s > sn.s).sort((x, y) => y.d.s - x.d.s)[0];
   if (!w) return;
   b.message('info', `Snow drifts against ${w.what}: μ2 = ${w.d.mu.toFixed(2)}, ${w.d.s.toFixed(2)} kN/m² instead of ${sn.s.toFixed(2)} at the step, less over ${w.d.ls.toFixed(1)} m (EN 1991-1-3 5.3.6); counted on the whole roof, on the safe side.`, 'roof.drift');
-  sn.s = w.d.s; sn.drift = w.d;
+  sn.s = w.d.s; sn.drift = { ...w.d, what: w.what };
 }
 
 /**

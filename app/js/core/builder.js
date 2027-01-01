@@ -201,6 +201,7 @@ export class Builder {
     if (o.layer) d.layer = o.layer;
     if (o.opacity != null) d.opacity = o.opacity;
     if (o.hardware) d.hardware = o.hardware;
+    if (o.cast) d.cast = true;   // concrete cast on the site (ifcclasses.js)
     const path = this._path();
     if (path) d.assembly = path;
     this.shapes.push(d);

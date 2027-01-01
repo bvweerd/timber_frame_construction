@@ -7,6 +7,7 @@ import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { roofFramingPlan } from './framingplan.js';
 import { slabPlan } from './slabplan.js';
+import { basementPlan } from './basementdrawing.js';
 import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
 import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
@@ -112,7 +113,7 @@ ${bars}
  * @returns {{ id: string, title: string, scales: string, svg: string, problems: string[] }[]}
  */
 export function drawingSet(res, rules, t = (x) => x, o = {}) {
-  const M = res.model, P = res.project, house = P.kind === 'house';
+  const M = res.model, P = M.layout?.sheathing ? { ...res.project, building: { ...res.project.building, sheathing: M.layout.sheathing } } : res.project, house = P.kind === 'house';
   const north = P.site?.north ?? 0, full = [AREA], quad = grid(2, 2), two = grid(1, 2);
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);
@@ -154,6 +155,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       [stairSection(M.layout.stairs, t), [10, 20, 25], { x: AREA.x + 268, y: AREA.y, w: AREA.w - 268, h: AREA.h }],
     ]);
     if (!crawl) add(nextK(), 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
+    if (M.layout?.slab?.basement) add(nextK(), 'Basement plan', [[basementPlan(M, t), [50, 100, 200], full[0]]]);
     add(nextK(), 'Setting out, excavation and drain', [[excavationPlan(M, t), [50, 100, 200], full[0]]]);
     add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
     if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
@@ -169,7 +171,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       [buildUpDrawing(`${t('Exterior wall')}: ${t(ext?.name ?? '')}`, mixed?.[0] ?? ext, { t }), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${t(int?.name ?? '')}`, int, { t }), [5, 10, 20], quad[1]],
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true, t }), [10, 20], quad[2]],
-      [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
+      [buildUpDrawing(t(crawl && M.layout.slab.basement ? 'Floor over the basement' : crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
     ]);
     const fl = M.layout?.floor, pair = grid(2, 1), extra = [
       ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),

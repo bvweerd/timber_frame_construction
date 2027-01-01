@@ -51,7 +51,7 @@ export function zones(L, storey) {
   const boxOf = (q) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))], box = (w, u0, u1, v0, v1) => boxOf([at(w, u0, v0), at(w, u1, v1)]);
   for (const w of wallsOf(L, storey)) for (const o of (L.openings[w.id] ?? []).filter((x) => !x.gable || L.storeys?.[storey]?.band)) {
     const leaf = Math.min(950, o.u1 - o.u0);   // the leaf is a little narrower than the opening
-    if (o.kind === 'window') low.push(Object.assign(box(w, o.u0, o.u1, 0, w.hi + 700), { z0: o.z0 }));
+    if (o.kind === 'window') low.push(Object.assign(box(w, o.u0, o.u1, w.exterior ? 0 : w.lo - 700, w.hi + 700), { z0: o.z0 }));
     else if (o.product === 'passage') keep.push(box(w, o.u0, o.u1, w.lo - 900, w.hi + 900));
     else { if (o.product === 'garage_door') keep.push(box(w, o.u0, o.u1, w.hi, w.hi + 5000)); keep.push(Object.assign(box(w, o.u0 - 50, o.u1 + 50, w.lo - leaf, w.hi + leaf), { entry: box(w, o.u0 - 50, o.u1 + 50, w.lo - 700, w.hi + 700) })); }   // entry: enough inside a sauna, whose door opens outwards
   }

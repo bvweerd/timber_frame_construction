@@ -13,6 +13,7 @@ import { floorDead, footOf, gather, restOver, widths } from './loadpath.js';
 import { lineLoad } from '../../structure/loads.js';
 import { sizeMember } from '../../structure/members.js';
 import { refOf } from './plan.js';
+import { plateStrength } from './seatplate.js';
 
 /**
  * The floor of a storage loft (loft.js) over the trusses: how far it runs along the ridge and how wide it is, or null. The
@@ -109,7 +110,7 @@ export function setLandings(h, hRoof, R, top, hU = null) {
       const up = P.carrier && hU ? hU.walls.find((x) => x.id === P.carrier) : null;
       if (up) {
         const a = fromAbove(hU, up, P, along, out.map((x) => x.u)); out.push(...a.points); segs = a.segs;
-        rest = { G: rest.G - loads.gRoof * P.onWall - (P.k ?? 1) * P.ceil.G, Q: rest.Q - loads.snow.s * P.onWall - P.ceil.Q };
+        rest = { G: rest.G - loads.gRoof * P.onWall - (P.k ?? 1) * P.ceil.G, Q: rest.Q - loads.snow.s * P.onWall - P.ceil.Q - P.valley };
       }
     } else if (ct && R.ok) {
       const c = ct.F.ac(w.a)[1];
@@ -122,9 +123,10 @@ export function setLandings(h, hRoof, R, top, hU = null) {
     } else if (top && R.ok && (R.hip || hRoof.strips[0]?.hipL)) {
       out.push(...hipLandings(hRoof, R, w).filter((x) => x.what !== 'girder truss'));   // those stand on posts (hipPosts)
     } else if (top && R.ok && !R.tie) {
-      const c = F.ac(w.a)[1], across = Math.abs(F.ac(w.b)[1] - c) < 1, t = w.dormer ? 0 : tributary(w, h.strips, roof, rules.framing.roof) / 1000;
-      if (across && t > 0) for (const s of hRoof.strips) {
+      const c = F.ac(w.a)[1], across = Math.abs(F.ac(w.b)[1] - c) < 1;
+      if (across && !w.dormer) for (const s of hRoof.strips) {   // (a wall under two strips: each truss with its own span)
         if (![s.c0, s.c1, s.mid ?? NaN].some((x) => Math.abs(x - c) < 1)) continue;
+        const t = tributary(w, [s], roof, rules.framing.roof) / 1000; if (t <= 0) continue;
         const xs = R.ridgeBeam ? spacedPositions(s.a0, s.a1, 45, rules.framing.roof.rafter_spacing_mm) : trussPositions(hRoof, R, s).xs;
         add(F, c, xs, loads.gRoof * t, loads.snow.s * t, R.ridgeBeam ? 'rafter' : 'truss', false);
       }
@@ -135,6 +137,12 @@ export function setLandings(h, hRoof, R, top, hU = null) {
     w.restSegs = stretches(w.len, { G: Math.max(0, rest.G), Q: Math.max(0, rest.Q) }, segs);
     w.rest = { G: Math.max(...w.restSegs.map((s) => s.G)), Q: Math.max(...w.restSegs.map((s) => s.Q)) };
   }
+}
+
+/** A landing whose load, with what the wall brings between two studs, crushes the bottom plate under one stud (EN 1995-1-1 6.1.5). */
+export function tooMuch(h, w, x) {
+  const f = refOf(w), rest = w.rest ?? { G: 0, Q: 0 }, s = f.spacing / 1000, N = landingUls(h, { G: x.G + rest.G * s, Q: x.Q + rest.Q * s });
+  return (N * 1000) / (f.t * (Number(f.stud.split('x')[0]) + 2 * h.rules.structure.timber.bearing_extra_mm)) > plateStrength(h, w);
 }
 
 /** The design value of a landing (kN) with snow or floor load. */

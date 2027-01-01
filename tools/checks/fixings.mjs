@@ -120,9 +120,9 @@ export const checks = [
       if (!m.messages.some((/** @type {any} */ x) => /doubled – two plies/.test(x.text))) fail(`overhang ${D}: the joists are not doubled, the case tests nothing`);
       if (off(xs).length) fail(`overhang ${D}: plies at ${off(xs)} on no plate`);
     }
-    // c/c 300 and a strip of 290: 335 from joist to joist, said with what they carry
+    // c/c 300 and a strip of 289 (OSB 11): 334 from joist to joist, said with what they carry
     const p = project.overhangHouse(); p.building.buildUps.exterior = 'wall_passive_460';
-    if (!model(project.normalise(p)).messages.some((/** @type {any} */ x) => /two joists lie 335 mm apart instead of c\/c 300/.test(x.text))) fail('overhang house: joists 335 apart at c/c 300 and not a word about it');
+    if (!model(project.normalise(p)).messages.some((/** @type {any} */ x) => /two joists lie 334 mm apart instead of c\/c 300/.test(x.text))) fail('overhang house: joists 334 apart at c/c 300 and not a word about it');
   }],
   ['thin and thick inner walls: one packing under a narrow header, a knee wall clear of the rafters', (fail) => {
     for (const [name, bu] of [['setbackHouse', 'interior_70'], ['storeyAndHalfTie', 'interior_120']]) {

@@ -16,7 +16,8 @@ import { stud } from '../../structure/timber.js';
 import { sizeMember } from '../../structure/members.js';
 import { frameOf } from './roofplan.js';
 import { collarWithPartition, studInside } from './warmstep.js';
-import { pairPlates, placePlate, share } from './nailplates.js';
+import { bothWays, floorPacks, plyJoint } from './headerpack.js';
+import { cornerPlates, endPlates, pairPlates, placePlate, share } from './nailplates.js';
 import { footPostDesign } from './footpost.js';
 import { positions } from './floorgeom.js';
 import { rad } from '../../core/geometry.js';
@@ -237,13 +238,7 @@ export function prepareTie(h, R, fl) {
   // the rafters over the stairs opening stand on tail joists: their thrust bends the headers sideways (between the
   // trimmers, which run on to the eaves as ties); the headers get as many plies as that needs (2…4)
   const st = fl.stairs?.g === g ? fl.stairs : null;
-  if (st) {
-    const nT = positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5).length, L = st.sa1 - st.sa0, M = (nT * Hd * 1000 * L) / 8;
-    const u = (n) => M / ((d * (45 * n) ** 2) / 6) / ((kmod * Math.min(m.kh_max, Math.max(1, (m.kh_ref / (45 * n)) ** m.kh_exp)) * m.f_m_k) / m.gamma_M);
-    const n = [st.nh, 3, 4].filter((x) => x >= st.nh).find((x) => u(x) <= 1) ?? 4;
-    if (n > st.nh) st.nh = n;
-    tie.push({ check: `stairs opening: headers (${st.nh} × 45 × ${d}) bent sideways by the thrust of ${nT} rafter pairs on the tail joists`, ref: 'EN 1995-1-1 6.1.6', value: u(st.nh), limit: 1, u: u(st.nh), unit: '' });
-  }
+  if (st) tie.push(...stairsHeaders(h, g, st, { Hd, d, at: positions(fl, g).filter((a) => a >= st.sa0 + 5 && a + 45 <= st.sa1 - 5) }));
   if (g.sup.length > 2) tie.push(NP.splice);
   const round = round2;
   push(b, cold ? 'Rafters with the ceiling joists as tie' : 'Rafters with the floor as tie', `45 × ${rafter.depth} ${rafter.cls} c/c ${fl.spacing ?? sp}${sp !== (fl.spacing ?? sp) ? ` (sized for a strip of ${Math.round(sp)}, beside ${fl.roofWindows?.length ? 'a roof window' : 'the hatch'})` : ''} on the ${cold ? 'ceiling ' : ''}joist ends${roof.collar ? ' with a collar tie' : ''}, N = ${N.toFixed(1)} kN at the foot`, round(rafter.checks), roof.rafter ? `the chosen rafter ${roof.rafter} does not pass` : `no rafter up to 45 × ${rafter.depth} passes – a steeper roof, a closer spacing or the ridge beam`);
@@ -252,7 +247,49 @@ export function prepareTie(h, R, fl) {
   if (h.dormers?.length) prepareDormers(h, R, push);
   if (cold) b.message('info', `Rafters with the ceiling as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the ceiling joists take it as ties, so they must be complete before the roof is loaded, and a joist may never be cut later (not for a hatch or a duct). The structural engineer checks the rafter foot.`, 'roof.tie');
   else b.message('info', `Rafters with the floor as tie: each rafter pair pushes ${Hd.toFixed(1)} kN (design) outwards at its feet; the floor joists take it as ties, so the floor must be complete before the roof is loaded, and a joist may not be cut later. The structural engineer checks the rafter foot.`, 'roof.tie');
-  if (st) b.message('info', `Rafters with the floor as tie: the rafters over the stairs opening stand on tail joists; their thrust goes through the headers (${st.nh} × 45, checked for it sideways) into the trimmers, which tie the eaves together. Glue and screw the floor boards to the headers and trimmers too.`, 'roof.tie');
+  const across = g.sup.length > 2;
+  if (st) b.message('info', `Rafters with the floor as tie: the rafters over the stairs opening stand on tail joists; their thrust goes through the headers (${st.pack.text}, checked for it sideways) and nailing plates at their ends into the trimmers (${st.nt} × 45), which tie the eaves together. Glue and screw the floor boards to the headers and trimmers too.${across ? ` On the wall that carries the joists the trimmers end: how the pull of these rafter pairs gets past the wall there is not calculated – the structural engineer designs it (steel straps from the trimmers to the joists beyond the wall, or a collar tie on these rafter pairs).` : ''}`, 'roof.tie');
+}
+
+/**
+ * The headers of a stairs opening in the floor that ties the rafters: the tail joists at `at` pull them towards the eaves
+ * with the thrust Hd (kN) of their rafter pairs, while the floor bends them down (6.1.6, sideways each plank on its own:
+ * headerpack.js). Two combinations: all snow with ψ0 of the floor load, and all of the floor load with ψ0 of the snow.
+ * Their ends bring that pull into the trimmers through nailing plates over and under the corner; the trimmers are ties
+ * for it too (6.2.3). Sets st.pack (planks, or glulam planed to the floor), st.join (the screws between the planks), st.nt (a trimmer of
+ * three planks where the corner needs it) and st.pull (the plates).
+ */
+function stairsHeaders(h, g, st, { Hd, d, at }) {
+  const { b, rules, loads } = h, S = rules.structure, T = S.timber, m = T[clsOf(h, d)], I = S.imposed.floor, C = S.combination, sc = loads.serviceClass, dur = S.snow.duration, L = st.sa1 - st.sa0, x = at.map((a) => a + 22.5 - st.sa0);
+  // the pull as point loads where the tail joists are: the reactions and the moment under each of them (N, Nmm)
+  const P = Hd * 1000, R0 = x.reduce((t, q) => t + (P * (L - q)) / L, 0), H = Math.max(R0, P * x.length - R0) / 1000, Mz = Math.max(0, ...x.map((z) => R0 * z - x.reduce((t, q) => t + P * Math.max(0, z - q), 0)));
+  const bend = (r) => r?.checks.find((c) => /^bending \((?!permanent)/.test(c.check))?.value ?? 0, part = (G, Q, psi) => (C.g_610b * G + C.q * psi * Q) / (C.g_610b * G + C.q * Q);
+  const share = (l) => part(l?.G ?? 1, l?.Q ?? 0, I.psi0), v = st.header, My = bend(v.result) * ((v.width * d * d) / 6), psiS = part(loads.gRoof, loads.snow.s, loads.snow.psi0);
+  const cases = [['snow', share(v.load), 1, dur], ['floor load', 1, psiS, I.duration]];
+  const u = (p) => cases.map(([name, kv, ks, duration]) => ({ name, u: bothWays(S, p, { My: My * kv, Mz: Mz * ks, serviceClass: sc, duration }) }));
+  const nts = [2, 3].filter((n) => n >= st.nt), corner = (q, n, long = false) => cornerPlates(h, d, q.width, 45 * n, long), holds = (q, n, long = false) => 2 * corner(q, n, long).Rd >= H, most = nts.at(-1) ?? st.nt;
+  // anchor nails of 40 as in the other plates; of 60 where no header takes the corner with those
+  const packs = floorPacks(b.cat, d, st.nh), find = (long) => packs.find((q) => u(q).every((y) => y.u <= 1) && holds(q, most, long)), p = find(false) ?? find(true) ?? packs.at(-1), end = endPlates(h, d, p.width, Hd);
+  st.pack = p; st.nh = p.n;
+  // what lands on the header lands on its plank beside the tail joists; the plates over the joints reach three planks
+  st.join = plyJoint(h, p, { inner: v.load?.uls ?? 0, pull: (at.length * P) / L, duration: I.duration, name: 'stairs opening: headers' });
+  const nt = nts.find((n) => holds(p, n)) ?? Math.max(st.nt, 3), K = corner(p, nt, !holds(p, nt)), n0 = st.nt;
+  // the lists of the floor (storey.js) name what is built
+  for (const [what, from, to] of [['headers', `${v.width / 45} × 45 × ${d} ${clsOf(h, d)}`, p.text], ['trimmers', `${n0} × 45 × ${d} ${clsOf(h, d)}`, `${nt} × 45 × ${d} ${clsOf(h, d)}`]]) if (from !== to) {
+    for (const s of b.strength) if (s.member.startsWith(`Stairs opening: ${what}`)) s.section = s.section.replace(from, to);
+    for (const x of b.messages) if (x.text.startsWith(`Stairs opening: ${what}`)) x.text = x.text.replace(from, to);
+  }
+  st.nt = nt; st.pull = { end, corner: K };
+  const kt = (T.kmod[sc][dur] / m.gamma_M) * Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp)), sm = (bend(st.trimmer.result) * n0) / nt;
+  const tie = Math.max(...cases.map(([, kv, ks]) => (((H + Hd) * 1000 * ks) / (45 * nt * d)) / (kt * m.f_t_0_k) + (sm * kv) / (kt * m.f_m_k)));
+  const plate = (check, F, Rd) => ({ check, ref: 'EN 1995-1-1 8.2.3, 8.3', value: F, limit: Rd, u: F / Rd, unit: 'kN' });
+  return [
+    ...u(p).map((y) => ({ check: `stairs opening: headers ${p.text} bent sideways by the thrust of ${at.length} rafter pairs on the tail joists${p.glulam ? '' : ', each plank on its own'}, and down by the floor (${y.name})`, ref: 'EN 1995-1-1 6.1.6', value: y.u, limit: 1, u: y.u, unit: '' })),
+    ...(st.join?.checks ?? []),
+    plate(`joint of each tail joist and its header at the stairs opening (a nailing plate over and under it, ${2 * end.nails} nails${end.long ? ' 4.0 × 60' : ''}), tension`, Hd, 2 * end.Rd),
+    plate(`corner of the header and the trimmer at the stairs opening (${K.at.length} nailing plates over and under it, ${2 * K.nails} nails${K.long ? ' 4.0 × 60' : ''}), the pull along the trimmer`, H, 2 * K.Rd),
+    { check: `trimmers of the stairs opening (${nt} × 45 × ${d}) as tie: tension + bending of the floor`, ref: 'EN 1995-1-1 6.2.3 (6.17)', value: tie, limit: 1, u: tie, unit: '' },
+  ];
 }
 
 /**
