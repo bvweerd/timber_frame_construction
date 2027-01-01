@@ -167,6 +167,8 @@ export function generateHouse(project, rules0, b) {
   }
   const roof = buildRoof(hRoof, R, members);
   b.roofless = !R.ok && b.messages.some((m) => m.type === 'error');
+  // without its roof a gable wall has no raked top and no studs in its ends: a sheet edge without timber is then no message of its own
+  if (b.roofless) b.messages = b.messages.filter((m) => m.code !== 'sheet.bearing' || !hRoof.walls.some((w) => m.text.startsWith(`Wall ${w.id}:`)));
   roof.roofWindows = R.roofWindowOut ?? [];
   h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, flats: h.strips.map((s) => ({ a0: s.a0, a1: s.a1, flat: R.tieStrips?.get(s.id)?.collar?.flat ?? null })), dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.leans) roof.leanRuns = h.leans.map((L) => buildLean(h, hU, fl, members, L));
