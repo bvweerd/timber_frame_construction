@@ -6,7 +6,7 @@ import { ROLE } from '../../core/roles.js';
 import { stud } from '../../structure/timber.js';
 import { result } from './bracing.js';
 import { topAt, refOf } from './plan.js';
-import { studCombos, studWind } from './stability.js';
+import { studCombos, studWind } from './studloads.js';
 import { screw } from './planks.js';
 import { inWall, solids } from './wallfix.js';
 
@@ -25,7 +25,7 @@ export function packAt(ref, u, dir) {
 
 /** Check both ends of every braced panel of a storey; what has to stand beside them goes in h.moreStuds. @param {any} h @param {Map<string, any>} members */
 export function endStuds(h, members) {
-  const { b, loads } = h, S = h.rules.structure, C = S.combination, k = S.safety.gamma_d[loads.safetyClass] * C.q, rows = [], all = solids(b);
+  const { b, loads } = h, S = h.rules.structure, rows = [], all = solids(b);
   h.moreStuds = [];
   for (const x of h.pulls ?? []) {
     const w = h.walls.find((/** @type {any} */ y) => y.id === x.wall), ref = members.get(w.id).ref, l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), cls = b.cat.calcClass(l.stud), line = h.lineLoads?.(w) ?? { G: 0, Q: 0 };
