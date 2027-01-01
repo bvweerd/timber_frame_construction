@@ -90,6 +90,9 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R63 | B | Studs of a post not fixed to each other; a free-standing post in front of a door | screws c/c 600; the post out of the way, or a warning; `npm run check -- loadseats` |
 | R64 | B | The end of a floor beam in the foundation wall not checked: 107 % and more in the blocks | checked, a cast block under it (`crawlload.js pockets`); `npm run check -- loadseats` |
 | R65 | C | The bed counted twice where two edges cross in a corner; strips bent up with 2 bars at the top (143 %) | half of it for each; as many bars as it needs; `npm run check -- loadseats` |
+| R66 | B | Pads beside two neighbouring wide openings lay in each other, each checked alone: together 102 % | one pad under both loads, its middle under theirs (`slabpads.js`); `npm run check -- clashes` |
+| R67 | B | Dormer header 38 mm into the top plate of a wall; posts of a beam beside a wall or in a door; studs missing under a refused opening; battens, backing studs and screws through or past a part | the header fits over the wall, or an error that says what to change; `npm run check -- clashes` |
+| R68 | B | Screws of a gable rafter on a 43° roof ended in the rafter (300 mm for 301 mm of timber) | the plate counted as thick as it is along the screw; `npm run check -- clashes` |
 
 ## Construction drawings
 
