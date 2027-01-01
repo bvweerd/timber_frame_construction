@@ -50,10 +50,11 @@ export function t(text, vars) {
 
 /** The keys with {0}, {1} … as patterns, the one with the most fixed text first. */
 function compile() {
-  const fixed = (k) => k.replace(/\{\d+\}/g, '').length;
-  return Object.keys(book).filter((k) => /\{\d+\}/.test(k)).sort((a, b) => fixed(b) - fixed(a)).map((k) => ({
-    re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&').replace(/\\\{\d+\\\}/g, '([^]*?)')}$`),
-    to: book[k], sentence: k.endsWith('.'), named: k.startsWith('{0}: '), order: [...k.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1])),
+  const fixed = (k) => k.replace(/\{\d+\}/g, '');
+  return Object.keys(book).filter((k) => /\{\d+\}/.test(k)).sort((a, b) => fixed(b).length - fixed(a).length).map((k) => ({
+    re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&').replace(/\\\.(?=\\\{|$)/g, '\\.(?!\\d)').replace(/\\\{\d+\\\}/g, '([^]*?)')}$`),   // a full stop, not the point in 9.1
+    to: book[k], sentence: k.endsWith('.'), named: k.startsWith('{0}: '), small: fixed(k).length < 20 && !/[;:]/.test(k),   // a name ({0} post {1}) takes no part of a list
+    order: [...k.matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1])),
   }));
 }
 
@@ -79,15 +80,19 @@ function bracket(s) {
 function fromPattern(s) {
   patterns ??= compile();
   const fill = (p, m) => { const v = Object.fromEntries(p.order.map((n, i) => [n, tm(m[i + 1])])); return p.to.replace(/\{(\d+)\}/g, (x, n) => v[n] ?? x); };
-  const known = (x) => book[x] != null || (patterns ?? []).some((p) => !p.named && p.re.test(x));
+  const known = (x) => book[x] != null || (patterns ?? []).some((p) => !p.named && fits(p, x));
+  // on a place of a name no part of a list, unless it is known as it stands; and no half of one (holes for the | screws)
+  const whole = (y) => !/[;:] | –( |$)| (the|a|an|of|for)$/.test(y) || known(y);
+  /** @returns {RegExpMatchArray | null} */
+  const fits = (p, x) => { const m = x.match(p.re); return m && m.slice(1).every((y) => balanced(y) && (!p.small || whole(y))) ? m : null; };
   // a sentence: first the sentences, then the parts that could swallow one
   const order = s.endsWith('.') ? [...patterns.filter((p) => p.sentence), ...patterns.filter((p) => !p.sentence)] : patterns;
   for (const p of order) {
-    const m = s.match(p.re);
-    if (!m || m.slice(1).some((x) => !balanced(x))) continue;
+    const m = fits(p, s);
+    if (!m) continue;
     // "{0}: {1} …" where the name has a colon of its own: the longest name that is known
     if (p.named) for (let i = s.lastIndexOf(': '); i > m[1].length; i = s.lastIndexOf(': ', i - 1)) {
-      const rest = known(s.slice(0, i)) ? `x${s.slice(i)}`.match(p.re) : null;
+      const rest = !s.slice(m[1].length, i).includes('; ') && known(s.slice(0, i)) ? `x${s.slice(i)}`.match(p.re) : null;
       if (rest) { rest[1] = s.slice(0, i); return fill(p, rest); }
     }
     return fill(p, m);
@@ -106,6 +111,7 @@ export function tm(text) {
   if (lang === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
   const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
   if (book[s]) return before + book[s] + after;
+  if (s.endsWith(';')) return `${before}${tm(s.slice(0, -1))};${after}`;   // a list that runs on in the sentence: A; B; then …
   const list = split(s, '; ');   // a list of known names, before a pattern can swallow it
   const plain = (x) => { const m = x.match(/^(.*?)( \d+(?: × \d+| mm)*)$/); return book[x] ?? (m && book[m[1]] ? book[m[1]] + m[2] : null); };   // also with its size behind it
   if (list.length > 1 && list.every(plain)) return before + list.map(plain).join('; ') + after;
@@ -124,8 +130,12 @@ export function tm(text) {
   // a joint (stud – top plate): by its members, when every one is known
   const joint = split(s, ' – ');
   if (joint.length > 1 && joint.every((x) => tm(x) !== x)) return before + joint.map(tm).join(' – ') + after;
+  // two sentences on one place of a pattern
+  const said = s.split(/(?<=\.) (?=\p{Lu})/u);
+  if (said.length > 1 && said.every((x) => tm(x) !== x)) return before + said.map(tm).join(' ') + after;
   unknown.add(s);
-  for (const sep of [': ', '; ', ', ', ' + ', ' and ']) {
+  const first = split(s, '; ')[0].length < split(s, ': ')[0].length ? ['; ', ': '] : [': ', '; '];   // what the text is: a list of parts, or a name with what it says
+  for (const sep of [' · ', ...first, ', ', ' + ', ' and ']) {
     const parts = split(s, sep);
     // no sentence half in one language: an 'and' splits only what is known on both sides
     if (parts.length > 1 && (sep !== ' and ' || parts.every((x) => tm(x) !== x))) return before + parts.map(tm).join(sep === ' and ' ? ` ${book.and ?? 'and'} ` : sep) + after;
