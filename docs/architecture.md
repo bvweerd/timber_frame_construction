@@ -31,9 +31,13 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   of the work, so a step lands in its place whatever generator runs first (an id outside the list throws). The steps every house
   has are in `generate/house/steps.js`: each names only what the model holds (parts, sheets, purchased quantities), never what the
   kind of building usually has. `tools/checks/buildsteps.mjs` guards the order and the words over all templates.
+  A new item on the list needs its row in `tools/checks/stepgoods.mjs`: the steps that use it and the word one of them says; the same
+  check holds its delivery stage (`rules/deliveries.yaml`, `early` for what a part of the work needs sooner) against those steps.
+- **Final texts**: `tools/checks/finaltexts.mjs` translates every text of every template and fails on an English word left in it. Parts
+  joined by "; " are translated one by one, so give each part a key of its own.
 - **Texts and dimensions on a sheet**: nothing under 1.8 mm on A3. A plan, wall or detail is drawn anew for each scale it may get
   (`svgkit.js` `toScale`), so its texts keep their size on paper. `output/settingout.js` gives the running dimensions from the front
-  left corner of the framing (interior walls, pads, strips, bars of a heavy edge, columns of a basement). `tools/checks/drawings.mjs`
+  left corner of the storey (interior walls, pads, strips, bars of a heavy edge, columns of a basement). `tools/checks/drawings.mjs`
   measures every sheet of every template.
 - **Types** (`app/js/types.d.ts`): the project, the model, a part, a resolved wall and the house context, used from JSDoc;
   `npm run types` checks them.
