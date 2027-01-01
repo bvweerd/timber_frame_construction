@@ -6,7 +6,7 @@ import { peakPressure } from '../../structure/loads.js';
 import { centreOf, monoWind, wallShares } from '../../structure/racking.js';
 import { stud } from '../../structure/timber.js';
 import { tributary, trussSpacing } from './roofplan.js';
-import { refOf } from './plan.js';
+import { highest, meanHeight, refOf } from './plan.js';
 import { landingUls } from './landings.js';
 import { timberFloor } from './frame.js';
 import { wallAbove } from './floorgeom.js';
@@ -134,11 +134,13 @@ function studs(h, q, members) {
  * @param {(wall: any) => number | null} [above] the pull from the storey above (kN), null without a sheathed panel there
  */
 export function holdDown(h, list, Fd, above = () => null) {
-  const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0), H = h.H / 1000;
+  const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0);
   const all = list.map(({ wall, a, p, r }) => {
+    // a raked wall (up to a sloping ceiling or roof): the lever at its highest over the panel, its weight by the mean
+    const from = a ?? 0, H = highest(wall, from, from + p, h.H) / 1000, Hm = meanHeight(wall, from, from + p, h.H) / 1000;
     const roof = () => ((loads.gRoof - loads.gSolar) * tributary(wall, h.strips, project.building.roof, rules.framing.roof)) / 1000;
     const line = h.lineLoads?.(wall), pull = above(wall);
-    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * H, b = p / 1000;
+    const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * Hm, b = p / 1000;
     return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - 0.9 * g * b / 2 + (pull ?? 0) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
@@ -167,7 +169,7 @@ function racking(h, q, gd, zr, o = {}) {
   let k = -1;
   while (k + 1 < osb.s_close.length && rackingOnce(h, q, gd, zr, { ...o, dry: k < 0 ? RK.close_from : 1 })) h.nailClose = osb.s_close[++k];
   if (k >= 0) {
-    const { b } = h, A = h.walls.filter((w) => rackingSheets(w.layers).some((l) => l.material === 'osb')).reduce((a, w) => a + (w.len * h.H) / 1e6, 0);
+    const { b } = h, A = h.walls.filter((w) => rackingSheets(w.layers).some((l) => l.material === 'osb')).reduce((a, w) => a + (w.len * meanHeight(w, 0, w.len, h.H)) / 1e6, 0);
     b.item('osb_nail', Math.ceil((RK.fasteners_per_m2.osb_close[k] - RK.fasteners_per_m2.osb) * A), 'edges of the OSB nailed closer, from the racking calculation');
     b.message('info', `Racking${o.label ?? ''}: the OSB on the studs is nailed c/c ${osb.s_close[k]} along all its edges instead of ${osb.s} (EN 1995-1-1 9.2.4.2)${osb.s_close[k] < 100 ? ', in two staggered rows where two sheets meet on a stud' : ''}; the extra nails are on the shopping list.`, 'strength.racking');
   }

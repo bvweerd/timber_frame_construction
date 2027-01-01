@@ -4,12 +4,14 @@
 // and jack studs with the calculated header, in the other layers a trimmer and a flat head; a horizontal layer
 // (service cavity, crossed insulation frame) as rows of battens with a lining around each opening. Every member is
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
-import { extent } from './plan.js';
+import { extent, topAt } from './plan.js';
 import { plateCheck, tooMuch } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
 import { percentOf } from '../../core/rounding.js';
 import { across, backSheets } from './sheetframe.js';
+
+export { topAt };
 
 /** Pieces of [a0, a1], joined over the centre of a stud from `centres` where a piece would exceed maxL. */
 export function splitAt(a0, a1, maxL, centres) {
@@ -29,18 +31,6 @@ export function gridCentres(u0, u1, sp, offset = 0) {
   const out = [];
   for (let c = Math.ceil((u0 - offset) / sp) * sp + offset; c <= u1 + 1e-6; c += sp) out.push(c);
   return out;
-}
-
-/** The top of a raked wall (w.top, a polyline [[u, z]]) at u: the lower side where it steps; null for a flat wall. */
-export function topAt(w, u) {
-  const T = w.top;
-  if (!T) return null;
-  let z = Infinity;
-  for (let i = 0; i + 1 < T.length; i++) {
-    const [a, za] = T[i], [c, zc] = T[i + 1];
-    if (u >= a - 1e-6 && u <= c + 1e-6) z = Math.min(z, c - a < 1e-6 ? Math.min(za, zc) : za + ((zc - za) * (u - a)) / (c - a));
-  }
-  return z === Infinity ? (u < T[0][0] ? T[0][1] : T.at(-1)[1]) : z;
 }
 
 /** The pieces of [u0, u1] where the top of a raked wall is at least z: [[a, c], …]. */

@@ -1,6 +1,6 @@
 // What the stability checks and the connections share: the sheets and pieces of wall that brace the house, and how a
 // result is reported.
-import { extent, refOf } from './plan.js';
+import { extent, highest, refOf } from './plan.js';
 import { percentOf } from '../../core/rounding.js';
 import { sheetNail } from '../../structure/screws.js';
 
@@ -15,10 +15,13 @@ export function rackingSheets(layers) {
   return solid.filter((l, i) => l.kind === 'sheet' && [solid[i - 1], solid[i + 1]].some((n) => n?.kind === 'frame' && (n.role === 'loadbearing' || n.role === 'partition')));
 }
 
-/** The effective length of the sheets over [x0, x1] of a panel with these joints: b · min(1, b / (h/2)), nothing under h / 4 (EN 1995-1-1 9.2.4.2 (2), (4)). */
-export function sheetWidths(h, x0, x1, joints) {
+/**
+ * The effective length of the sheets over [x0, x1] of a panel with these joints: b · min(1, b / (h/2)), nothing under h / 4
+ * (EN 1995-1-1 9.2.4.2 (2), (4)). h is the height of the wall where the sheet stands: of a raked wall its highest place there.
+ */
+export function sheetWidths(h, wall, x0, x1, joints) {
   const cuts = [x0, ...joints.filter((x) => x > x0 + 1 && x < x1 - 1), x1];
-  return cuts.slice(1).map((x, i) => x - cuts[i]).reduce((t, x) => t + (x < h.H / 4 ? 0 : x * Math.min(1, x / (h.H / 2))), 0);
+  return cuts.slice(1).reduce((t, x, i) => { const w = x - cuts[i], H = w > 1 ? highest(wall, cuts[i], x, h.H) : Infinity; return t + (w < H / 4 ? 0 : w * Math.min(1, w / (H / 2))); }, 0);
 }
 
 /**
@@ -35,7 +38,7 @@ export function panels(h, wall, min) {
   // the faces with their share of the capacity (rackingFaces)
   const laid = (wall.layers ?? []).some((l) => l.sheets), S = laid ? rackingFaces(h, wall.layers, h.b.cat.calcClass(ref.stud), h.nailClose).filter((x) => x.layer.sheets && x.v > 0).map((x) => ({ s: x.layer.sheets, k: x.v })) : [], all = S.reduce((t, x) => t + x.k, 0);
   // the sheets as they are laid (sheetframe.js): at an inner corner the inside sheet starts at the face of the other wall
-  const eff = (a, c, s) => sheetWidths(h, Math.max(a, s?.u0 ?? a), Math.min(c, s?.u1 ?? c), s?.joints ?? Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W));
+  const eff = (a, c, s) => sheetWidths(h, wall, Math.max(a, s?.u0 ?? a), Math.min(c, s?.u1 ?? c), s?.joints ?? Array.from({ length: Math.ceil((c - u0) / W) }, (_, i) => u0 + (i + 1) * W));
   return pieces.map(([a, c]) => (S.length ? [Math.max(a, Math.min(...S.map((x) => x.s.u0))), Math.min(c, Math.max(...S.map((x) => x.s.u1)))] : [a, c])).filter(([a, c]) => c - a >= min)
     .map(([a, c]) => ({ a, p: c - a, eff: S.length ? S.reduce((t, x) => t + (x.k / all) * eff(a, c, x.s), 0) : eff(a, c, null) }));
 }

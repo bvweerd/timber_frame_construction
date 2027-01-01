@@ -95,7 +95,7 @@ function plan(h, w, l, f, members, opens) {
   const lay = (x, from = x.u0) => columns(from, x.u1, x.wet && inWet ? inWet.w : W, x.wet && inWet ? grid.spacing / 2 : grid.spacing, grid.stagger ?? 0);
   const full = parts.flatMap((x, i) => [...(i ? [x.u0] : []), ...lay(x)]);
   // a layer that braces: the joints on the studs of the grid that leave the widest sheets beside the openings
-  const laid = rackingSheets(w.layers).includes(l) && !wet && parts.length === 1 ? widest(h, opens, u0, u1, W, grid.spacing, grid.stagger ?? 0, full) : full;
+  const laid = rackingSheets(w.layers).includes(l) && !wet && parts.length === 1 ? widest(h, w, opens, u0, u1, W, grid.spacing, grid.stagger ?? 0, full) : full;
   // the last joint not past the end stud: the outer sheet of a gable runs on under the eaves
   const joints = laid.map((u, i) => (i === laid.length - 1 && u > f1 - ts / 2 && u1 > f1 + COVER ? f1 - ts / 2 : u));
   // joint i moved to u, on a stud that stands in the way; the columns after it laid again
@@ -120,10 +120,10 @@ const BOARD = 150;
  * The joints on the grid with which the full-height sheets between the openings count for the most in the racking calculation
  * (bracing.js panels), each further board at the price of BOARD; `full` where nothing is gained.
  */
-function widest(h, opens, u0, u1, W, spacing, offset, full) {
+function widest(h, w, opens, u0, u1, W, spacing, offset, full) {
   const at = opens.map((o) => [o.u0 - (o.k ?? 0), o.u1 + (o.k ?? 0)]).sort((a, b) => a[0] - b[0]), min = h.rules.structure?.racking?.min_panel_mm ?? 600;
   const panels = [u0, ...at.map((o) => o[1])].map((a, i) => [a, at[i]?.[0] ?? u1]).filter(([a, c]) => c - a >= min);
-  const worth = (s, e) => panels.reduce((t, [a, c]) => { const x = Math.max(a, s), y = Math.min(c, e); return t + (y > x ? sheetWidths(h, x, y, []) : 0); }, 0) - BOARD;
+  const worth = (s, e) => panels.reduce((t, [a, c]) => { const x = Math.max(a, s), y = Math.min(c, e); return t + (y > x ? sheetWidths(h, w, x, y, []) : 0); }, 0) - BOARD;
   const us = [u0]; for (let u = Math.ceil((u0 - offset + STRIP) / spacing) * spacing + offset; u < u1 - STRIP; u += spacing) us.push(u); us.push(u1);
   const best = [{ v: 0, from: -1 }];
   for (let j = 1; j < us.length; j++) { best[j] = { v: -Infinity, from: -1 }; for (let i = j - 1; i >= 0 && us[j] - us[i] <= W + 1; i--) { const v = best[i].v + worth(us[i], us[j]); if (v > best[j].v + 0.5) best[j] = { v, from: i }; } }

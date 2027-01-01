@@ -119,4 +119,17 @@ export const checks = [
       p.building.openings = []; Object.assign(p.building.roof, { shape, pitch: shape === 'mono' ? 8 : 18 }); look(`garage ${x} × ${y}, ${shape}`, p);
     }
   }],
+  ['stability: a raked wall braces by the height where its sheets stand', (fail) => {
+    const p = project.storeyAndHalf(); Object.assign(p.site, { windSpeed: 25, terrain: 'II' });
+    const m = model(p), of = (/** @type {string} */ id) => m.windForces.find((/** @type {any} */ x) => x.wall === id)?.capacity;
+    // by hand, plasterboard on both faces 3.427 kN/m (studs of 95) and 3.306 (of 70): j1 rises from 1.43 m to 3.91, its sheets
+    // 911 mm under 2.14 m (911² / 1071 = 774), 1060 under 2.97 (756), 760 under 2.74 (422) and 911 (774), those beside the
+    // ridge are under h / 4: 2.727 · 3.427; j6 is 3.67 m high, two sheets of 1200 (1200² / 1833 = 786 each): 1.571 · 3.306
+    about(fail, 'wall j1 under the slopes (kN)', of('j1'), 9.35); about(fail, 'wall j6, 3.67 m high (kN)', of('j6'), 5.19);
+    // 1531 of those 2727 mm stand from 289 to 2260, 2.97 m high at the ridge side: 5.915 · 0.561 · 2.97 / 1.971 = 5.00 kN, less its own weight 0.43
+    about(fail, 'pull at the end of wall j1 (kN)', row(m, /^Hold-downs of the sheathed panels, upper/, /^pull/)?.value, 4.57);
+    // more wind than the walls of the real height pass on: the plate over the upper storey is over its capacity at 26 m/s
+    const q = project.storeyAndHalfPurlins(); Object.assign(q.site, { windSpeed: 26, terrain: 'II' });
+    if (!model(q).messages.some((/** @type {any} */ x) => x.type === 'error' && x.code === 'strength.diaphragm')) fail('storeyAndHalfPurlins at 26 m/s: nothing about the ceiling');
+  }],
 ];
