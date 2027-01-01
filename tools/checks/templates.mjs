@@ -5,7 +5,7 @@ import { rackingSheets } from '../../app/js/generate/house/bracing.js';
 
 export const checks = [
   ['every template: no error, no warning', (fail, ctx) => {
-    for (const [name, make] of [['default (shed)', project.gardenShed], ['reference house', project.referenceHouse], ['annex', project.annex], ['garage', project.garage], ['carport', project.carport], ['extension', project.extension], ['crawl space', project.crawlHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie], ['bungalow with a storage loft, Torsby', project.bungalowTorsby]]) {
+    for (const [name, make] of [['default (shed)', project.gardenShed], ['reference house', project.referenceHouse], ['annex', project.annex], ['garage', project.garage], ['carport', project.carport], ['extension', project.extension], ['crawl space', project.crawlHouse], ['basement', project.basementHouse], ['two storeys', project.twoStorey], ['storey and a half', project.storeyAndHalf], ['storey and a half with purlins', project.storeyAndHalfPurlins], ['storey and a half, rafters on the floor', project.storeyAndHalfTie], ['bungalow with a storage loft, Torsby', project.bungalowTorsby]]) {
       const def = run(make(), cat, rules);
       // roof.siteTruss: the reminder that an engineer checks site-built trusses (the bungalow is built by its owner)
       // the carport: the approval of the post base bought, and frost while the ground is not known

@@ -63,7 +63,7 @@ function squashBlocks(h, fl, hU) {
       const pts = [G(u0, v0), G(u1, v0 + t)].map(F.ac);
       cuts.push({ a0: Math.min(pts[0][0], pts[1][0]), a1: Math.max(pts[0][0], pts[1][0]), c0: Math.min(pts[0][1], pts[1][1]), c1: Math.max(pts[0][1], pts[1][1]), inner: !w.exterior });
       const plate = crossPlate(h, hU, w, p), zT = fl.z0 + fl.depth - (plate?.t ?? 0), m = G(p.u, v0 + t / 2);
-      if (plate) b.hardware({ id: 'bearing_plate_cross', pos: [m[0], m[1], zT], n: [0, 0, 1], axis: [w.u[0], w.u[1], 0], size: [plate.along, plate.across, plate.t], label: 'steel plate under a post', note: `on the squash blocks under the post of wall ${p.fromAbove}, S235` });
+      if (plate) b.hardware({ id: `bearing_plate_cross_${plate.t}`, pos: [m[0], m[1], zT], n: [0, 0, 1], axis: [w.u[0], w.u[1], 0], size: [plate.along, plate.across, plate.t], label: `steel plate ${Math.round(plate.along)} × ${Math.round(plate.across)} × ${plate.t} mm`, note: `on the squash blocks under the post of wall ${p.fromAbove}, S235, ${Math.round(plate.along)} × ${Math.round(plate.across)} × ${plate.t} mm` });
       for (let k = 0; k < n; k++) {
         const ua = u0 + k * 45, A0 = G(ua, v0), A1 = G(ua + 45, v0 + t);
         const lo = [Math.min(A0[0], A1[0]), Math.min(A0[1], A1[1]), fl.z0], hi = [Math.max(A0[0], A1[0]), Math.max(A0[1], A1[1]), zT];
@@ -282,7 +282,7 @@ export function opening(h, fl, st) {
     if (!wall[0]) piece(h, fl, g, a, c0, hc[0], { first: first && !fl.attic, last: false, plate: [plate[0], false], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/0`, hangers: [-1] });
     if (!wall[1]) piece(h, fl, g, a, hc[1] + pack.width, c1, { first: false, last: last && !fl.attic, plate: [false, plate[1]], name: 'Tail joist', role: ROLE.tailJoist, element: `storey/tail/${Math.round(a)}/1`, hangers: [1] });
     for (const c of [hc[0], hc[1] + pack.width].filter((x, i) => !wall[i])) {
-      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(pack.n > 1 ? { second: {} } : {}) });
+      hanger(h, { plies: 1, depth: hj, F: joistEnd(g, c === hc[0] ? c - c0 : c1 - c), duration: h.rules.structure.imposed.floor.duration, what: 'tail joist on a header of the stairs opening', pos: F.xy(a + 22.5, c, zU + hj / 2), n: F.xy(0, c === hc[0] ? -1 : 1, 0), axis: F.xy(1, 0, 0), size: [65, hj - 20, 2], note: 'tail joist in the header', ...(pack.n > 1 ? { second: a + 22.5 + 200 > st.sa1 ? { along: F.xy(-1, 0, 0) } : {} } : {}) });   // the last one: its screws on the side away from the trimmer
       const dir = c === hc[0] ? 1 : -1;
       b.screw({ pos: F.xy(a + 22.5, c + dir * pack.width, zU + hj / 2), dir: F.xy(0, -dir, 0), through: pack.width, receive: 300, penetration: 80, type: 'structural_screw_8', label: 'header – tail joist (through the header)' });
       // the tail joist of a rafter pair pulls on its header with the thrust (tieroof.js)

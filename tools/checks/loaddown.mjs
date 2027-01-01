@@ -69,7 +69,7 @@ export const checks = [
   }],
   ['a post on a wall across the one below: a steel plate spreads it', (fail) => {
     // storeyAndHalf, ridge post 2: 58 kN on 95 × 95 mm of crossing, with 30 mm more on each side 95·155·1.92 = 28 kN; plate c = 87.5 mm, σ = 58 000/(270·95) = 2.26: t = 87.5·√(3·2.26/235) = 14.9 mm
-    const m = model(project.storeyAndHalf()), n = m.shapes.filter((d) => d.hardware?.id === 'bearing_plate_cross'); if (n.length !== 2 || n.some((d) => d.t !== 15)) fail(`${n.length} steel plates, ${n.map((d) => d.t)} mm`);
+    const m = model(project.storeyAndHalf()), n = m.shapes.filter((d) => /^bearing_plate_cross/.test(d.hardware?.id ?? '')); if (n.length !== 2 || n.some((d) => d.t !== 15)) fail(`${n.length} steel plates, ${n.map((d) => d.t)} mm`);
     if (wall(m, 'i1')?.groups.every((g) => g.N < 50)) fail('the ridge posts are not on wall i1');
   }],
 ];

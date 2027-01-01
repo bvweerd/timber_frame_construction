@@ -4,7 +4,7 @@ import { rules } from './lib.mjs';
 import { mu1, snow, lineLoad, peakPressure } from '../app/js/structure/loads.js';
 import { beam, stud, boltRow } from '../app/js/structure/timber.js';
 import { solveFrame } from '../app/js/structure/frame.js';
-import { uValue, uSlab, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
+import { uValue, uSlab, uBasement, uCrawl, psat, glaser } from '../app/js/physics/thermal.js';
 import { frequency } from '../app/js/generate/house/crawl.js';
 import { tributary } from '../app/js/generate/house/roofplan.js';
 import { threeHinged } from '../app/js/generate/house/tieroof.js';
@@ -23,6 +23,7 @@ import { wallShares, plateShear, monoWind } from '../app/js/structure/racking.js
 import { drift, roofWind } from '../app/js/structure/loads.js';
 import { onBed, overSupports } from '../app/js/structure/elastic.js';
 import { flight } from '../app/js/generate/house/stairs.js';
+import { basementWall, bendingRd, compaction, earthAtRest, floats, footingCases, masonryPhi, plainPier, shearRd } from '../app/js/structure/groundwall.js';
 
 {
   // the limits of BFS 2026:9 bilaga 2 tabell 1 by hand (Atemp bound exclusive): 89.9 m², Fgeo 1.1: 20 + 88; 90 m²: 19 + 83.6; 130 m²: 18 + 79.2
@@ -308,6 +309,33 @@ near('shear in the ceiling plate (kN)', Math.max(...plateShear({ lo: 0, hi: 12, 
   near('frost insulation, H0 1.6 m: width along the sides (mm)', f.side, 800, 1e-9, 'Grundboken p. 56–57: H0 / 2');
   near('frost insulation, H0 1.6 m: width at the corners (mm)', f.corner, 1200, 1e-9, 'Grundboken p. 56–57: 0.75 H0');
   near('bars for a run of 12 m from 6 m stock, laps 720 (mm)', lapped(12000, 6000, 720), 13440, 1e-9, 'by hand: 3 pieces, 2 laps');
+}
+{
+  // the foundation on a sloping plot
+  near('Φ of a block wall 290 thick and 2000 high', masonryPhi(2000, 290, 2000 / 450), 0.8763, 0.0005, 'EN 1996-1-1 annex G by hand: A1 0.9, λ 0.2181, u 0.2310, 0.9 · 0.9737');
+  near('unreinforced pier 200 × 200, 1500 high, C25 (kN)', plainPier({ N: 1, b: 200, h: 200, L: 1500, ...S.foundation.concrete, f_ck: 25 })[0].limit, 383.6, 0.1, 'EN 1992-1-1 12.6.5.2 by hand: e 23.75, φ 1.14 · 0.7625 − 0.15 = 0.7193, · 40000 · 13.33');
+}
+{
+  // the basement: earth at rest, the concrete wall, its footing, uplift and the heat through it
+  const E = S.foundation.earth, e = earthAtRest(E, 2000), F = S.foundation.reinforced, by = 'SS-EN 1997-1 9.5.2 by hand: K0 = 1 − sin 30° = 0.5';
+  near('earth at rest on a wall of 2 m, moment at its foot (kNm/m)', e.MG, 12, 1e-9, `${by}, 0.5 · 18 · 2²/2 = 18 kN/m at 2/3 m`);
+  near('5 kN/m² on the ground beside it, moment at its foot (kNm/m)', e.MQ, 5, 1e-9, `${by}, 0.5 · 5 · 2 = 5 kN/m at 1 m`);
+  near('ø12 c/c 300 at d 154 (kNm/m)', bendingRd({ d: 154, dia: 12, cc: 300, f_yd: F.f_yd }), 22.73, 0.01, 'EN 1992-1-1 6.1 by hand: 377 mm² · 435 · 0.9 · 154');
+  near('shear without links at d 154, C25 (kN/m)', shearRd({ b: 1000, d: 154, As: 377, f_ck: F.f_ck }), 76.2, 0.1, 'EN 1992-1-1 6.2.2 by hand: k 2, v_min 0.035 · 2^1.5 · √25 = 0.495 N/mm² over 0.439');
+  const W = basementWall({ h: 2000, H: 2000, t: 200, cover: 40, dia: 12, cc: 300, across: 300, N: 0, F, E: { ...E, compaction: undefined }, g: 1, q: 0 });
+  const C = compaction(E), P = basementWall({ h: 2000, H: 2000, t: 200, cover: 40, dia: 12, cc: 300, across: 300, N: 0, F, E, g: 1, q: 1 });
+  near('push of a plate of 100 kg and 15 kN, 0.45 wide and 0.4 off the wall (kPa)', C.s, 10.68, 0.01, 'Ingold by hand: p = 15.98 / 0.45 = 35.5 kN/m, 0.45 / 0.85 · √(2 · 35.5 · 18 / π)');
+  near('the depth where it is reached (m)', C.z, 0.2967, 0.0005, 'by hand: 0.5 · 10.68 / 18');
+  near('the wall of 2 m with that plate, moment at its foot (kNm/m)', P.M, 20.52, 0.05, 'by hand: 12 + 5 of the earth and the load beside it, 3.5 where the plate presses more than both (0.09 to 0.91 m deep, at most 5.5 kPa)');
+  near('the same wall held at its top as well, moment between (kNm/m)', W.Mi, 4.619, 0.03, 'a triangle on two supports by hand: 18 · 2²/(9√3)');
+  const [f] = footingCases([{ name: '', M: 10, loads: [[20, 350], [8.4, 700], [9, 125]] }], 1400);
+  near('pressure under a footing of 1.4 m out of the middle (kPa)', f.su, 29.13, 0.01, 'EN 1997-1 annex D by hand: 37.4 kN at 641.8 mm, e −58.2, B′ 1283.7');
+  near('water that lifts 100 mm of concrete (m)', floats(2.4, 1, E.water_kn_m3), 0.216, 1e-9, '0.9 · 2.4 / 10 by hand');
+  // a footing of 1.2 m under a wall of 2.467 m on the high side of a slope: its own height and its own earth together
+  const [x] = footingCases([{ name: '', M: 10.767 * 1.2285 + 4.651 * 1.365, loads: [[0.2 * 24 * 2.467, 350], [1.2 * 0.25 * 24, 600], [0.25 * 18 * 1.929, 125]] }], 1200);
+  near('tipping of a basement footing of 1.2 m on the high side, before the plate (e / B)', x.e / 1200, 0.3755, 0.001, 'by hand: 19.58 kNm and 27.7 kN per m, at 1051 mm from the outer edge; at most 0.333');
+  const u = uBasement({ A: 100, P: 40, w: 0.3, Uf: 0.19, Rf: 2.8, Rw: 2.9, lambda: 2, Rsi: 0.17, RsiW: 0.13, Rse: 0.04, z: 1.5, h: 0.8, Uw: 3.5, n: 0.3, V: 230 });
+  near('U of a floor over an unheated basement', u.U, 0.17108, 5e-5, 'EN ISO 13370 9.3–9.4 by hand: B′ 5, dt 6.32, Ubf 2/9.355 = 0.2138, Ubw 0.2601, 21.4 + 15.6 + 112 + 22.8 W/K');
 }
 {
   // beam on an elastic bed (the slab edge): the closed solutions of Hetényi. A beam 500 × 300, E 31 000, bed 0.02 N/mm³, P 60 kN

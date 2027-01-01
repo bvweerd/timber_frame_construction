@@ -20,9 +20,11 @@ Part of [variants.md](variants.md).
 
 - **Way out in a fire** (BFS 2024:7 26 §, 7 kap. 14 and 16 §§): every storey needs a window with a free opening of 500 × 600 mm, together
   1500, at most 1200 above the floor and 5 m above the ground (or two outer doors on the ground storey); none is a warning, a bedroom
-  without one an info. The free opening is taken 110 mm less than the hole (practice).
+  without one an info. The free opening is taken 110 mm less than the hole (practice). `escape.js`: a window does not count over a lower
+  roof or canopy, in a sauna, or, more than 2 m above the ground, in a room open to the stairs (the floor is searched from the stairs
+  opening; walls and doors stop it, a passage does not). Not checked: the ground under the window, the handle.
 - **Glass** lower than 600 mm: safety glass, laminated where the fall is more than 2 m (BFS 2024:9 30–31 §§). **Children** (4 §): a catch on
-  windows with a fall over 2 m and a sill under 1.8 m.
+  windows with a fall over 2 m and a sill under 1.8 m, roof windows too.
 - **Daylight**: glass of 10 % of the floor (SS 91 42 01) for the daylight factor of BFS 2024:8 4 kap. 1 §, over half of the living area.
 - **Heat of the sun** in summer per room: 800 W/m² × g × glass ÷ floor (560 over two directions; Miljöbyggnad 3.1, bronze 38 W/m²),
   with the shading that would bring it down. An info; a warning where a screen outside is not enough. Roof windows count as upright.
@@ -63,7 +65,10 @@ load holds the roof down against the wind. The yield is an estimate without shad
 `site.neighbour: { distance, side, small }` (`fire.js`): nearer than 8 m, BFS 2024:7 6 kap. 5, 7 and 10 §§. EI 30 in the facing wall, at most
 1 m² of openings without a class at 2–5 m, 4 m² at 5–8 m, none under 2 m; an outbuilding of at most 15 m² is free. A wall passes with 95 mm
 stone wool and gypsum on both faces (`ei30`, `verify`); an opening can be marked `fireRated`. The gable triangle of a cold attic gets wool and
-plasterboard. The other building counts as a wall along the whole side.
+plasterboard. The other building counts as a wall along the whole side. An annex or garage over 15 m² without `site.neighbour` gets an info.
+
+**A garage in or against a home** (`fire.js` `garageFire`): a fire compartment of its own, normally EI 30 (5 kap. 26 §). A warning names the
+walls, the ceiling, the doors and the penetrations between them, and whether each wall's build-up can be EI 30. Nothing is changed for it.
 
 ## Building permit set
 

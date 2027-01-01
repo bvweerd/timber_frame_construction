@@ -200,7 +200,11 @@ export const checks = [
     const m = run(p, cat, rules).model;
     for (const t of bad(m)) fail(t);
     const hd = m.strength.find((x) => x.member === 'Header d7');
-    if (!hd?.ok || !/limträ/.test(hd.section) || !(hd.load?.Q > 8)) fail(`header d7 does not carry the set-back wall: ${JSON.stringify({ s: hd?.section, Q: hd?.load?.Q })}`);
+    if (!hd?.ok || !/limträ/.test(hd.section)) fail(`header d7: ${hd?.section}`);
+    // wall i0 brings 19.7 kN/m of variable load: half of the beam (3600 + 5 · 45 mm) and 0.75 m of wall on a pad of 1500: 19.7 · (1.91 + 0.75) = 52 kN, stud by stud (landings.js)
+    for (const x of m.layout.slab.pads.filter((y) => /^opening d7/.test(y.post))) if (Math.abs(x.Q - 52.4) > 5) fail(`${x.post}: ${x.Q.toFixed(1)} kN variable load on the pad, 52 by hand`);
+    // the strip bends up between its loads: with 2 bars at the top 143 %, with 3 it holds
+    if (!(m.layout.slab.strips.find((x) => x.wall === 'i0')?.top >= 3)) fail('the strip under i0 has no third bar at its top');
     if (!m.strength.some((x) => /pad under the studs beside opening d7/.test(x.member))) fail('no pads under the ends of the beam');
   }],
   ['other main roofs over the set-back storey: hip, mono-pitch high or low over the lean-to, rafters on a ridge beam, knee walls', (fail) => {

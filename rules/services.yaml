@@ -38,6 +38,8 @@ water:
 # with a heat cable (building.services.pipesFrost 'insulated'); a board over the sewer where its cover is less than the
 # frost depth. The municipal connection point (förbindelsepunkt) usually lies about 0.5 m outside the plot.
 frost:
+  deep_mm: 2500                       # a sewer that arrives deeper than this at the connection: a pump, or another side (practice)
+  steep: 0.05                         # laid steeper than this with the ground: the pipe layer may step it down in a shaft (practice)
   margin_mm: 200
   connection_beyond_mm: 500
   shallow_cover_mm: 600                # with boards and a cable: at least 0.5 m of cover (the cable makers' limit) – practice

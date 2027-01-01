@@ -634,6 +634,15 @@ materials:
     price_each: 139
     source: "indicative 2026"
     verify: true
+  drain_board_100:
+    name: "Drained insulation board for basement walls 100 mm, 1250 × 750, with geotextile"
+    name_sv: "Dränerande isolerskiva källarvägg 100 mm 1250×750 (typ Isodrän)"
+    unit: m2
+    pack: 3.75
+    waste: 0.05
+    price_each: 995
+    source: "Isodrän 100 mm 60 kPa, 995 kr per 3.75 m² (Bauhaus, search summary 2026-12-31)"
+    verify: true
   floor_chipboard_grooved_22:
     name: "Grooved floor chipboard 22 mm for floor heating, grooves c/c 200, 600 × 1800, with turning boards"
     name_sv: "Golvvärmespånskiva 22 mm spårad c/c 200, 600×1800, inkl. vändskivor"

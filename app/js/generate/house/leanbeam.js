@@ -3,6 +3,7 @@
 // carries none of the roof – the alternative to the ledger screwed into its studs (rule house_roof.lean_to). The beam
 // is sized for the spans between the posts (EN 1995-1-1 by sizeMember), the posts as columns (6.3.2), the fewest posts
 // that let a glulam beam of the post's width pass.
+import { onTimberFloor } from '../../core/ground.js';
 import { sizeMember } from '../../structure/members.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
@@ -31,7 +32,7 @@ export function existingOpenings(h, R, s, margin) {
  */
 export function leanBeam(h, R, g, xs, o = {}) {
   const { b, rules, loads } = h, H = o.topOf ? o.topOf(rules.framing.house_roof.lean_to.beam_width_mm) : h.H, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, S = rules.structure, cat = b.cat;
-  if ((h.project.building.foundation?.kind ?? 'slab') === 'crawl') { b.message('error', 'Lean-to roof on posts: the posts stand on a slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
+  if (onTimberFloor(h.project)) { b.message('error', 'Lean-to roof on posts: the posts stand on a slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
   const [pc, pa] = L.post.split('x').map(Number), bw = L.beam_width_mm, cw = k > 0 ? s.c1 : s.c0, cOut = cw - k * L.beam_gap_mm, cIn = cOut - k * bw;
   const side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
   const D = s.c1 - s.c0, common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };

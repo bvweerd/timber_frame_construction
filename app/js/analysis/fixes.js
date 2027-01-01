@@ -4,6 +4,7 @@
 //
 // The candidates of a message come in the order of how little they change the house; the first one that helps is the
 // fix. What a fix says is made in ui/fixtext.js from its id and vars.
+import { onTimberFloor } from '../core/ground.js';
 import { views } from '../core/objects.js';
 import { setStairs, addWall } from '../core/planedit.js';
 
@@ -119,7 +120,7 @@ function energy(p, rules) {
   const P = rules.physics, s = p.site, B = p.building, eps = B.foundation?.eps ?? rules.framing.house.slab.eps_mm;
   return [...others(P.heating.systems, s.heating ?? P.heating.default).map(([k, v]) => site('heating', 'heating', k, v.name)),
     ...others(P.ventilation.systems, s.ventilation ?? 'exhaust').map(([k, v]) => site('ventilation', 'ventilation', k, v.name)),
-    ...[300, 400].filter((v) => v > eps && B.foundation?.kind !== 'crawl').map((v) => change('eps', (q) => { q.building.foundation.eps = v; }, { value: v })),
+    ...[300, 400].filter((v) => v > eps && !onTimberFloor(p)).map((v) => change('eps', (q) => { q.building.foundation.eps = v; }, { value: v })),
     ...thicker(p, rules, [])];
 }
 
@@ -149,7 +150,7 @@ export function candidates(project, m, rules) {
     return [...dirs.flatMap((d) => osbAlong(p, d)), ...osb(p), ...dirs.flatMap((d) => osbInner(p, d)), ...(code === 'strength.racking' ? [] : r('pitch', 'covering')), ...r('structure')];
   }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
-  if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
+  if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(onTimberFloor(p) ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
   if (code === 'strength.roof' && /ceiling joists/i.test(m.text) && !all[1] && B.roof.structure === 'rafter_tie') return [...beams(p, [(B.roof.ridge ?? 'x') === 'x' ? 0 : 1]), ...r('loft', 'pitch', 'covering', 'structure')];
   if (code === 'roof.loft') return r('pitch', 'loft');
   if (/^storey\./.test(code)) return r('structure');
