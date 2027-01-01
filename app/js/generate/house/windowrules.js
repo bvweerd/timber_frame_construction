@@ -36,7 +36,7 @@ function rowOf(h, L, R, wid, o, open) {
   const U = h.rules.physics.openings, id = U[o.product] ? o.product : window ? 'window_house' : width >= 1500 ? 'patio_door' : 'door_house';
   return {
     outer: true, u: h.project.heated === false ? null : U[id]?.U ?? null, id: o.id, wall: wid, storey: k, kind: o.kind, room, width, height, sill, fall, hinge: window && !tilt ? null : o.hinge ?? 'left', product: o.product ?? null, fire, escape, ...(no ? { noEscape: no } : {}), ...(tilt ? { tilt } : {}), ...(glazed && !o.gable && src.screen ? { screen: true } : {}),
-    ...guards(R, { sill, fall, glazed, opens: glazed && !fire && k > 0 }),
+    ...guards(R, { sill, fall, glazed, opens: glazed && !fire }),
     light: glazed ? (width * height * (1 - (U[id]?.frame ?? 0.25))) / 1e6 : 0,
   };
 }

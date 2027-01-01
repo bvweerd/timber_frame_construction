@@ -100,24 +100,45 @@ export function drainage(h, top, R, roof) {
   const c = { h, top, R, G, D, P, lo, zGround, item: (id, n, note) => { if (n > 0) b.item(id, n, note); }, price: (id) => b.cat.item(id)?.price_each ?? Infinity, ground: R.roof.downpipeOutlet === 'ground' ? { mm: 0, n: 0 } : null, leaf: R.roof.leafGuards === true };
   let m = 0, pipesN = 0;
   roof.drainage = { gutter: D, pipe: P, runs: [] };
+  const ends = meeting(runs, R, D);
+  c.item(`gutter_corner_${D}`, new Set([...ends.values()].flat().filter(Boolean).map((x) => x.key)).size, 'where two gutters meet round a corner of the roof');
   for (const r of runs) {
-    // the eaves of a hip end run across the ridge: their own frame; the gutters round the corner meet in a corner piece
-    const { centre, rim } = placeOf(r, D), Q = r.hip?.R ?? R, on = r.hip ? { ...c, R: Q, top: r.hip.top } : c, past = r.corner ? 30 + D / 2 : 0, len = r.v - r.u + 2 * past;
-    gutter(b, Q, { ...r, u: r.u - past, v: r.v + past }, centre, rim, D);
-    const hooks = brackets(b, Q, r, r.u - past, len, centre, rim, D, G);
+    // the eaves of a hip end run across the ridge: their own frame; gutters round a corner meet in a corner piece
+    const { centre, rim } = placeOf(r, D), Q = r.hip?.R ?? R, on = r.hip ? { ...c, R: Q, top: r.hip.top } : c, [pu, pv] = ends.get(r).map((x) => x?.past ?? 0), len = r.v - r.u + pu + pv;
+    gutter(b, Q, { ...r, u: r.u - pu, v: r.v + pv }, centre, rim, D);
+    const hooks = brackets(b, Q, r, r.u - pu, len, centre, rim, D, G);
     const at = r.into ? [dormerPipe(on, r)] : wallPipes(on, r);
     const pieces = cover(len, G.lengths[D], (x) => c.price(`gutter_${D}_${x}`));
     for (const l of pieces) c.item(`gutter_${D}_${l}`, 1, `falls ≥ ${G.fall_mm_per_m} mm/m to the downpipe`);
-    c.item(`gutter_joint_${D}`, pieces.length - 1 + (r.corner ? 2 : 0));
-    if (r.corner) c.item(`gutter_corner_${D}`, 1, 'one at each corner of the hip roof'); else c.item(`gutter_end_${D}`, 2);
+    c.item(`gutter_joint_${D}`, pieces.length - 1 + ends.get(r).filter(Boolean).length);   // a joint on each side of a corner piece
+    c.item(`gutter_end_${D}`, ends.get(r).filter((x) => !x).length);
     c.item(`gutter_hook_${D}`, hooks, `c/c ${G.bracket_spacing_mm}, ${G.bracket_end_mm} mm from the ends`);
     m += len / 1000; pipesN += at.length;
-    roof.drainage.runs.push({ line: [Q.F.xy(r.u - past, centre), Q.F.xy(r.v + past, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
+    roof.drainage.runs.push({ line: [Q.F.xy(r.u - pu, centre), Q.F.xy(r.v + pv, centre)], pipes: at.map((a) => Q.F.xy(a, centre)), at, sd: r.sd, m2: r.m2, dormer: r.dormer ?? null, ...(r.hip ? { hip: true } : {}) });
   }
   if (c.ground && P < G.ground.sleeve_mm[0]) b.message('warning', `Downpipes into the ground: the sleeve of the cleaning funnel takes ${G.ground.sleeve_mm.join('–')} mm downpipes, these are ${P} mm. Choose the ${G.sizes.find((x) => x.pipe >= G.ground.sleeve_mm[0]).gutter} mm gutter under Gutters, or a shoe on the ground.`, 'roof.downpipe');
   if (c.ground) { groundPipes(c, roofM2); roof.drainage.ground = c.ground.routes ?? []; roof.drainage.collector = c.ground.collector ?? []; roof.drainage.soakaway = c.ground.soakaway ?? null; }
   h.drained = true;
   b.infoLine('Gutters', `${D} mm, ${m.toFixed(1)} m, ${pipesN} downpipes ${P} mm (largest roof part ${worst.toFixed(0)} m²)`);
+}
+
+/**
+ * Where the gutters meet: for both ends of a run the corner piece it ends in (past: how far its middle line runs on past
+ * the eaves to that of the other gutter, less than zero in an inner corner), or null for an end cap.
+ * @param {any[]} runs @param {any} R @param {number} D @returns {Map<any, ({ past: number, key: string } | null)[]>}
+ */
+function meeting(runs, R, D) {
+  const reach = D + 120, lines = runs.map((r) => { const F = (r.hip?.R ?? R).F, c = placeOf(r, D).centre; return { r, z: r.z, p: F.xy(r.u, c), q: F.xy(r.v, c) }; });
+  const end = (me, p, q) => {   // the end p of the run from q
+    const k = Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]) ? 0 : 1, d = Math.sign(p[k] - q[k]);
+    for (const o of lines) {
+      if (o === me || o.r.dormer || me.r.dormer || Math.abs(o.z - me.z) > 40 || Math.abs(o.p[k] - o.q[k]) > 1) continue;
+      const past = (o.p[k] - p[k]) * d, side = Math.min(...[o.p, o.q].map((x) => Math.abs(x[1 - k] - p[1 - k])));
+      if (Math.abs(past) < reach && side < reach) return { past, key: [0, 1].map((i) => Math.round((i === k ? o.p[k] : p[1 - k]) / 10)).join() };
+    }
+    return null;
+  };
+  return new Map(lines.map((x) => [x.r, [end(x, x.p, x.q), end(x, x.q, x.p)]]));
 }
 
 /** The roof context R in the frame whose ridge runs along x or y (roofplan.js frameOf). @param {any} b @param {any} R @param {'x'|'y'} ridge */

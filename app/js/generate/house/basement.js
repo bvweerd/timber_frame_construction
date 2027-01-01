@@ -227,7 +227,6 @@ function quantities(h, T, { sum, D, inner, corners, eps }) {
   b.item('starter_corner_12', 2 * n * corners, 'corners of the basement walls, one for every level bar');
   b.item('mesh_spacer', Math.ceil(inner * rules.framing.house.groundwork.spacers_per_m2 + sum.face * 4), 'under the mesh of the floor and between the bars of the walls and the form');
   b.quantity('sill_seal', Pm, `under the sill ${rules.framing.house.crawl.sill}`);
-  b.item('chemical_anchor', Math.ceil(Pm / (rules.framing.house.anchor_spacing_mm / 1000)) + corners, `sill to the basement wall, at most ${rules.framing.house.anchor_spacing_mm} c/c and 300 from the corners`);
   b.item('foundation_vent', Math.max(4, Math.ceil(Pm / (K.vent_spacing_mm / 1000))), 'through the basement walls above the ground, on all sides');
   return { ...rules.framing.house.groundwork.bars, ...R, lap, rows };
 }

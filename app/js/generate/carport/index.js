@@ -146,7 +146,8 @@ function words(b, c, r, m2, top) {
   b.step('beams', 'Beams: lift each beam onto its row of posts with two people and a prop or a lift, plumb on the outer faces, nail the plates on both faces and an angle bracket under it on the front and the back of every post, its long leg on the post. Leave the temporary braces until the knee braces are bolted.');
   b.step('roof', 'Rafters: screw the seat blocks on the beams, lay the rafters over the posts first, then the others; screw them down from above and nail an anchor on each side.');
   b.step('knee_braces', `Knee braces: clamp them in place, drill through both members and bolt them with M${g.brace.d} carriage bolts, a washer under every nut. Tighten the nuts again after a year: the timber shrinks.`);
-  b.step('weathertight', 'Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), then battens and covering; fascia and barge boards.');
+  const has = (id) => b.quantities.has(id), flashed = [has('eaves_flashing') && 'the eaves flashing (fotplåt) under the edge of the underlay', has('verge_flashing') && 'the verge flashing (vindskiveplåt) over the barge boards', has('mono_top_flashing') && 'the flashing of the high edge'].filter(Boolean);
+  b.step('weathertight', `Roof boarding on the rafters, fascia and barge boards, underlay over the boarding (bottom to top, 10 cm overlap), then battens and covering${flashed.length ? `; with them ${flashed.join('; ')}` : ''}.`);
   b.step('gutter', 'Gutter along the low side with its downpipe; lead the water away from the piers.');
 }
 

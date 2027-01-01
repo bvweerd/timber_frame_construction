@@ -38,6 +38,10 @@ export function pierPad(h, N, H = 0) {
   return r;
 }
 
+const TUBE = 600;
+/** The form tubes of 600 mm, with their concrete, one on the other in a pier (catalogue: concrete_pier). @param {number} height mm */
+export const tubes = (height) => Math.max(1, Math.ceil((height - 1) / TUBE));
+
 /** Piers on their pads under a beam or a pack of joists `width` wide at the places [a, c] of the crawl frame, their top at zTop. */
 export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, what, N = 0 }) {
   const { b } = h, { B, t } = pad;
@@ -47,13 +51,14 @@ export function piers(h, F, places, { pad, zTop, width, acrossA = false, note, w
   b.quantity('concrete_c25', places.length * (B / 1000) ** 2 * (t / 1000), `pads ${B} × ${B} × ${t} under the piers`);
   const sq = (a, c, k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => F.xy(a + x * k, c + y * k, z));
   if (h.terrain) pierOnSlope(h, N, zTop - Math.min(...places.map(([a, c]) => base(a, c))), what);
+  let n = 0;
   for (const [a, c] of places) {
-    const z0 = base(a, c);
+    const z0 = base(a, c); n += tubes(zTop - z0);
     b.shape({ name: 'Pad under a pier', role: ROLE.footing, poly: sq(a, c, B / 2, z0 - t), n: [0, 0, 1], axis: F.xy(1, 0, 0), t, colour: '#bdbdbd', layer: 'floor' });
     b.shape({ name: 'Concrete pier', role: ROLE.pier, poly: sq(a, c, 100, z0), n: [0, 0, 1], axis: F.xy(1, 0, 0), t: zTop - z0, colour: '#a8a8a8', layer: 'floor' });
     b.hardware({ id: 'pier_bracket', pos: F.xy(a, c, zTop - 3), n: [0, 0, 1], axis: acrossA ? F.xy(0, 1, 0) : F.xy(1, 0, 0), size: [width + 10, 150, 3], label: 'pier bracket', note });
   }
-  b.item('concrete_pier', places.length, what);
+  b.item('concrete_pier', n, `${what}: form tubes ø200 × ${TUBE}, one on the other`);
 }
 
 /** Cast columns from a pad under the slab of a basement (h.cellar.zF: its underside) up to a beam or a pack of joists. */

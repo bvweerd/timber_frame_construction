@@ -11,18 +11,19 @@ stages:
     name: "Foundation"
     note: "before the concrete lorry comes; the pipes in the ground go in first"
     assemblies: "^(Slab|Crawl space|Basement|Foundation)"
-    goods: "^(concrete_c25|concrete_bag|crushed|drain_board|drain_pipe|edge_element|eps_|geotextile|ground_insulation|radon|rebar|reinforcement|lightweight_block|mesh_spacer|starter_corner|cast_in|concrete_pier|post_base|pier_|foundation_vent|sewer_110|sewer_branch|sewer_access|inspection_well|water_service|floor_drain|heating_rir|heating_main|joist_hanger_140|ground_bend|stormwater|soakaway|frost_cable|own_sewage|well_|stove_air)"
+    goods: "^(concrete_c25|concrete_bag|crushed|drain_board|drain_pipe|edge_element|eps_|geotextile|ground_insulation|radon|rebar|reinforcement|lightweight_block|mesh_spacer|starter_corner|cast_in|concrete_pier|post_base|pier_|foundation_vent|sewer_(50|75|110)_|sewer_branch|sewer_access|inspection_well|water_service|floor_drain|heating_rir|heating_main|joist_hanger_140|ground_bend|stormwater|soakaway|frost_cable|own_sewage|well_|stove_air|sill_seal|chemical_anchor|expansion_bolt$)"
   - id: shell
     name: "Windows, facade and outside"
     note: "windows and doors: order them early (often 6–12 weeks), after the holes in the frame are measured"
-    roles: "^(cavityBatten|claddingBoard|coverBatten|cornerBoard|fascia|soffit|casing)$"
+    roles: "^(cavityBatten|claddingBoard|coverBatten|cornerBoard|soffit|casing)$"
     assemblies: "^(Terrace|Facade|Corner boards|Outside of the eaves)"
-    goods: "^(window_(?!board)|door_(?!interior)|patio_door|garage_door|cladding|cover_batten|corner_board|casing_outside|facade|head_flashing|sill_flashing|door_sill|sill_seal|unit_packer|frame_screw|joint_(?!sealant)|batten_28|backing_strip|fascia|panel_nail|downpipe|gutter|falu_red|drip_edge|hammer_plug|pipe_tie|wall_ladder|ladder_|canopy|outdoor_|wire_nail)"
+    goods: "^(window_(?!board)|door_(?!interior)|patio_door|garage_door|cladding|cover_batten|corner_board|casing_outside|facade|head_flashing|sill_flashing|door_sill|unit_packer|frame_screw|joint_|batten_28|backing_strip|panel_nail|downpipe|gutter_(?!hook)|trim_paint|falu_red|hammer_plug|pipe_tie|wall_ladder|ladder_cage|canopy|outdoor_)"
   - id: roof
     name: "Roof"
     note: "trusses are made to order: ask the delivery time; keep a tarpaulin ready until the underlay is on"
     assemblies: "^(Roof|Dormer|Lean-to|Ceiling joists|Storage loft|Loft hatch|Hip)"
-    goods: "^(roof_|roofing|concrete_tile|tile_batten|tile_screw|counter_batten|ridge_|verge_|eaves_|abutment|top_screw|sheet_screw|snow_guard|solar|walkway|roof_ladder|gable_truss|gable_vent|attic_|hip_|jack_truss|girder_truss|valley_|mono_top|gable_framing|shingles|chimney|bearing_plate|truss_anchor|nail_plate|wind_deflector)"
+    roles: "^fascia$"
+    goods: "^(roof_|fascia|gutter_hook|drip_edge|wire_nail|ladder_guard|sewer_vent_hood|air_hood|cooker_roof_hood|roofing|concrete_tile|tile_batten|tile_screw|counter_batten|ridge_|verge_|eaves_|abutment|top_screw|sheet_screw|snow_guard|solar|walkway|roof_ladder|gable_truss|gable_vent|attic_|hip_|jack_truss|girder_truss|valley_|mono_top|gable_framing|shingles|chimney|truss_anchor|nail_plate|wind_deflector)"
   - id: services
     name: "Pipes, ducts and heating"
     note: "before the inside of the walls is closed"
@@ -30,16 +31,23 @@ stages:
   - id: finish
     name: "Finishing"
     note: "when the house is dry and warm; keep wood that goes inside in the room for a few days first"
-    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|loft_ladder|joint_sealant|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight|sauna)"
+    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_(?!paint)|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight|sauna)"
   - id: inside
     name: "Insulation and inside of the walls"
     note: "after the roof and the windows: wool and plasterboard must stay dry"
     roles: "^(batten|lining)$"
-    goods: "^(mineral_wool|loose_fill|gypsum|vapour|staple|wet_room|lining_board|resilient|batten_screw)"
+    goods: "^(mineral_wool|loose_fill|gypsum|vapour|staple|wet_room|lining_board|resilient|loft_ladder|batten_screw)"
   - id: frame
     name: "Frame: walls and floors"
     note: "store the timber off the ground and under a cover, with air round it"
-    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plywood|tension_strap|floor_strap|wind_strap|wood_glue)"
+    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plywood|bearing_plate|tension_strap|floor_strap|wind_strap|wood_glue)"
+# Goods used sooner than the rest of their kind: a part of the wool goes into the walls while they lie flat, or into the
+# floor of a crawl space before its boards; over a crawl space the tap water lies between the joists. `note`: of the
+# quantity; `step`: when the building has that step. Brackets and nails find their own first use (analysis/deliveries.js).
+early:
+  - {stage: frame, goods: "^mineral_wool", note: "header|between the joists 45"}
+  - {stage: foundation, goods: "^(pex|protective_pipe|water_manifold|sewer_|pipe_tie|tap_box)", step: pipes_crawl}
+
 order: [foundation, frame, roof, shell, services, inside, finish]
 
 # Raising a wall frame that is made lying down: at the start about half of its weight is on the hands at the top plate.
