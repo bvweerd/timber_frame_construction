@@ -261,7 +261,7 @@ go through it too.
 - **Versions**: a version is the whole list. It is fetched beside the one there is (only what changed) and used only when every file has
   the hash of the list, so a deploy that is half there changes nothing. A page, with the workers it starts, keeps the version it started
   with until it is closed; the next load has the new one. So after a deploy the first load still shows the old version, with a message and a *Reload* button.
-- **When `npm run offline` was forgotten** `--check` fails in CI. On the site no update would come, so every six hours the worker compares
+- **When `npm run offline` was forgotten** `npm run check` and CI fail. On the site no update would come, so every six hours the worker compares
   its list with the site (it starts this itself, so a page that crashes at its start is repaired too). After a difference that is still there a
   quarter of an hour later, new pages take everything from the site and what is kept serves only without internet, until list and site agree
   again. When the site itself does not answer (also a 404 for everything) nothing changes.

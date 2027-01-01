@@ -156,7 +156,7 @@ const STEPS = [
   ['the site gives 404 for everything: nothing is concluded, and the app still opens', async () => {
     await until(async () => { await again(); return (await title())?.includes('version 6 '); }, 'version 6 does not come');
     gone = true; pages = 0;
-    for (const n of [1, 2]) { await look('checked'); await until(() => pages >= n, 'the worker does not look'); }   // one look at a time: at the second the first has ended
+    for (const n of [1, 2]) { await look('checked'); await until(async () => pages >= n || await has('suspect'), 'the worker does not look'); }   // one look at a time: at the second the first has ended
     ok(!(await has('suspect')), 'an outage is taken for a new version');
     await again(); await open('&template=garage'); await is(6, 'in an outage'); gone = false;
     errors.splice(0, errors.length, ...errors.filter((e) => !/404/.test(e)));
