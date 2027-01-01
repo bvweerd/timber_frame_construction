@@ -16,8 +16,9 @@ export function rafterScrew(b, { foot, top, receive, type, penetration, label },
   const through = Math.hypot(...top.map((v, i) => v - foot[i])), dir = norm(foot.map((v, i) => v - top[i])), types = [type, 'structural_screw_6'];
   if (b.cat.fitScrew(through, receive, [type])) { b.screw({ pos: top, dir, through, receive, penetration, type, label }); return; }
   if (b.cat.fitScrew(through, receive, types)) { b.screw({ pos: top, dir, through, receive, type: types, label }); return; }
+  const name = label.replace(/ \(from above.*\)$/, '');
   for (const [i, s] of sides.entries()) {
     const pos = foot.map((v, k) => v + side[k] * s * half + n[k] * (gap + UP) + along[k] * step * (sides.length > 1 ? (i ? 1 : -1) : 0));
-    b.screw({ pos, dir: norm(side.map((v, k) => -v * s * SIDE - n[k] * DOWN)), through: (gap + UP) / DOWN, receive: 90, penetration: 80 - (gap + UP) / DOWN, type: 'structural_screw_6', label: label.replace(/ \(from above.*\)$/, '') + ' (toe screws)' });
+    b.screw({ pos, dir: norm(side.map((v, k) => -v * s * SIDE - n[k] * DOWN)), through: (gap + UP) / DOWN, receive: 90, penetration: 80 - (gap + UP) / DOWN, type: 'structural_screw_6', label: `${name} (toe screws)` });
   }
 }
