@@ -50,7 +50,7 @@ export function slab(h) {
     }
   }
   const T = thickenings(h), [bw, bd] = T.edge;
-  const extra = T.volume ? ` + ${T.strips.length ? `${T.strips.length} strip${T.strips.length > 1 ? 's' : ''} under load-bearing walls` : ''}${T.strips.length && T.pads.length ? ' and ' : ''}${T.pads.length ? `${T.pads.length} pad${T.pads.length > 1 ? 's' : ''} under posts` : ''} ${T.depth} mm deeper` : '';
+  const extra = T.volume && !T.strips.length && !T.pads.length ? ', run on into the slab at the inward corners' : T.volume ? ` + ${T.strips.length ? `${T.strips.length} strip${T.strips.length > 1 ? 's' : ''} under load-bearing walls` : ''}${T.strips.length && T.pads.length ? ' and ' : ''}${T.pads.length ? `${T.pads.length} pad${T.pads.length > 1 ? 's' : ''} under posts` : ''} ${T.depth} mm deeper` : '';
   b.quantity('concrete_c25', A * (S.concrete_mm / 1000) + P * (bw / 1000) * ((bd - S.concrete_mm) / 1000) + T.volume, `slab ${S.concrete_mm} mm + thickened edge ${bw} × ${bd}${extra}`);
   const under = P * (bw / 1000), more = T.runs.reduce((s, x) => s + (Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]) / 1000) * (x.width / 1000), 0), rest = T.edgeEps === 'S100' ? 0 : (under + more) * Math.max(0, S.eps_mm - (bd - S.concrete_mm)) / 100;   // EPS left under the edge
   if (rest) b.quantity(`eps_${T.edgeEps.toLowerCase()}_100`, rest, `under the thickened edge, ${bw} wide`);

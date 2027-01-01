@@ -274,7 +274,7 @@ function perimeter(h, F, P, { zS, zU, steps, hj }) {
 /** Sill and rim joist on one edge, in stock lengths (they lie on the wall: a joint anywhere). */
 export function sillAndRim(h, F, { i, inw, strip }, { zS, zU, hj }) {
   const { b, rules } = h, C = rules.framing.house.crawl, sill = Number(C.sill.split('x')[1]), maxL = b.cat.maxLengthOf('structural', C.sill);
-  for (const [w, sec, z0, name, role] of [[sill, C.sill, zS, 'Sill', 'sill'], [45, `45x${hj}`, zU, 'Rim joist', 'rim']]) {
+  for (const [w, sec, z0, name, role] of [[sill, C.sill, zS, 'Foundation sill', 'sill'], [45, `45x${hj}`, zU, 'Rim joist', 'rim']]) {
     const s = strip(w, z0, z0), len = s.L - s.s0 - s.s1, pieces = Math.max(1, Math.ceil(len / maxL));
     for (let k = 0; k < pieces; k++) {
       const u0 = s.s0 + (k * len) / pieces, u1 = s.s0 + ((k + 1) * len) / pieces;

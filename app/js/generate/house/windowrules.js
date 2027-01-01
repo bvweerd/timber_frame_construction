@@ -105,7 +105,7 @@ function daylight(h, L, R, rows) {
   }));
   const poor = rooms.filter((x) => x.glass < R.daylight_share * x.A), total = rooms.reduce((a, x) => a + x.A, 0), dark = poor.reduce((a, x) => a + x.A, 0);
   if (!poor.length) return;
-  const list = poor.map((x) => `${x.r.name ?? x.r.id} ${x.glass.toFixed(2)} of ${(R.daylight_share * x.A).toFixed(2)} m²`).join(', '), pct = Math.round(R.daylight_share * 100);
+  const list = poor.map((x) => `${x.r.name ?? x.r.id}: ${x.glass.toFixed(2)} of ${(R.daylight_share * x.A).toFixed(2)} m²`).join('; '), pct = Math.round(R.daylight_share * 100);
   if (dark > total / 2) h.b.message('warning', `Daylight: more than half of the living area has less glass than ${pct} % of its floor (${list}) – BFS 2024:8 4 kap. 1 § asks a daylight factor of 1 % over at least half of it; ${pct} % glass is the simplified method of SS 91 42 01 (practice). Add or enlarge windows, or have the daylight factor calculated.`, 'windows.daylight');
   else h.b.message('info', `Daylight: less glass than ${pct} % of the floor in ${list}. BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice).`, 'windows.daylight');
 }

@@ -3,12 +3,20 @@
 import { cat, rules, project, run } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 import { settingOut } from '../../app/js/output/settingout.js';
+import { deliveries } from '../../app/js/analysis/deliveries.js';
 
 const of = (name, change = (/** @type {any} */ p, /** @type {any} */ B) => {}) => { const p = project[name](); change(p, p.building); return run(p, cat, rules); };
 const count = (r, re) => r.shopping.filter((l) => re.test(l.id)).reduce((a, l) => a + l.count, 0), step = (r, re) => r.model.steps.find((s) => re.test(s)) ?? '';
 const near = (a, b, d = 1) => Math.abs(a - b) <= d;
 
 export const checks = [
+  ['the roof hood of the sewage vent comes with the roof, the sewer under the floor with the foundation', (fail) => {
+    for (const name of ['crawlHouse', 'basementHouse', 'referenceHouse']) {
+      const S = deliveries(of(name), rules.deliveries, cat).stages, at = (re) => S.find((s) => s.goods.some((l) => re.test(l.id)))?.id;
+      if (at(/^sewer_vent_hood/) !== 'roof') fail(`${name}: the hood comes with ${at(/^sewer_vent_hood/)}`);
+      if (at(/^sewer_110/) !== 'foundation') fail(`${name}: the sewer comes with ${at(/^sewer_110/)}`);
+    }
+  }],
   ['the setting out of an upper storey counts from its own front left corner', (fail) => {
     for (const [name, front] of /** @type {[string, number][]} */ ([['overhangHouse', -3900], ['setbackHouse', -3600], ['twoStorey', -3600]])) {
       const m = of(name).model, L = m.layout, S = settingOut(m, { storey: 1, walls: true });
