@@ -65,8 +65,11 @@ export function atticTrusses(h, R, geo) {
     for (const sd of [-1, 1]) {
       top(a, sd, ['Gable rafter', ROLE.trussTopChord]);
       for (let c = s.c0 + 300; c < cm - 100; c += 600) {
-        const cc = sd < 0 ? c : s.c0 + s.c1 - c, n = A.d(0, sd * R.tan * R.ca, R.ca), foot = A.p(a + 22.5, cc, zU(cc)), under = foot.map((x, i) => x - 20 * n[i]);
-        if (!b.parts.some((d) => d.role === ROLE.topPlate && inside(d, under, 0.5))) continue;   // at the eaves the plate lies level, under the bottom chord
+        // where the plate lies against the rafter: at the eaves it lies level, under the bottom chord, and a little lower beside that
+        const n = A.d(0, sd * R.tan * R.ca, R.ca), on = (x) => [3, 30].every((k) => { const q = A.p(a + 22.5, x, zU(x)).map((v, i) => v - k * n[i]); return b.parts.some((d) => d.role === ROLE.topPlate && inside(d, q, 0.5)); });
+        const cc = [0, 50, 100, 150, 200].map((k) => (sd < 0 ? c + k : s.c0 + s.c1 - c - k)).find(on);
+        if (cc == null) continue;
+        const foot = A.p(a + 22.5, cc, zU(cc));
         rafterScrew(b, { foot, top: A.p(a + 22.5, cc, zU(cc) + hr / R.ca), receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }, { side: A.d(1, 0, 0), n, along: A.d(0, R.ca, -sd * R.tan * R.ca), sides: [a < (s.a0 + s.a1) / 2 ? 1 : -1] });
       }
     }

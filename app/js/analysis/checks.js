@@ -57,8 +57,9 @@ export function check(b) {
     if (f.kind === 'bolt') for (const d of idx.at(add(f.pos, mul(f.dir, f.grip / 2)), 0.6)) fixed.add(d);
     // how far it goes in the second part: back from the tip, through one timber or more, to the first
     if (head && tip && f.kind === 'screw' && !f.existing) {
+      const q = add(f.pos, mul(f.dir, 1)), first = new Set([head, ...idx.at(q, 0.3), ...truss.at(q, 0.3)]);
       let n = 0;
-      for (let k = f.L - 1; k > 0 && n < minTip(f.d); k--) { const p = add(f.pos, mul(f.dir, k)), on = [...idx.at(p, 0.3), ...truss.at(p, 0.3)]; if (on.some((d) => d !== head && d.of !== head && d !== head.of)) n++; else if (on.length) break; }
+      for (let k = f.L - 1; k > 0 && n < minTip(f.d); k--) { const p = add(f.pos, mul(f.dir, k)), on = [...idx.at(p, 0.3), ...truss.at(p, 0.3)]; if (on.some((d) => !first.has(d) && d.of !== head && d !== head.of)) n++; else if (on.length) break; }
       if (n < minTip(f.d)) shallow.push({ n, label: f.label });
     }
     if (!head) badStart.push(f.label);
