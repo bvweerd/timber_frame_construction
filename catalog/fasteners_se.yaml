@@ -74,12 +74,14 @@ bolts:
 # Items with a fixed position (placed with b.hardware) and loose items (b.item).
 items:
   angle_bracket_70: {name: "Angle bracket, reinforced 70×70×55", name_sv: "Vinkelbeslag med förstärkning", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
+  angle_bracket_70_screwed: {name: "Angle bracket, reinforced 70×70×55, fixed with connector screws", name_sv: "Vinkelbeslag med förstärkning 70×70×55, för ankarskruv", price_each: 8.95, placed: true, source: "Byggmax 2026-11-30"}
   angle_bracket_135: {name: "Angle bracket, reinforced 135×85×65×4", name_sv: "Vinkelbeslag med förstärkning 135×85×65", price_each: 79, placed: true, source: "estimate; the sizes are those of Simpson Strong-Tie AKR135 (sitebox.ltd.uk SST_AKR.pdf, search summary 2026-12-31: 14 holes ø5), no Swedish price found", verify: true}
   angle_bracket_170: {name: "Angle bracket, reinforced 170×113×95×3", name_sv: "Vinkelbeslag med förstärkning 170×113×95", price_each: 89, placed: true, source: "estimate; sold by bauhaus.se as Simpson Strong-Tie 170×113×95×3 mm (search summary 2026-12-31, without its price; the 105×105×90×2.5 is 24.95 kr)", verify: true}
   # nailing plates (*spikningsplåt, hålplåt*): 2 mm steel with holes ø5, nailed by hand with anchor nails – not the
   # toothed *spikplåt* of a truss factory. The shops call both "spikplåt" or "hålplatta"
   nail_plate_300:   {name: "Nailing plate (perforated) 100 × 300 × 2, hot-dip galvanised", name_sv: "Spikningsplåt/hålplåt 100x300x2 varmförzinkad", price_each: 16.95, placed: true, source: "Hornbach (Joma spikplåt 100x300x2), Bauhaus the same, 2026-12-22", verify: true}
   anchor_nail_40:   {name: "Anchor nail 4.0 × 40", name_sv: "Ankarspik 4,0x40 (250-pack)", price_each: 0.26, source: "Hornbach (Joma, 250 for 65 kr) 2026-07-03", verify: true, note: "in every second hole of the nailing plates; the lines of holes shared out over the two faces"}
+  connector_screw_40: {name: "Connector screw 5.0 × 40 for brackets, T20", name_sv: "Ankarskruv 5,0x40", price_each: 0.9, source: "estimate 2027-01-01, no shop looked up", verify: true, note: "not nails: these brackets are pulled off the timber"}
   anchor_nail_60:   {name: "Anchor nail 4.0 × 60", name_sv: "Ankarspik 4,0x60 (250-pack)", price_each: 0.4, source: "indicative, from the 4.0 × 40 (2026-12-31)", verify: true, note: "in every second hole of the nailing plates over the corners of the stairs opening"}
   nail_plate:       {name: "Nailing plate (perforated) 100 × 160, galvanised, with anchor nails", name_sv: "Spikningsplåt/hålplåt 100x160 förzinkad med ankarspik", price_each: 25, placed: true, source: "indicative", verify: true}
   concrete_pier:    {name: "Concrete pier: form tube ø200 × 600 + 2 bags rapid concrete 25 kg", name_sv: "Plintrör 200 mm + snabbetong 2×25 kg", price_each: 239, source: "indicative", verify: true, note: "below the frost depth (Sweden 0.8–1.5 m)"}

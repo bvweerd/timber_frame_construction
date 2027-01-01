@@ -984,6 +984,7 @@ fixings:
     sauna_gap_grille:      {none: "clamped in its hole"}
     sauna_bench_screw:     {none: "itself a fixing"}
     angle_bracket_70:      {item: anchor_nail_40, per: 8}     # 4 in each leg
+    angle_bracket_70_screwed: {item: connector_screw_40, per: 8}     # 4 in each leg, pulled out (floorties.js)
     angle_bracket_135:     {item: anchor_nail_40, per: 10}    # 6 in the post, 4 in the beam (structure.yaml canopy.post_bracket)
     angle_bracket_170:     {item: anchor_nail_40, per: 20}    # 12 in the post, 8 in the beam
     pier_bracket:          {item: anchor_nail_40, per: 8}
@@ -1073,7 +1074,7 @@ fixings:
     stove_air_duct:        {none: "laid in the ground or hung with its own clips"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
-    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug]
+    fasteners: [roofing_nails, anchor_nail_40, connector_screw_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}

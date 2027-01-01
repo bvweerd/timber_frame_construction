@@ -4,6 +4,7 @@
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
 // underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
 // wall the joists run along is refused with the way out.
+import { BRACKET } from './floorties.js';
 import { crawlFrame } from './crawl.js';
 import { cantilever, beam } from '../../structure/timber.js';
 import { tributary } from './roofplan.js';
@@ -224,11 +225,14 @@ export function reportCantilevers(h, fl) {
   for (const g of fl.groups) for (const c of (g.cant ?? []).filter((x) => x.brackets > 0)) {
     const n = g.sup.length - 1, k = c.side ? n - 1 : 0, st = fl.stairs?.g === g && fl.stairs.k === k ? fl.stairs : null;
     // the back end: over the next support (a butt joint) or at the rim on the far wall when the joist spans the house
-    const back = c.side ? (n > 1 ? g.sup[n - 1] : ends(fl, g)[0]) : (n > 1 ? g.sup[1] : ends(fl, g)[1]), dir = c.side ? 1 : -1, cc = back + dir * 25;
+    const back = c.side ? (n > 1 ? g.sup[n - 1] : ends(fl, g)[0]) : (n > 1 ? g.sup[1] : ends(fl, g)[1]), dir = c.side ? 1 : -1, cc = back + dir * 28;
     // the joists, and the trimmers of a stairs opening in that bay (a pack: a bracket on its outer faces); the tail joists end
     // in the hangers of the header, which hold them down
     const packs = [...packsOf(positions(fl, g).filter((x) => !st || x + 45 < st.sa0 - st.nt * 45 - 5 || x > st.sa1 + st.nt * 45 + 5)), ...(st ? [[st.sa0 - st.nt * 45, st.nt * 45], [st.sa1, st.nt * 45]] : [])];
-    for (const [a, w] of packs) for (const [j, face] of [[0, -1], [1, 1]].slice(0, c.brackets)) b.angleBracket({ c: F.xy(a + j * w, cc, fl.z0), nA: F.xy(face, 0, 0), nB: [0, 0, 1], note: `holds the back end of the cantilevered joist down on the top plate (uplift ${c.lift.toFixed(2)} kN, design)` });
+    for (const [a, w] of packs) for (const [j, face] of [[0, -1], [1, 1]].slice(0, c.brackets)) {
+      b.angleBracket({ ...BRACKET, c: F.xy(a + j * w, cc, fl.z0), nA: F.xy(face, 0, 0), nB: [0, 0, 1], note: `holds the back end of the cantilevered joist down on the top plate (uplift ${c.lift.toFixed(2)} kN, design)` });
+      (h.backBrackets ??= []).push({ c: F.xy(a + j * w, cc, fl.z0), lift: c.lift / c.brackets });      // floorties.js counts on what is left of them
+    }
   }
   if (fl.plies > 1) plyScrews(h, fl);
   backUplift(h, fl);
