@@ -36,7 +36,7 @@ const USES = /** @type {[RegExp, string[], RegExp | null][]} */ ([
   [/^heating_(rir|main|pipe)/, ['slab_heating', 'heating_pipes', 'floor_heating'], /pipes/], [/^stove_air/, ['stove_air', 'stove'], /air duct|stove/i],
   // the frame
   [/^sill_seal/, ['crawl', 'basement_house_floor', 'walls', 'ledger'], /sill seal|syllisolering/i], [/^chemical_anchor/, ['crawl', 'basement_house_floor'], /anchor bolts/],
-  [/^(osb|wind_barrier)/, ['crawl_floor', 'basement_house_floor', 'walls', 'inside'], /wind barrier/], [/^tension_strap/, ['walls', 'wind_bracing'], /hålband|steel strap/], [/^hold_down/, ['walls'], /förankringsbeslag/], [/^floor_strap/, ['joint_floor'], /hålband/], [/^wind_strap/, ['wind_bracing'], /strap/],
+  [/^(osb|wind_barrier)/, ['crawl_floor', 'basement_house_floor', 'walls', 'inside'], /wind barrier/], [/^tension_strap/, ['walls', 'wind_bracing'], /hålband|steel strap/], [/^hold_down/, ['walls'], /förankringsbeslag/], [/^floor_strap/, ['joint_floor'], /hålband/], [/^floor_rod/, ['joint_floor'], /rod M12/], [/^connector_screw/, ['joint_floor'], /ankarskruv/], [/^wind_strap/, ['wind_bracing'], /strap/],
   [/^floor_chipboard/, ['crawl_floor', 'basement_house_floor', 'upper_floor', 'loft', 'roof'], /chipboard|floor boards/],
   // the roof
   [/^(roof_truss|gable_truss|hip_|jack_truss|girder_truss|valley_truss|attic_|gable_framing)/, ['roof', 'lean_roof'], /truss|hip rafter|vindsstol/i], [/^truss_anchor/, ['roof', 'lean_roof'], /anchor/],
