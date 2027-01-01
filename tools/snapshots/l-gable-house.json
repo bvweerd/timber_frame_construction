@@ -56,6 +56,7 @@
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 98 % (screws ø6 between the planks, two every 300 (opening d2, wall north)).",
   "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 62 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 98 % (top of a king stud beside opening d2, wind on 1484 mm: four screws ø5 and the edge fasteners of the sheathing).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 20 hold-downs, the pull 4.5 kN at the ends of a panel of 1277 mm in wall i7, utilisation 45 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.38 kN/m², net -0.58 kN/m² (design, 0.9 × dead load), 0.22 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.58 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall north)).",
@@ -247,11 +248,11 @@
   ],
   [
    "structural_screw_5×120",
-   1772
+   1792
   ],
   [
    "structural_screw_5×80",
-   1872
+   1904
   ],
   [
    "structural_screw_6×100",
@@ -259,7 +260,7 @@
   ],
   [
    "structural_screw_6×120",
-   276
+   288
   ],
   [
    "structural_screw_6×140",
