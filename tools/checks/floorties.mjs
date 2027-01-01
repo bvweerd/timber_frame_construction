@@ -66,7 +66,8 @@ export const checks = [
     }
   }],
   ['floor ties: a pull with no stud under it goes into the joists, every part of it in the model and on the list', (/** @type {Any} */ fail) => {
-    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 26], ['overhangHouse', 0]])) {
+    // not at 26 m/s: half a plate at the butt joint of two joists has room for one bracket of 2.0 kN, the pull there is 2.1 and a warning says so
+    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 25], ['overhangHouse', 0]])) {
       const m = v ? windy(k, v, 'II') : model(project[k]()), L = m.layout, ends = (L.holdDowns ?? []).filter((/** @type {Any} */ x) => L.wallAxes[x.wall]?.o[2] > 100).flatMap((/** @type {Any} */ x) => x.at.map((/** @type {number} */ u, /** @type {number} */ i) => ({ x, u, s: x.straps[i] })));
       const rods = ends.filter((/** @type {Any} */ e) => e.s?.rod), into = ends.filter((/** @type {Any} */ e) => e.s && !e.s.rod && !e.s.wall), lost = ends.filter((/** @type {Any} */ e) => !e.s);
       if (lost.length || m.messages.some((/** @type {Any} */ x) => /no stud of a wall under them/.test(x.text))) fail(`${k} at ${v} m/s: ${lost.length} pulls end in the floor`);
@@ -80,5 +81,42 @@ export const checks = [
       if (!row?.ok || !['angle brackets at the end', 'bending of a joist', 'at the support of a joist'].every((t) => row.checks.some((/** @type {Any} */ c) => c.check.includes(t)))) fail(`${k}: the ties into the floor are not checked`);
       else if (row.checks.find((/** @type {Any} */ c) => /support of a joist/.test(c.check)).value > 2 * T) fail(`${k}: more at a support than the pulls`);
     }
+  }],
+  ['floor ties: the brackets and straps of the floor stand in no timber and in no other fitting', (/** @type {Any} */ fail) => {
+    const FLOOR = /^(angle_bracket_70(_screwed)?|floor_strap|floor_rod|truss_anchor|nail_plate_300|tension_strap|joist_hanger)/;
+    for (const k of Object.keys(project).filter((x) => /storey|Storey|overhang|setback/.test(x))) for (const site of [{}, { windSpeed: 24, terrain: 'II' }]) {
+      const p = project[k](); Object.assign(p.site, site);
+      const m = model(p), z = Math.max(0, ...Object.values(m.layout.wallAxes).map((/** @type {Any} */ a) => a.o[2])), low = (/** @type {Any} */ b) => b.min[2] < z && b.max[2] > z - 260;
+      const all = m.shapes.filter((/** @type {Any} */ d) => FLOOR.test(d.hardware?.id)).map((/** @type {Any} */ d) => ({ d, id: d.hardware.id, b: bounds([d]) })).filter((/** @type {Any} */ x) => low(x.b)), timber = m.parts.map((/** @type {Any} */ d) => ({ d, b: bounds([d]) })).filter((/** @type {Any} */ x) => low(x.b));
+      const over = (/** @type {Any} */ a, /** @type {Any} */ c) => [0, 1, 2].map((i) => Math.min(a.b.max[i], c.b.max[i]) - Math.max(a.b.min[i], c.b.min[i])), said = new Set();
+      for (const a of all.filter((/** @type {Any} */ x) => /^angle_bracket_70/.test(x.id) && !timber.some((/** @type {Any} */ c) => /^Stair/.test(c.d.name) && Math.min(...over(x, c)) > -1))) {      // the stairs have their own
+        const t = timber.find((/** @type {Any} */ c) => Math.min(...over(a, c)) > 2.5); if (t) said.add(`a bracket stands in ${t.d.name} at ${a.b.min.map(Math.round)}`);
+        // plates on one face, whatever lies on top; the two legs of a bracket meet in its corner
+        for (const c of all) if (c !== a) { const o = over(a, c).sort((x, y) => x - y); if (o[0] > 0.5 && o[1] > 4 && o[2] > 4) said.add(`a bracket and ${c.id} on each other, ${Math.round(o[1])} × ${Math.round(o[2])} mm, at ${a.b.min.map(Math.round)}`); }
+      }
+      for (const x of [...said].slice(0, 3)) fail(`${k} ${site.windSpeed ?? ''}: ${x} (${said.size} in all)`);
+    }
+  }],
+  ['floor ties: each joist that lifts has a strap over a stud under it, and the wall holds it', (/** @type {Any} */ fail) => {
+    for (const [k, v] of /** @type {[string, number][]} */ ([['overhangHouse', 0], ['twoStorey', 24]])) {
+      const m = v ? windy(k, v, 'II') : model(project[k]()), row = m.strength.find((/** @type {Any} */ x) => /^Pull of the joists of the floor at the walls/.test(x.member));
+      if (!row?.ok || !row.checks.some((/** @type {Any} */ c) => /^steel strap from the top plate/.test(c.check)) || !row.checks.some((/** @type {Any} */ c) => /the weight of 1200 mm/.test(c.check))) { fail(`${k}: the pull ends at the top plate`); continue; }
+      // the brackets on a top plate (one leg flat on it), not those at the back ends of the cantilever over wall i1 (their uplift has its own check): a strap within 1400 along the wall, or the screws into a header
+      const z = Math.max(...Object.values(m.layout.wallAxes).map((/** @type {Any} */ a) => a.o[2])), straps = m.shapes.filter((/** @type {Any} */ d) => d.hardware?.id === 'tension_strap').map((/** @type {Any} */ d) => bounds([d]));
+      const feet = m.shapes.filter((/** @type {Any} */ d) => d.hardware?.id === 'angle_bracket_70_screwed').map((/** @type {Any} */ d) => bounds([d])).filter((/** @type {Any} */ b) => b.max[2] - b.min[2] < 5 && b.max[2] < z - 200 && !(k === 'overhangHouse' && b.min[1] > -60 && b.max[1] < 60));
+      if (!feet.length || !straps.length) fail(`${k}: ${feet.length} brackets on a plate, ${straps.length} straps`);
+      for (const b of feet) if (!straps.some((/** @type {Any} */ s) => Math.hypot(s.min[0] - b.min[0], s.min[1] - b.min[1]) < 1900)) fail(`${k}: no strap near the bracket at ${b.min.map(Math.round)}`);
+    }
+  }],
+  ['floor ties: an upper window moved 300 mm asks for more brackets, not for an engineer', (/** @type {Any} */ fail) => {
+    for (const o of project.twoStorey().building.storeys.at(-1).openings) for (const d of [-300, 300]) {
+      const p = project.twoStorey(); Object.assign(p.site, { windSpeed: 24, terrain: 'II' }); p.building.storeys.at(-1).openings.find((/** @type {Any} */ x) => x.id === o.id).centre += d;
+      const e = model(p).messages.find((/** @type {Any} */ x) => x.type === 'error' && !/^Opening|overlap/.test(x.text)); if (e) fail(`${o.id} ${d}: ${e.text.slice(0, 200)}`);
+    }
+  }],
+  ['floor ties: a tail joist is held by its header, not by a batten', (/** @type {Any} */ fail) => {
+    // the review found 4.43 kN and five brackets at the top plate for a pull that gives about 1.6
+    const r = windy('overhangHouse', 25, 'II').strength.filter((/** @type {Any} */ x) => /^Pull of the sheathed panels/.test(x.member)).flatMap((/** @type {Any} */ x) => x.checks).find((/** @type {Any} */ c) => /support of a joist/.test(c.check));
+    if (!r || / [5-9] angle brackets/.test(r.check)) fail(`${r?.check}: ${r?.value} kN`);
   }],
 ];

@@ -4,7 +4,8 @@
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
 // underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
 // wall the joists run along is refused with the way out.
-import { BRACKET } from './floorties.js';
+import { bounds } from '../../core/geometry.js';
+import { BRACKET, WIDE } from './floorties.js';
 import { crawlFrame } from './crawl.js';
 import { cantilever, beam } from '../../structure/timber.js';
 import { tributary } from './roofplan.js';
@@ -198,9 +199,9 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
     const psi2 = Math.max(I.psi2, trib > 0 ? loads.snow.psi2 ?? 0 : 0);
     const o = { cls: clsOf(h, d), b: 45 * plies, h: d, a, L, bearing: below ? refOf(below).t : 95, serviceClass: loads.serviceClass, duration: I.duration, psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
     // the back end lifts when the tip is loaded and the back span is not: angle brackets into the top plate there (as many
-    // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift
-    const lift = cantilever(S, o).lift, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / S.anchors.angle_bracket_uplift)) : 0;
-    const r = cantilever(S, { ...o, anchor: brackets * S.anchors.angle_bracket_uplift });
+    // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift_screwed
+    const lift = cantilever(S, o).lift, hold = S.anchors.angle_bracket_uplift_screwed.R, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / hold)) : 0;
+    const r = cantilever(S, { ...o, anchor: brackets * hold });
     // single joists: the limit of practice; built up of plies (a cantilever beam): by calculation up to beam_max_mm
     const max = plies > 1 ? C.beam_max_mm : d >= C.deep_from_mm ? C.max_mm : C.max_shallow_mm;
     r.checks.push(
@@ -221,7 +222,7 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
  * back end of each cantilevered joist down on the top plate where it lifts (one leg on the joist, one on the plate).
  */
 export function reportCantilevers(h, fl) {
-  const { b } = h, F = fl.F;
+  const { b } = h, F = fl.F, near = b.parts.map((d) => bounds([d])).filter((y) => y.max[2] > fl.z0 + 1 && y.min[2] < fl.z0 + 70);
   for (const g of fl.groups) for (const c of (g.cant ?? []).filter((x) => x.brackets > 0)) {
     const n = g.sup.length - 1, k = c.side ? n - 1 : 0, st = fl.stairs?.g === g && fl.stairs.k === k ? fl.stairs : null;
     // the back end: over the next support (a butt joint) or at the rim on the far wall when the joist spans the house
@@ -229,7 +230,10 @@ export function reportCantilevers(h, fl) {
     // the joists, and the trimmers of a stairs opening in that bay (a pack: a bracket on its outer faces); the tail joists end
     // in the hangers of the header, which hold them down
     const packs = [...packsOf(positions(fl, g).filter((x) => !st || x + 45 < st.sa0 - st.nt * 45 - 5 || x > st.sa1 + st.nt * 45 + 5)), ...(st ? [[st.sa0 - st.nt * 45, st.nt * 45], [st.sa1, st.nt * 45]] : [])];
-    for (const [a, w] of packs) for (const [j, face] of [[0, -1], [1, 1]].slice(0, c.brackets)) {
+    // on a face with room for the leg on the plate: not against the rim joist or the bracket of the joist beside it
+    const open = (/** @type {number} */ x, /** @type {number} */ face) => { const P = F.xy(x + face, cc - WIDE / 2, fl.z0 + 1), Q = F.xy(x + face * 71, cc + WIDE / 2, fl.z0 + 70), lo = P.map((v, i) => Math.min(v, Q[i])), hi = P.map((v, i) => Math.max(v, Q[i])); return !near.some((y) => [0, 1, 2].every((i) => y.max[i] > lo[i] + 1 && y.min[i] < hi[i] - 1)); };
+    for (const [a, w] of packs) for (const [j, face] of [[0, -1], [1, 1]].filter(([j, face]) => open(a + j * w, face)).slice(0, c.brackets)) {
+      const P = F.xy(a + j * w, cc - WIDE / 2, fl.z0), Q = F.xy(a + j * w + face * 70, cc + WIDE / 2, fl.z0 + 70); near.push({ min: P.map((v, i) => Math.min(v, Q[i])), max: P.map((v, i) => Math.max(v, Q[i])) });
       b.angleBracket({ ...BRACKET, c: F.xy(a + j * w, cc, fl.z0), nA: F.xy(face, 0, 0), nB: [0, 0, 1], note: `holds the back end of the cantilevered joist down on the top plate (uplift ${c.lift.toFixed(2)} kN, design)` });
       (h.backBrackets ??= []).push({ c: F.xy(a + j * w, cc, fl.z0), lift: c.lift / c.brackets });      // floorties.js counts on what is left of them
     }

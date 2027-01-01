@@ -61,7 +61,7 @@ export const checks = [
     for (const role of [ROLE.soffit, ROLE.windBarrierBoard, ROLE.vapourBarrier]) if (!m.shapes.some((d) => d.role === role && /overhang/i.test(d.name))) fail(`no ${role} under the overhang`);
     const s = m.strength.find((x) => /overhang over wall south/.test(x.member));
     if (!s?.ok || !s.checks.some((c) => /uplift/.test(c.check)) || !s.checks.some((c) => /back span/.test(c.check))) fail(`the cantilevers are not checked: ${JSON.stringify(s?.governs)}`);
-    const n = (x) => x.items.find((i) => i.id === 'angle_bracket_70')?.count ?? 0;
+    const n = (x) => x.items.find((i) => i.id === 'angle_bracket_70_screwed')?.count ?? 0;
     if (!(n(m) - n(two) >= 28)) fail(`${n(m) - n(two)} angle brackets more than without the overhang: not one at each back end`);
     if (!m.physics.elements.some((e) => /overhang/.test(e.name) && e.A > 3 && e.U < 0.25)) fail('no floor of the overhang in the energy balance');
     for (const id of ['cladding_panel_22x120', 'wind_barrier_board_12', 'facade_flashing', 'eaves_vent']) if (!(amount(m, id) > amount(two, id))) fail(`${id} not more than without the overhang`);

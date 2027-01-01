@@ -107,7 +107,7 @@ export function generateHouse(project, rules0, b) {
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
   if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.strips = h.strips; fl.dormers = hU.dormers; fl.roofWindows = hU.roofWindows; roofWindowStrip(fl); dormerFloorCheck(b, fl); }
-  if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
+  if (hU) { hU.z = fl.zTop; hU.joistSpacing = fl.spacing; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   // one storey under rafters with the ceiling as tie (ceilingtie.js): the ceiling joists first, the roof on top of them
   // the same on a full upper storey (not a storey and a half): the ceiling joists on its walls, their absolute top as H;
@@ -184,9 +184,9 @@ export function generateHouse(project, rules0, b) {
   siteClimate(b, h.rules, h.project.site ?? {}, true);
   if (drawn) {
     stability(h, roof, members);
-    wallTops(h, axesOf);
     placeEndStuds(h, axesOf, members);
     placeHoldDowns(h, axesOf, members);
+    wallTops(h, axesOf);                       // after the rods and blocks in the floor: the noggins have more places to choose from
     tensionStraps(h, axesOf, members);
     placeStudEnds(h, axesOf, members);
     wallFeet(h, axesOf, members);

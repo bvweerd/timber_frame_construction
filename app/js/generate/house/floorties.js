@@ -11,7 +11,9 @@ import { screw } from './planks.js';
 import { refOf } from './plan.js';
 import { inWall, nogginRule } from './wallfix.js';
 
-const T = 45, ROD = 42, CLEAR = 30, LEAN = 46, OUT = 15, STEP = 20, TOP = 30, UNDER = 20, LEG = 70, WIDE = 55, APART = 58, r2 = (x) => Math.round(x * 100) / 100;
+/** The width of an angle bracket 70. */
+export const WIDE = 55;
+const T = 45, ROD = 42, CLEAR = 30, LEAN = 46, OUT = 15, STEP = 20, TOP = 30, UNDER = 20, LEG = 70, APART = 58, r2 = (x) => Math.round(x * 100) / 100;
 /** The one bracket of these joints, here and on the plates under the joists: its screws hold where it is pulled off. */
 export const BRACKET = { id: 'angle_bracket_70_screwed', width: WIDE, label: 'angle bracket 70, connector screws' };
 /** @param {any[]} near @param {number[]} box u0, u1, v0, v1, z0, z1 @param {any[]} [not] @param {boolean} [fittings] hardware counts too */
@@ -66,7 +68,7 @@ function place(near, { c, p, m, half, sides, depth, nails, screws, T: F, R, spli
     const z = Math.min(l.z1, r.z1);
     for (const [v, d] of sides) for (let out = 0; out <= OUT; out += 2.5) {
       const f = v + d * out, box = [l.u1, r.u0, Math.min(f, f - d * T), Math.max(f, f - d * T), z - hb, z];
-      const on = shares(l, r, 'u', to), at = hits(near, box) ? null : corners(near, box, on, { cross: true, T: F, R, to, d });
+      const on = shares(l, r, 'u', to), at = hits(near, box, [], true) ? null : corners(near, box, on, { cross: true, T: F, R, to, d });
       if (at) return { kind: 'strap', box, hb, v, d, out, to, z, on, brackets: at };
     }
   }
@@ -78,7 +80,7 @@ function place(near, { c, p, m, half, sides, depth, nails, screws, T: F, R, spli
     // the rod through the middle of the block, or up to 5 mm beside it where a blocking stands against it
     const z = Math.min(l.z1, r.z1), on = shares(l, r, 'v', at);
     for (const q of [0, 2.5, -2.5, 5, -5]) {
-      const box = [p + q - 22.5, p + q + 22.5, l.v1, r.v0, z - hr, z], set = hits(near, box) ? null : corners(near, box, on, { cross: false, T: F, R });
+      const box = [p + q - 22.5, p + q + 22.5, l.v1, r.v0, z - hr, z], set = hits(near, box, [], true) ? null : corners(near, box, on, { cross: false, T: F, R });
       if (set) return { kind: 'rod', box, hb: hr, z, rodV: at, on, brackets: set };
     }
   }
@@ -90,7 +92,7 @@ function place(near, { c, p, m, half, sides, depth, nails, screws, T: F, R, spli
     for (const len of [260, 220, 500, 400]) for (let k = 0; k <= LEAN; k += 2) for (const t of k ? [1, -1] : [1]) for (let u0 = c + t * k - len / 2, q = 0; q < len / 2 - 24; q += 5) for (const g of q ? [1, -1] : [1]) {
       const to = c + t * k, box = [u0 + g * q, u0 + g * q + len, Math.min(face, f), Math.max(face, f), x.z1 - hb, x.z1];
       const at = []; for (let u = box[0] + 45; u <= box[1] - 44; u += 50) if (Math.abs(u - to) >= 35) at.push(u);
-      if (2 * at.length >= screws && box[0] > x.u0 - 1 && box[1] < x.u1 + 1 && !hits(near, box, [x])) return { kind: 'packer', box, hb, v, d, out, to, z: x.z1, n, face, screws, screwsAt: at, on: [{ j: x, f: 1 }] };
+      if (2 * at.length >= screws && box[0] > x.u0 - 1 && box[1] < x.u1 + 1 && !hits(near, box, [x], true)) return { kind: 'packer', box, hb, v, d, out, to, z: x.z1, n, face, screws, screwsAt: at, on: [{ j: x, f: 1 }] };
     }
   }
   return null;
@@ -123,6 +125,7 @@ function ends(all, j) {
 
 /** Bending, shear and the pull at the supports of the joists; the plans on a joist that does not hold it are given up. */
 function joistForces(h, all, plans) {
+  all = [...all];                                                            // and the brackets placed here, in the way of the next joist's
   const S = h.rules.structure, A = S.anchors, k = S.timber.kmod[h.loads.serviceClass][S.wind.duration], by = new Map(), rows = [], ties = [];
   for (const p of plans) for (const { j, f } of p.on) { const d = j.d; by.set(d, [...(by.get(d) ?? []), { p, F: f * p.T, axis: Math.abs(p.w.u[0]) > 0.5 ? 0 : 1 }]); }
   for (const [d, loads] of by) {
@@ -147,6 +150,11 @@ function joistForces(h, all, plans) {
     const n = need.map((x, i) => Math.max(0, Math.ceil(x / R - 1e-9) - there[i].length)), all2 = n.map((x, i) => x + there[i].length);
     if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i].slots.length)) { for (const x of loads) x.p.lost = true; continue; }
     rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
+    for (const i of [0, 1]) for (const { s, d } of E.at[i].slots.slice(0, n[i])) {
+      const lo = [0, 0, solid.b.min[2]], hi = [0, 0, lo[2] + LEG], f = d < 0 ? solid.b.min[E.o] : solid.b.max[E.o];
+      lo[E.k] = s - WIDE / 2; hi[E.k] = s + WIDE / 2; lo[E.o] = Math.min(f, f + d * LEG); hi[E.o] = Math.max(f, f + d * LEG);
+      all.push({ kind: 'fitting', d: {}, b: { min: lo, max: hi } });
+    }
     for (const i of [0, 1]) if (need[i] > 0) { rows.push({ check: `pull at the support of a joist on ${all2[i]} angle brackets, less 0.9 times the weight of the floor`, ref: 'EN 1995-1-1 8.7.2, calculation', value: r2(need[i]), limit: r2(all2[i] * R), u: need[i] / (all2[i] * R), unit: 'kN' }); ties.push({ solid, E, i, n: n[i], need: need[i] }); }
   }
   return { rows, ties };
@@ -222,7 +230,7 @@ export function floorTies(h, all, open) {
   let held = plans.filter((p) => !p.none), out = { rows: [], ties: [] };
   // two blocks in one place: the first stays
   held = held.filter((p, i) => !held.slice(0, i).some((q) => q.w === p.w && p.box && q.box && q.box[0] < p.box[1] && q.box[1] > p.box[0]));
-  for (let go = true; go;) { out = joistForces(h, all, held); const n = held.length; held = held.filter((p) => !p.lost); go = held.length < n; }
+  for (let go = true; go;) { out = joistForces(h, [...all, ...taken], held); const n = held.length; held = held.filter((p) => !p.lost); go = held.length < n; }
   const rows = [...out.rows, ...held.flatMap((p) => build(h, p, p.R))];
   for (const { solid: { b }, E, i, n } of out.ties) for (const { s, d } of E.at[i].slots.slice(0, n)) {
     const c = [0, 0, b.min[2]], nA = [0, 0, 0]; c[E.k] = s; c[E.o] = d < 0 ? b.min[E.o] : b.max[E.o]; nA[E.o] = d;
