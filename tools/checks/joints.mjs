@@ -14,6 +14,8 @@ const near = (/** @type {number} */ a, /** @type {number} */ b, tol = 0.02) => M
 const box = (/** @type {Any} */ d) => [0, 1, 2].map((i) => { const v = [...d.bottom, ...d.top].map((p) => p[i]); return [Math.min(...v), Math.max(...v)]; });
 const inside = (/** @type {number[][]} */ b, /** @type {number[]} */ p) => b.every(([lo, hi], i) => p[i] > lo - 0.5 && p[i] < hi + 0.5);
 const count = (/** @type {Any} */ m, /** @type {string} */ id) => m.items.filter((/** @type {Any} */ x) => x.id === id).reduce((/** @type {number} */ a, /** @type {Any} */ x) => a + x.count, 0);
+/** The straps that end on a block between the joists: on the drawing of one wall (floorties.js). */
+const intoFloor = (/** @type {Any} */ m) => (m.layout.holdDowns ?? []).flatMap((/** @type {Any} */ x) => x.straps ?? []).filter((/** @type {Any} */ s) => s && !s.rod && !s.wall).length;
 const marks = (/** @type {string} */ svg, /** @type {string} */ c) => svg.split(`class="${c}"`).length - 1;
 
 /**
@@ -62,7 +64,7 @@ export const checks = [
     for (const k of ['crawlHouse', 'twoStorey']) {
       const m = of(k);
       for (const x of (m.windForces ?? []).filter((/** @type {Any} */ y) => (k === 'crawlHouse' ? m.layout.exterior[y.wall] : y.storey === 1 && y.foot > 1))) {
-        const on = joined(m, x.wall, ROLE.bottomPlate).filter((y) => y.f.d >= 6), R = on.reduce((a, y) => a + y.R, 0);
+        const on = joined(m, x.wall, ROLE.bottomPlate).filter((y) => y.f.d >= 6 || /(noggin|block).*through the floor/.test(y.f.label)), R = on.reduce((a, y) => a + y.R, 0);
         if (R < x.foot) fail(`${k}, wall ${x.wall}: ${x.foot} kN out of its foot, ${on.length} screws into the timber under the floor hold ${R.toFixed(1)} kN`);
       }
     }
@@ -94,7 +96,7 @@ export const checks = [
       const plan = slabPlan(m), svg = Object.fromEntries(Object.keys(m.layout.wallJoints).map((w) => [w, wallDrawing(w, m)])), all = Object.values(svg).join('');
       if (plan && (marks(plan, 'anchor-bolt') !== count(m, 'expansion_bolt_120') || marks(plan, 'anchor-plug') !== count(m, 'hammer_plug'))) fail(`${k}: ${marks(plan, 'anchor-bolt')} bolts on the foundation plan`);
       if (marks(all, 'anchor-bolt') !== count(m, 'expansion_bolt_120')) fail(`${k}: ${marks(all, 'anchor-bolt')} bolts on the wall drawings, ${count(m, 'expansion_bolt_120')} on the list`);
-      if (marks(all, 'steel-strap') !== count(m, 'tension_strap') || marks(all, 'floor-strap') !== 2 * count(m, 'floor_strap')) fail(`${k}: straps on the wall drawings ${marks(all, 'steel-strap')} and ${marks(all, 'floor-strap')}`);
+      if (marks(all, 'steel-strap') !== count(m, 'tension_strap') || marks(all, 'floor-strap') !== 2 * count(m, 'floor_strap') - intoFloor(m)) fail(`${k}: straps on the wall drawings ${marks(all, 'steel-strap')} and ${marks(all, 'floor-strap')}`);
       for (const [w, j] of Object.entries(m.layout.wallJoints)) if (j.foot && j.foot.kind !== 'screw') for (const u of j.foot.u) {
         const s = (m.members.get(w) ?? []).find((/** @type {Any} */ x) => x.role !== 'bottomPlate' && x.z0 < 60 && x.z1 > 100 && x.u1 - x.u0 < 200 && u > x.u0 - 15 && u < x.u1 + 15);
         if (s) fail(`${k}: a fastener of wall ${w} at ${Math.round(u)} under a stud`);

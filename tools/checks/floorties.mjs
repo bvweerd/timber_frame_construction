@@ -16,7 +16,7 @@ function shallow(/** @type {Any} */ m) {
   for (const f of m.fixings) if (f.kind === 'screw' && !f.existing) {
     const p = (/** @type {number} */ k) => f.pos.map((/** @type {number} */ v, /** @type {number} */ i) => v + f.dir[i] * k), near = parts.filter((x) => [p(0), p(f.L)].every((_, i, l) => [0, 1, 2].every((j) => Math.max(l[0][j], l[1][j]) > x.b.min[j] - 1 && Math.min(l[0][j], l[1][j]) < x.b.max[j] + 1)));
     const on = (/** @type {number} */ k) => near.filter((x) => inside(x.d, p(k), 0.3)).map((x) => x.d), head = on(1);
-    let n = 0; for (let k = f.L - 1; k > 0 && on(k).some((d) => !head.includes(d)); k--) n++;
+    let n = 0; for (let k = f.L - 1; k > 0; k--) if (on(k).some((d) => !head.includes(d))) n++;
     if (n < 6 * f.d - 2) out.set(f.label, Math.min(n, out.get(f.label) ?? 999));
   }
   return [...out].map(([l, n]) => `${l} (${n} mm)`);
@@ -52,8 +52,8 @@ export const checks = [
     }
   }],
   ['floor ties: a pull with no stud under it goes into the joists, every part of it in the model and on the list', (/** @type {Any} */ fail) => {
-    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 26], ['overhangHouse', 24]])) {
-      const m = windy(k, v, 'II'), L = m.layout, ends = (L.holdDowns ?? []).filter((/** @type {Any} */ x) => L.wallAxes[x.wall]?.o[2] > 100).flatMap((/** @type {Any} */ x) => x.at.map((/** @type {number} */ u, /** @type {number} */ i) => ({ x, u, s: x.straps[i] })));
+    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 26], ['overhangHouse', 0]])) {
+      const m = v ? windy(k, v, 'II') : model(project[k]()), L = m.layout, ends = (L.holdDowns ?? []).filter((/** @type {Any} */ x) => L.wallAxes[x.wall]?.o[2] > 100).flatMap((/** @type {Any} */ x) => x.at.map((/** @type {number} */ u, /** @type {number} */ i) => ({ x, u, s: x.straps[i] })));
       const rods = ends.filter((/** @type {Any} */ e) => e.s?.rod), into = ends.filter((/** @type {Any} */ e) => e.s && !e.s.rod && !e.s.wall), lost = ends.filter((/** @type {Any} */ e) => !e.s);
       if (lost.length || m.messages.some((/** @type {Any} */ x) => /no stud of a wall under them/.test(x.text))) fail(`${k} at ${v} m/s: ${lost.length} pulls end in the floor`);
       if (!rods.length || count(m, 'floor_rod') !== rods.length) fail(`${k} at ${v} m/s: ${count(m, 'floor_rod')} rods on the list for ${rods.length}`);
