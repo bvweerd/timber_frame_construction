@@ -37,7 +37,7 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   sized), no wood-fired heater, and one maker's range of heaters up to 14 m³. Points of an electrical plan inside a sauna are not checked,
   the budget counts its paint and trim as in any room, and its joists have a largest span from practice, not a calculation. Under a sloping ceiling its height is that of the lowest
   corner, so a room with a knee wall gets no sauna. The guard rail of the heater, duckboards and the trim of its door and windows through the lining are not counted.
-  Its vents and gap openings are not checked against the fire or sound classes of the walls.
+  The choice of the vents knows the proposed furniture, not yours. They are not checked against the fire or sound classes of the walls.
 
 ## Climate impact of the materials
 

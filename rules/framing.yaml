@@ -310,14 +310,16 @@ house:
     # intake 50 to 100 mm. Where it is depends on the exhaust: into a room with an exhaust valve (mechanical) the intake is
     # above the heater, at least 500 mm over it; without one (gravity) low beside the heater (Harvia manuals L30, Spirit, JM30
     # on manualslib.com and support.harvia.com, search results read 2026-12-31, pages not opened; Byggtjänst puts the intake
-    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice
-    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice.
+    # No hole goes to the rooms of closed_to; furniture lower than low_piece_mm covers only what is lower (practice)
+    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000, low_piece_mm: 900, closed_to: [garage, meter, sauna]}
     # the openings of the air gap behind the lining, through an inner wall to the room beside it: low at the floor and high over
     # the ceiling of the sauna, so the air goes through (practice; Isover asks for a ventilated gap, not for a size)
     gap_openings: {size_mm: 100, each: 2, low_mm: [100, 200], apart_mm: 400}
     # a window lower than this over the top of the heater does not go behind it; glass lower than this over a bench is within
-    # reach of who sits there (practice)
-    window: {over_heater_mm: 300, over_bench_mm: 600}
+    # reach of who sits there (practice). Beside a window the heater keeps its side distance from the inside casing, as wide as
+    # opening_trim.casing_inside_mm
+    window: {over_heater_mm: 300, over_bench_mm: 600, casing_mm: 56}
     source: "search results read 2026-12-31, the pages themselves could not be opened: bauhaus.se/harvia (kW per m³, 1.2 m³ per m²); badhuset.se/hemmaspa and bygghemma.se guide bygga-bastu (height); shymsaunas.co.nz and sdsaustralia.com, Harvia The Wall (m³, fuses, cable, size); support.harvia.com, Ventilation i bastun; tylo.se, Bygga bastu guide, and isover.se, Bygga bastu (45 mm of wool, about 20 mm of ventilated air against an outer wall, the drain outside the sauna); Harvia manuals (foil with taped laps on the warm side, at least 10 mm of air behind a panel of 12–16 mm); the rest practice"
     date: 2026-12-31
     verify: true

@@ -115,8 +115,8 @@ export const checks = [
   ['the air: over the heater with a fan, low without; the gap open to a dry room', (fail) => {
     const m = model(withSauna()), s = m.layout.saunas[0], of = (/** @type {any} */ q, /** @type {string} */ k) => [...q.vents.holes, ...(q.gapHoles ?? [])].filter((/** @type {any} */ x) => x.kind === k);
     // the heater 80 above the floor and 700 high, 500 over it
-    if (of(s, 'intake')[0]?.z !== 1280 || of(s, 'intake')[0].d !== 100 || !/over the top of the heater/.test(has(m, 'sauna.air')[0].text)) fail('the intake with a fan');
-    const dry = withSauna(); dry.building.rooms.find((r) => r.id === 'r3').type = 'storage'; const g = model(dry); if (of(g.layout.saunas[0], 'intake')[0]?.z !== 200 || !/low, beside the heater/.test(has(g, 'sauna.air')[0].text)) fail('the intake without a fan');
+    if (of(s, 'intake')[0]?.z !== 1280 || of(s, 'intake')[0].d !== 100 || !/high, because a fan/.test(has(m, 'sauna.air')[0].text)) fail('the intake with a fan');
+    const dry = withSauna(); dry.building.rooms.find((r) => r.id === 'r3').type = 'storage'; const g = model(dry); if (of(g.layout.saunas[0], 'intake')[0]?.z !== 200 || !/low, because the air leaves/.test(has(g, 'sauna.air')[0].text)) fail('the intake without a fan');
     // the valve of the bathroom taken out by the user, or set lower than the sauna needs (7.03 m³ · 6 / 3.6 = 11.7 l/s)
     const no = withSauna(); no.building.services = { points: { 'exhaust:r3': { off: true } } }; if (!has(model(no), 'sauna.vent', 'warning').some((/** @type {any} */ x) => /without an exhaust valve/.test(x.text))) fail('a valve that is taken out counts');
     const q = m.layout.services.air.nets.flatMap((/** @type {any} */ n) => n.runs).find((/** @type {any} */ r) => r.id === 'exhaust:r3').q; if (Math.abs(of(s, 'exhaust')[0].q - q) > 0.01) fail('not the flow of the valve');
@@ -129,6 +129,50 @@ export const checks = [
     // no room over the ceiling of the sauna: said, not claimed
     const tight = model(withSauna({ height: 2320 })); if (!has(tight, 'sauna.moisture', 'warning').some((/** @type {any} */ x) => /is closed/.test(x.text)) || has(tight, 'sauna.vapour').length) fail('a closed gap passes');
     if (model(withSauna({ gap: 'none' })).layout.saunas[0].gapHoles.length) fail('openings without a gap');
+  }],
+  ['the vents: from a room one can breathe in, the exhaust behind the heater, what is in the way is said', (fail) => {
+    const holes = (/** @type {any} */ m) => [...m.layout.saunas[0].vents.holes, ...m.layout.saunas[0].gapHoles], far = (/** @type {number[]} */ p, /** @type {number[]} */ q) => Math.hypot(p[0] - q[0], p[1] - q[1]), warm = (/** @type {any} */ m) => has(m, 'sauna.vent', 'warning').filter((/** @type {any} */ x) => /leaves before it reaches/.test(x.text));
+    const type = (/** @type {string} */ id, /** @type {string} */ t) => { const p = withSauna(); p.building.rooms.find((r) => r.id === id).type = t; return model(p); };
+    // the bedroom round the sauna as a room no air may come from: nothing goes there, and the closed gap is said
+    for (const t of ['garage', 'meter', 'sauna']) { const m = type('r4', t); if (holes(m).some((/** @type {any} */ x) => ['s1', 's2'].includes(x.wall))) fail(`${t}: a hole to it`); if (!has(m, 'sauna.moisture', 'warning').length) fail(`${t}: no word on the gap`); }
+    for (const t of ['garage', 'meter']) if (holes(type('r3', t)).some((/** @type {any} */ x) => x.wall === 'i4')) fail(`${t}: a hole to it from the bathroom side`);
+    // heater, intake and exhaust chosen together: the intake the nearer one, in every size, and the text has the distances
+    for (const [W, D] of [[2200, 2300], [1700, 2000], [1900, 2300], [2000, 2600], [2400, 2200], [2200, 1800], [2600, 2300], [2300, 2700], [1700, 3600]]) {
+      const p = withSauna(null, W, D), m = model(p), s = m.layout.saunas[0], at = (/** @type {string} */ k) => s.vents.holes.find((/** @type {any} */ x) => x.kind === k), di = far(at('intake').at, s.heater.at), de = far(at('exhaust').at, s.heater.at), text = has(m, 'sauna.air')[0].text;
+      if (de < di) fail(`${W} × ${D}: exhaust ${de}, intake ${di}`);
+      const said = [...text.matchAll(/(\d+) mm from the middle/g)].map((x) => Number(x[1])); if (said.length !== 2 || Math.abs(said[0] - di) > 6 || Math.abs(said[1] - de) > 6) fail(`${W} × ${D}: says ${said}, is ${di}, ${de}`);
+      // never in the shower; behind furniture only when that piece is named
+      const rooms = furnished(m.layout, 0).rooms;
+      for (const x of holes(m)) {
+        const q = [0, 1].map((i) => x.at[i] - x.dir[i] * 200), f = rooms.find((r) => (r.room.name ?? r.room.id) === x.to)?.pieces.find((/** @type {any} */ y) => y.kind !== 'turn' && q[0] > y.box[0] && q[0] < y.box[2] && q[1] > y.box[1] && q[1] < y.box[3]);
+        if (f?.kind === 'shower') fail(`${W} × ${D}: ${x.kind} in the shower`);
+        if (f && (x.z < 850 || f.kind === 'wardrobe') && !has(m, 'sauna.behind', 'info').some((/** @type {any} */ y) => y.text.includes(f.name) && y.text.includes(x.to))) fail(`${W} × ${D}: ${x.kind} behind ${f.name}, not said`);
+      }
+    }
+    // the wall of the bathroom keeps the heater, windows take the place of an intake beside it: kept, and said with the distances
+    const p = withSauna({ heaterWall: 'left' }), glass = (/** @type {string} */ id, /** @type {string} */ wall, /** @type {number} */ centre, /** @type {number} */ width) => p.building.openings.push({ id, wall, kind: 'window', centre, width, height: 900, sill: 1000, header: 'auto' });
+    glass('wi', 'i4', -700, 800); glass('wj', 's1', -300, 1100); const m = model(p), v = m.layout.saunas[0].vents; if (errors(m)) fail(errors(m));
+    if (!(v.de < v.di) || warm(m).length !== 1 || !warm(m)[0].text.includes(`${v.de} mm`) || !warm(m)[0].text.includes(`${v.di} mm`)) fail('an exhaust nearer to the heater than the intake is not said');
+    if (has(m, 'sauna.window', 'warning').length !== 1) fail('the heater before a window in an inner wall');
+    // through the membrane of the bathroom: in the message and in the step, not without a bathroom
+    const base = model(withSauna()), step = (/** @type {any} */ x) => x.steps.some((/** @type {any} */ y) => /seals the membrane round the pipe/.test(y.text ?? y)); if (has(base, 'sauna.membrane', 'info').length !== 1 || !step(base)) fail('the hole in the membrane'); const dry = type('r3', 'storage'); if (has(dry, 'sauna.membrane').length || step(dry)) fail('a membrane that is not there');
+    // without heating and valves: to the bathroom, not to the bedroom; only a bedroom there: said
+    const cold = withSauna(); cold.heated = false; const c = model(cold); if (!/^Bathroom/.test(holes(c).find((x) => x.kind === 'exhaust').to)) fail('unheated: the moist air goes to the bedroom');
+    cold.building.rooms.find((r) => r.id === 'r3').type = 'storage'; const hall = model(cold); if (holes(hall).find((x) => x.kind === 'exhaust').wall !== 'i4') fail('unheated: to the bedroom instead of the storage'); cold.building.rooms.find((r) => r.id === 'r3').type = 'bedroom'; if (!has(model(cold), 'sauna.vent', 'warning').some((/** @type {any} */ x) => /without an exhaust valve/.test(x.text))) fail('unheated: to a bedroom without a word');
+    // beside a window the side distance and the inside casing: 80 + 56
+    if (R.window.casing_mm !== rules.framing.opening_trim.casing_inside_mm) fail('two widths of the casing');
+    const one = saunaPlan({ type: 'sauna', sauna: { heaterWall: 'front', benchWall: 'back' } }, [[0, 0], [2600, 0], [2600, 2600], [0, 2600]], { keep: [], low: [Object.assign([600, -300, 1400, 700], { z0: 600 })] }, R).heater; if (!one || one.window || Math.max(one.box[0] - 1400, 600 - one.box[2]) < 136) fail(`beside the window: ${one?.box}`);
+    // as many vents bought as have a place
+    const g = project.garage(); g.building.rooms[0].type = 'sauna'; for (const x of [model(g), base]) if (count(x, /^sauna_vent$/) !== x.layout.saunas[0].vents.holes.length) fail(`${count(x, /^sauna_vent$/)} vents counted`);
+  }],
+  ['the way out in a fire does not count on the sauna', (fail) => {
+    // every other window too small to climb out of and one outer door: the window of the sauna is the second way out
+    const p = withSauna(); p.building.openings = p.building.openings.filter((o) => o.id !== 'd2'); for (const o of p.building.openings) if (o.kind === 'window') Object.assign(o, { height: 400, sill: 1400 });
+    const without = model(p); if (!has(without, 'windows.escape', 'warning').length || has(without, 'sauna.escape').length) fail('no way out at all is a message on the windows');
+    p.building.openings.push({ id: 'wx', wall: 'south', kind: 'window', centre: 3300, width: 1000, height: 1200, sill: 600, header: 'auto' }); const m = model(p); if (errors(m)) fail(errors(m)); if (has(m, 'windows.escape').length || !has(m, 'sauna.escape', 'warning').some((/** @type {any} */ x) => /two ways out/.test(x.text))) fail('the window of the sauna counts as the way out');
+    // the bedroom behind the sauna
+    const b = withSauna(); b.building.openings = b.building.openings.filter((o) => o.id !== 'd4'); b.building.openings.push({ id: 'dz', wall: 's1', kind: 'door', centre: 300, width: 800, height: 2000, sill: null, header: 'auto', hinge: 'left' });
+    if (!has(model(b), 'sauna.escape', 'warning').some((/** @type {any} */ x) => /only door from Bedroom 2 /.test(x.text)) || has(model(withSauna()), 'sauna.escape').length) fail('a bedroom one reaches only through the sauna');
   }],
   ['what is said of the floor, the walls and the vapour barrier is true', (fail) => {
     const m = model(withSauna()), wet = has(m, 'wet.summary')[0]?.text ?? ''; if (/Sauna/.test(wet) || !/Bathroom/.test(wet)) fail(`wet.summary: ${wet}`);

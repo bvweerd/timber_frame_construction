@@ -54,7 +54,8 @@ search results of 2026-12-31 or is practice, so all of it is `verify: true`.
   the gap (`gap: 'none'`): a warning. An unheated building has no vapour barrier, and the text then says so. The makers differ on the
   foil (Harvia with, Tylö without), so `foil: 'none'` is a choice.
 - **Height**: under 1900 mm inside (a knee wall, or a value of the user) no sauna fits: one warning, nothing counted, the value is kept.
-- **Windows**: the heater keeps away from a window that starts lower than 300 mm above it, unless the user chose that wall: then it stays
+- **Windows**: the heater keeps away from a window that starts lower than 300 mm above it (and 136 mm
+  beside it: the side distance and the casing), unless the user chose that wall: then it stays
   there with a warning. A window within reach of the benches: a note on safety glass (planning basis).
 - **Narrow parts**: a niche narrower than twice the lining is left closed off, with a note.
 - **Heater**: 1 kW per m³ on average, 1 m² of glass, tile or stone without insulation counts as 1.2 m³; the smallest heater whose range
@@ -62,9 +63,15 @@ search results of 2026-12-31 or is practice, so all of it is `verify: true`.
 - **Benches**: the longest free wall, 600 mm deep at 1100 mm under the ceiling, a lower one of 400 before it if it fits; the heater near the
   door with its free distances. `benchWall` and `heaterWall` choose the wall.
 - **Vents**: six air changes an hour, both in inner walls between the studs, the intake Ø 50–100 mm and the exhaust twice as wide. The
-  exhaust goes to a room with an exhaust valve when there is one. That is mechanical exhaust, and the intake then sits 500 mm over the
-  heater; without a valve the air rises by itself and the intake sits low beside the heater (Harvia manuals in search summaries; a Swedish
-  trade leaflet puts it low in every case, so ask the contractor). A warning when the valve takes less than the sauna needs.
+  place of the heater, the intake and the exhaust are chosen together: the exhaust not nearer to the heater than the intake, or a warning
+  with both distances. The exhaust goes to a room with an exhaust valve, else to a wet room, else to a room that is no bedroom. A valve is
+  mechanical exhaust, and the intake then sits 500 mm over the heater; without one the air rises by itself and the intake sits low (Harvia
+  manuals in search summaries; a Swedish trade leaflet puts it low in every case, so ask the contractor). A warning when the valve takes
+  less than the sauna needs.
+- **Where no hole goes**: a garage, a meter cupboard, another sauna, the place of a shower or a bathtub. A vent through the membrane of a
+  bathroom has a note and a line in the build step (the certified wet room company seals it); so has a hole behind furniture, with the piece.
+- **Way out in a fire** (`generate/house/saunaescape.js`): a warning when a storey has its second way out only through a window or door of
+  the sauna, or when the only door of a living room, bedroom, kitchen or office goes through it. What BFS 2024:7 says of a sauna was not read.
 - **Floor**: a membrane and tiles without a drain (its water seal dries out in the heat). GVK does not describe a sauna, so it
   is not in the message on wet rooms. The fall goes to the shower outside the door only when there is one.
 - **Warnings**: size, height, no door, a door that opens inwards or is higher than the ceiling, no place for bench or heater, heater too
