@@ -63,14 +63,16 @@ function largest(net, t) {
  * @param {any} room @param {number[][]} net the free floor of the room (counter-clockwise)
  * @param {{ keep: any[], low?: any[] }} zones the floor kept free before doors, and before windows @param {any} R framing.house.sauna
  * @param {any} [H] the heater that is counted (R.heaters); null: none; without it the chosen one or a middle size, for a first plan
+ * @param {((places: any[], last: boolean) => any) | null} [pick] chooses of the places of the heater { d: from the door, box, dir, window }; null: none of
+ * them, look for another wall for the benches (not when `last`). Without it the place nearest a door
  * @returns {{ inner: number[][], net: number[][], cut: boolean, benches: any[], heater: any, pieces: any[] }}
  */
-export function saunaPlan(room, net, zones, R, H = R.heaters.find((h) => h.kw === saunaOf(room, R).heater) ?? R.heaters[1]) {
+export function saunaPlan(room, net, zones, R, H = R.heaters.find((h) => h.kw === saunaOf(room, R).heater) ?? R.heaters[1], pick = null) {
   const s = saunaOf(room, R), t = liningOf(R, s.gap), { inner, net: round, cut } = insideOf(net, t), xs = inner.map((p) => p[0]), ys = inner.map((p) => p[1]);
   if (!inner.length || Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 300) return { inner: [], net, cut, benches: [], heater: null, pieces: [] };
   // the doors of this room only: those of the rooms beside it do not reach inside the lining
   const keep = zones.keep.map((k) => k.entry ?? k).filter((k) => hits(k, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)])), low = zones.low ?? [];
-  const n = inner.length, B = R.bench, C = R.clearance_mm, [hw, hd, hh] = H?.size_mm ?? [0, 0, 0], behind = low.filter((w) => (w.z0 ?? 0) < C.floor + hh + R.window.over_heater_mm);
+  const n = inner.length, B = R.bench, C = R.clearance_mm, [hw, hd, hh] = H?.size_mm ?? [0, 0, 0], behind = low.filter((w) => (w.z0 ?? 0) < C.floor + hh + R.window.over_heater_mm), beside = C.side + R.window.casing_mm;
   const edges = inner.map((a, i) => { const b = inner[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { a, L, u, inn: [-u[1], u[0]] }; }).filter((e) => e.L > 300);
   const at = (e, from, to, v0, v1) => boxOf([0, 1].map((i) => e.a[i] + e.u[i] * from + e.inn[i] * v0), [0, 1].map((i) => e.a[i] + e.u[i] * to + e.inn[i] * v1));
   const free = (b) => fits(b, inner) && !keep.some((k) => hits(k, b));
@@ -81,24 +83,27 @@ export function saunaPlan(room, net, zones, R, H = R.heaters.find((h) => h.kw ==
     return out;
   };
   const uppers = edges.filter((e) => !s.benchWall || sideOf(e.inn) === s.benchWall).flatMap((e) => runs(e, B.depth_mm).map(([p, q]) => ({ e, p, q, box: at(e, p, q, 0, B.depth_mm) }))).sort((p, q) => q.q - q.p - (p.q - p.p) || farther(p, q, keep));
-  /** The place of the heater nearest a door. */
-  const place = (taken) => {
-    let best = null; if (!H) return null;
+  /** The place of the heater. */
+  const place = (taken, last = true) => {
+    const places = []; if (!H) return null;
     for (const e of edges.filter((x) => !s.heaterWall || sideOf(x.inn) === s.heaterWall)) for (let x = C.side; x + hw + C.side <= e.L + 1; x += 50) {
       const box = at(e, x, x + hw, 0, hd), clear = at(e, x - C.side, x + hw + C.side, 0, hd + C.front);
       if (!free(box) || !fits(clear, inner) || taken.some((b) => hits(b, clear))) continue;
-      const window = behind.some((w) => hits(w, at(e, x - C.side, x + hw + C.side, 0, hd))); if (window && !s.heaterWall) continue;
+      const window = behind.some((w) => hits(w, at(e, x - beside, x + hw + beside, 0, hd))); if (window && !s.heaterWall) continue;
       const c = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], d = (window ? 1e6 : 0) + Math.min(1e5, ...keep.map((k) => Math.hypot((k[0] + k[2]) / 2 - c[0], (k[1] + k[3]) / 2 - c[1])));
-      if (!best || d < best.d - 1) best = { d, box, dir: e.inn, window };
+      places.push({ d, box, dir: e.inn, window });
     }
-    return best;
+    return !places.length ? null : pick ? pick(places, last) : places.reduce((a, b) => (b.d < a.d - 1 ? b : a));
   };
   let found = null, heater = null;
-  for (const low of [true, false]) for (const x of uppers) {
+  // first the benches as long as they can be, with a lower one, where the air is right as well; then what fits
+  const long = uppers.length ? 0.9 * (uppers[0].q - uppers[0].p) : 0;
+  for (const [low, last] of [...(pick ? [[true, false]] : []), [true, true], [false, true]]) for (const x of uppers) {
     if (found) break;
+    if (!last && x.q - x.p < long) continue;
     const front = at(x.e, x.p, x.q, B.depth_mm, B.depth_mm + B.low_depth_mm), taken = low ? [x.box, front] : [x.box];
     if (low && !free(front)) continue;
-    const h = place(taken); if (h) { found = { x, low: low ? front : null }; heater = h; }
+    const h = place(taken, last); if (h) { found = { x, low: low ? front : null }; heater = h; }
   }
   if (!found && uppers.length) { const x = uppers[0], front = at(x.e, x.p, x.q, B.depth_mm, B.depth_mm + B.low_depth_mm); found = { x, low: free(front) ? front : null }; }
   heater ??= found ? null : place([]);

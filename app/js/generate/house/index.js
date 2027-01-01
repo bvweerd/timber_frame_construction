@@ -67,6 +67,7 @@ import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
 import { fireSeparation, garageFire, sourceOf } from './fire.js';
 import { windowRules } from './windowrules.js';
+import { saunaEscape } from './saunaescape.js';
 import { fittings } from './fittings.js';
 import { doorSteps, groundLow, groundMean, prepareSlope } from './slope.js';
 import { meterRoom } from './meterroom.js';
@@ -209,7 +210,7 @@ export function generateHouse(project, rules0, b) {
   if (drawn) { fireSeparation(h, R, m2, (w) => eavesLine(h, w)); garageFire(h); }
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = /** @type {any} */ (layout(h, axesOf, slabInfo, roof, top)); L.windows = windowRules(h, L); meterRoom(h, L); if (h.terrain) L.doorSteps = doorSteps(h, L); L.loadBook = loadBook(h);
+  const L = /** @type {any} */ (layout(h, axesOf, slabInfo, roof, top)); L.windows = windowRules(h, L); saunaEscape(h, L); meterRoom(h, L); if (h.terrain) L.doorSteps = doorSteps(h, L); L.loadBook = loadBook(h);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 
