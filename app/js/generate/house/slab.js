@@ -6,6 +6,7 @@ import { tributary } from './roofplan.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { groundOf, onGround, slabGround } from './groundwork.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
 export function rectangles(poly) {
@@ -176,6 +177,6 @@ export function roofLine(h, w) {
 /** The texts of the strength result of a thickening of the slab. */
 const FOOTING = {
   code: 'strength.foundation',
-  info: (top, r, member, name) => `${member}: ${name}, utilisation ${Math.round(top.u * 100)} %.`,
-  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${Math.round(top.u * 100)} % in ${top.check}); ask the engineer (a deeper, reinforced ground beam, or piles).`,
+  info: (top, r, member, name) => `${member}: ${name}, utilisation ${percentOf(top.u)} %.`,
+  error: (top, r, member) => `Strength: ${member} – no width up to ${r.B} mm passes (${percentOf(top.u)} % in ${top.check}); ask the engineer (a deeper, reinforced ground beam, or piles).`,
 };

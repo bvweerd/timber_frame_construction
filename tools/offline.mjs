@@ -24,6 +24,8 @@ const hash = (f) => { const data = fs.readFileSync(path.join(ROOT, f)); return c
 // one line per file and no number for the whole: two branches that change different files merge without a conflict
 const list = files.filter((f) => WANTED.test(f)).sort(), lines = list.map((f) => `  '${f}': '${hash(f)}',\n`).join('');
 const now = fs.readFileSync(SW, 'utf8').replaceAll('\r\n', '\n');
+// switched off for everybody: no list to keep
+if (now === fs.readFileSync(new URL('./sw-off.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n')) { console.log('offline: SWITCHED OFF, app/sw.js is tools/sw-off.js'); process.exit(0); }
 if (!MARK.test(now)) throw new Error('app/sw.js: the line // files: made by tools/offline.mjs is missing');
 const fresh = now.replace(MARK, (_, mark) => mark + lines);
 if (fresh === now) console.log(`offline: ${list.length} files, up to date`);

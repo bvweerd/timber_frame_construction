@@ -5,6 +5,9 @@
 /** The role of a part whose frame is raised without it: it goes on the standing wall. */
 const LATER = new Set(['batten', 'lining', 'cavityBatten']);
 
+/** The timber of a wall frame as it is raised. @param {any} m the model @param {any} a its assembly @returns {any[]} */
+export const frameParts = (m, a) => m.parts.filter((p) => !p.of && !LATER.has(p.role) && p.assembly?.includes(a.id));
+
 /**
  * @param {any} res the result of run() @param {any} R rules.deliveries @param {import('../core/catalog.js').Catalog} cat
  * @returns {{ stages: { id: string, name: string, note: string, price: number, timber: any[], goods: any[] }[], walls: { name: string, kg: number, people: number }[] }}
@@ -21,6 +24,7 @@ export function deliveries(res, R, cat) {
   const pos = new Map();
   for (const r of res.parts) pos.set(r.pos, first(r.parts.map(ofPart)));
   for (const sec of res.cutting.sections) for (const b of sec.boards) {
+    if (b.stock) continue;   // the user has it already
     const s = at(first(b.pieces.map((p) => pos.get(p.pos)))), key = `${sec.group}|${sec.section}|${b.length}`;
     let row = s.timber.find((x) => x.key === key);
     if (!row) s.timber.push(row = { key, section: sec.section, group: sec.group, length: b.length, count: 0, price: 0 });
@@ -38,7 +42,7 @@ export function deliveries(res, R, cat) {
   for (const s of stages) s.timber.sort((a, b) => a.group.localeCompare(b.group) || b.section.localeCompare(a.section, 'en', { numeric: true }) || b.length - a.length);
 
   const walls = m.assemblies.filter((a) => /^Wall /.test(a.name)).map((a) => {
-    const kg = m.parts.filter((p) => !p.of && !LATER.has(p.role) && p.assembly?.includes(a.id)).reduce((s, p) => s + p.t * p.w * p.length * 1e-9 * cat.density(p.group), 0);
+    const kg = frameParts(m, a).reduce((s, p) => s + p.t * p.w * p.length * 1e-9 * cat.density(p.group), 0);
     return { name: a.name, kg: Math.round(kg), people: Math.max(1, Math.ceil(kg / 2 / R.lift.kg_per_person)) };
   }).filter((w) => w.kg > 0);
   return { stages: stages.filter((s) => s.timber.length || s.goods.length), walls };

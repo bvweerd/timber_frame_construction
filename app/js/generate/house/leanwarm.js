@@ -5,6 +5,7 @@
 // The ceiling under the strip stays (plasterboard on battens) without loose-fill or vapour barrier: it is inside.
 // Svenskt Trä Träguiden (snedtak, uppstolpat/isolerat pulpettak), Isover sloping-roof details; practice.
 import { ROLE } from '../../core/roles.js';
+import { digitsOver } from '../../core/rounding.js';
 import { uValue } from '../../physics/thermal.js';
 
 /** The supports a piece reaches with at least 80 mm (10 d) past the screw. */
@@ -37,7 +38,7 @@ export function leanWarmBuildUp(h, hr) {
   const D2 = WA.cross_batten_depths.find((d) => u(slope(d), S.Rsi.up).U <= WA.target_u) ?? WA.cross_batten_depths.at(-1);
   const layers = slope(D2), U = u(layers, S.Rsi.up).U;
   const gable = [framed(`gable studs ${C.warm_gable_stud} + mineral wool ${gst}`, gst), ...inner], Ug = u(gable, S.Rsi.wall).U;
-  if (U > WA.target_u) b.message('warning', `Warm lean-to: its sloping ceiling reaches U ${U.toFixed(3)} W/m²K with the deepest cross-battened layer (45 × ${D2}) – more than the ${WA.target_u} aimed at (rules warm_attic.target_u).`, 'roof.lean');
+  if (U > WA.target_u) b.message('warning', `Warm lean-to: its sloping ceiling reaches U ${U.toFixed(digitsOver(U, WA.target_u, 3))} W/m²K with the deepest cross-battened layer (45 × ${D2}) – more than the ${WA.target_u} aimed at (rules warm_attic.target_u).`, 'roof.lean');
   return { th, D2, gst, layers, U, gable, Ug };
 }
 

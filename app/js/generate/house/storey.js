@@ -11,7 +11,7 @@ import { struct } from '../common.js';
 import { crawlFrame, bands, vibration } from './crawl.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
-import { refOf } from './plan.js';
+import { extent, refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
@@ -96,7 +96,7 @@ export function sizeFloor(h, hU) {
     const how = pick.plies > 2 ? 'tripled – three plies' : 'doubled – two plies';
     b.message('warning', `Floor of the upper storey: no single joist up to 45 × ${last.d} c/c ${last.s} carries the overhang${c ? ` over wall ${c.below} (${c.result.governs})` : ''}; the joists are ${how} 45 × ${pick.d} c/c ${pick.s}, screwed together, checked as one member of ${45 * pick.plies} (EN 1995-1-1 6.1, 7.2). The structural engineer confirms them; a shorter overhang needs single joists.`, 'strength.floor');
   }
-  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, over: g.over, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
+  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, over: g.over, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null, offPlate: offPlates(h, F, { ...g, sup: pick.res[i].sup }, lines) }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)
   const carrying = new Set();
   for (const g of out) for (const c of g.sup.slice(1, -1)) for (const l of lines.filter((x) => Math.abs(x.c - c) < 1 && x.a0 < g.a1 && x.a1 > g.a0)) carrying.add(l.w);
@@ -113,6 +113,26 @@ export function sizeFloor(h, hU) {
   fl.look = prepareLookouts(h, hU, fl);
   if (fl.look) fl.Pout = hU.outline.map(F.ac);
   return fl;
+}
+
+/**
+ * Beside an exterior wall along the joists: the strip between its load-bearing frame and the top plate of an interior wall
+ * that carries the joists, which stops at the inner face of that exterior wall. In a thick wall (a crossed layer and a
+ * service layer inside the frame) it is wide enough for a joist that would lie on neither. [from, to] in a at the start and
+ * the end of band g, or null.
+ */
+function offPlates(h, F, g, lines) {
+  return [0, 1].map((e) => {
+    const edge = e ? g.a1 : g.a0, sg = e ? -1 : 1; let from = -Infinity, to = -Infinity;   // from the edge inwards
+    for (const c of g.sup.slice(1, -1)) {
+      const along = h.walls.find((w) => { const A = F.ac(w.a), B = F.ac(w.b); return w.exterior && Math.abs(A[0] - edge) < 1 && Math.abs(B[0] - edge) < 1 && Math.min(A[1], B[1]) < c && Math.max(A[1], B[1]) > c; });
+      const on = lines.filter((l) => Math.abs(l.c - c) < 1 && l.a0 < g.a1 && l.a1 > g.a0);
+      if (!along || !on.length || on.some((l) => l.w.beam)) continue;   // a beam on posts (floorbeam.js) has no plate that stops there
+      const starts = on.flatMap(({ w }) => { const [u0, u1] = extent(w, refOf(w)); return [u0, u1].map((u) => (F.ac([w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u])[0] - edge) * sg); });
+      from = Math.max(from, refOf(along).q); to = Math.max(to, Math.min(...starts));
+    }
+    return to > from ? (e ? [edge - to, edge - from] : [edge + from, edge + to]) : null;
+  });
 }
 
 /** The stairs opening of the upper storey in the floor frame, checked for size; its trimmers and headers sized. */

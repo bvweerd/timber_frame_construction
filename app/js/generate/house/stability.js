@@ -178,6 +178,9 @@ function rackingOnce(h, q, gd, zr, { face: Hf = h.H, zTop = h.H, label = '', dry
     const ps = panels(h, wall, RK.min_panel_mm), alongX = Math.abs(wall.u[0]) >= 0.5;
     return { wall, dir: alongX ? 'x' : 'y', at: (alongX ? wall.a[1] : wall.a[0]) / 1000, ps, braced: ps.map(({ a, p, eff }) => ({ wall, a, p, r: (eff / 1000) * faces })).filter((x) => x.r > 0) };
   }).map((l) => ({ ...l, r: l.braced.reduce((a, x) => a + x.r, 0) }));
+  // which walls the house stands on for the wind, for who gets the model without this calculation (output/ifc.js): true, false (left
+  // out by the user's choice), or nothing where only its anchors count
+  if (!dry) h.racking = Object.fromEntries(h.walls.map((w) => [w.id, counts(w) ? (lines.some((l) => l.wall === w && l.r > 0) || undefined) : false]));
   const middle = (d) => { const on = lines.filter((l) => l.dir === d), R = on.reduce((a, l) => a + l.r, 0); return R > 0 ? on.reduce((a, l) => a + l.r * l.at, 0) / R : 0; };
   const twist = lines.reduce((a, l) => a + l.r * (l.at - middle(l.dir)) ** 2, 0);
   for (const dir of ['x', 'y']) {

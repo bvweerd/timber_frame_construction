@@ -6,7 +6,8 @@
 /** Fields with a text of the user. Everything under `site` (names, colours) and `data` (the electrical plan) too. */
 const TEXT = new Set('name label note'.split(' '));
 const TEXT_IN = new Set('site data'.split(' '));
-const clean = (s) => s.replace(/[<>"'`&]/g, '_');
+/** A string without the characters of markup; a key made with it is the same after a load. @param {string} s */
+export const clean = (s) => s.replace(/[<>"'`&]/g, '_');
 
 /** @template T @param {T} v @param {boolean} [text] a text of the user @returns {T} */
 export function sanitize(v, text = false) {

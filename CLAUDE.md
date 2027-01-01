@@ -47,6 +47,9 @@ This computer has few cores and also does other work: locally only what the chan
   `npm run snapshot` after a change of the output;
   `npm run pages` after a change of a template, a price, a rule or their texts (the landing pages; `check` fails without it). A
   deliberate change of output gets its own snapshot commit (`npm run snapshot -- --update`).
+- **Code review of every change**, before it goes into a pull request: `/code-review` over the whole diff of the branch, by a reviewer that
+  did not write it. Fix what it finds, or write down why not; a fix of a real fault gets a check. Review again after larger fixes. A change
+  without a review is not done, however green its tests are.
 - **Before main**: a pull request; merge only when `check.yml` is green. It runs all of `check`, `types`, `snapshot`, `i18n`,
   `reference`, `ui:panel`, `detect`, `pins` and the app in Nextcloud. No direct pushes to main.
 - **Pictures**: after changes to the drawings (`sheets`), the UI (`ui`) or what shows in 3D (`gallery`) also

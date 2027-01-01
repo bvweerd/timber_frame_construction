@@ -63,7 +63,7 @@ const NAME_WORD = (w) => (/\p{L}{2}/u.test(w) && !/\d/.test(w) && !/^(?:m[²2]|m
 /**
  * Room names from text read in the plan (OCR): the words whose centre lies in a room, in reading order (lines of
  * about one word height, top to bottom, left to right), without areas and sizes; at most the first two lines.
- * A room that has a name keeps it. rooms: [{ poly: [{x, y}], name? }]; labels: [{ text, x, y, h? }] in the same
+ * A room that has a name keeps it; one named bastu or sauna gets the type sauna. rooms: [{ poly: [{x, y}], name? }]; labels: [{ text, x, y, h? }] in the same
  * units as the polygons (y down, as in the image). Returns the number of rooms named.
  */
 export function nameRooms(rooms, labels) {
@@ -77,7 +77,7 @@ export function nameRooms(rooms, labels) {
     const lines = [];
     for (const w of words) { const L = lines.find((l) => Math.abs(l.y - w.y) < h * 0.6); if (L) L.words.push(w); else lines.push({ y: w.y, words: [w] }); }
     const name = lines.slice(0, 2).map((l) => l.words.sort((a, b) => a.x - b.x).map((w) => w.text.trim()).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
-    if (name) { r.name = name.charAt(0).toUpperCase() + name.slice(1); n++; }
+    if (name) { r.name = name.charAt(0).toUpperCase() + name.slice(1); n++; if (!r.type && /^(bastu|sauna)( \d+)?$/i.test(name)) r.type = 'sauna'; }
   }
   return n;
 }

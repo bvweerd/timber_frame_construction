@@ -850,6 +850,71 @@ materials:
     waste: 0.10
     price_each: 30.75
     source: "Byggmax 45×95, 2026-11-30 (catalog/timber_se.yaml)"
+  # the lining and the benches of a sauna (generate/house/sauna.js)
+  sauna_batten_22x45:
+    name: "Batten 22 × 45 for a sauna, untreated"
+    name_sv: "Läkt 22×45 obehandlad till bastu"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 10.95
+    source: "Bauhaus, untreated batten 22x45 10.95 kr/m (as cover_batten_sawn_22x45, search summary 2026-12-23)"
+    verify: true
+  sauna_stud_45x45:
+    name: "Stud 45 × 45 for the lining and the benches of a sauna"
+    name_sv: "Regel 45×45 till bastu"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 17.45
+    source: "catalog/timber_se.yaml, 45×45 in short lengths"
+  sauna_joist_45x95:
+    name: "Joist 45 × 95 C24 for the ceiling of a sauna"
+    name_sv: "Regel 45×95 C24 till bastutak"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 30.75
+    source: "Byggmax 45×95, 2026-11-30 (catalog/timber_se.yaml)"
+  sauna_foil:
+    name: "Sauna foil (aluminium paper), roll 1.2 × 25 m"
+    name_sv: "Bastufolie / aluminiumpapper 1,2×25 m"
+    unit: m2
+    pack: 30
+    waste: 0.15
+    price_each: 600
+    source: "ASSUMPTION: no Swedish shop price found (search 2026-12-31)"
+    date: 2026-12-31
+    verify: true
+  sauna_foil_tape:
+    name: "Aluminium tape for the laps of sauna foil, 50 mm × 50 m"
+    name_sv: "Aluminiumtejp 50 mm × 50 m"
+    unit: m
+    pack: 50
+    waste: 0.10
+    price_each: 150
+    source: "indicative (2026)"
+    verify: true
+  sauna_panel_15:
+    name: "Sauna panel 15 × 95, spruce, tongue and groove, untreated"
+    name_sv: "Bastupanel 15×95 gran obehandlad (STP/STS)"
+    unit: m2
+    pack: 1.22
+    waste: 0.10
+    price_each: 415
+    source: "centbrandstore.se, 15x95x2400 gran obehandlad, 415 kr for 8 boards = 1.22 m² (search result 2026-12-31)"
+    date: 2026-12-31
+    verify: true
+  sauna_bench_board_28x90:
+    name: "Bench board 28 × 90, aspen, planed"
+    name_sv: "Bastulav 28×90 asp SHP"
+    unit: m
+    pack: 1
+    waste: 0.10
+    price_each: 142
+    source: "bastupunkten.se, 28x90x2100 299 kr = 142 kr/m; bastubutiken.se 1800 mm 202 kr on sale, lakkapaa.se from 145 kr/m (search results 2026-12-31)"
+    date: 2026-12-31
+    verify: true
   railing_post_45x95:
     name: "Railing post 45 × 95 C24, planed"
     name_sv: "Räckesstolpe 45×95 C24 hyvlad"
@@ -1042,6 +1107,22 @@ units:
     price_base: 4000
     price_per_m2: 500
     source: "indicative (Byggmax/Bauhaus förrådsdörr 2026)"
+    verify: true
+  sauna_door_glass:
+    name: "Sauna door, clear safety glass 8 mm, with frame, no lock"
+    name_sv: "Bastudörr klarglas 8 mm härdat glas med karm"
+    price_base: 1799
+    price_per_m2: 0
+    source: "hornbach.se, Harvia 690 × 1890 mm klarglas, 1 799 kr (search result 2026-12-31); other makers 2 343–7 424 kr, a larger size costs more"
+    date: 2026-12-31
+    verify: true
+  sauna_door_wood:
+    name: "Sauna door, insulated, of wood, with frame, no lock"
+    name_sv: "Bastudörr i trä, isolerad, med karm"
+    price_base: 5000
+    price_per_m2: 0
+    source: "ASSUMPTION: no price found (search 2026-12-31)"
+    date: 2026-12-31
     verify: true
   door_interior:
     name: "Interior door with frame and architraves"

@@ -30,7 +30,7 @@ stages:
   - id: finish
     name: "Finishing"
     note: "when the house is dry and warm; keep wood that goes inside in the room for a few days first"
-    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|loft_ladder|joint_sealant|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight)"
+    goods: "^(casing_inside|door_interior|floor_tiles|wall_tiles|tile_|trim_|window_board|levelling|membrane|radiator|towel|stair_handrail|railing|loft_ladder|joint_sealant|fall_compound|wood_stove|hearth|room_thermostat|linear_drain|shower|wc_flush_plate|stair_straight|sauna)"
   - id: inside
     name: "Insulation and inside of the walls"
     note: "after the roof and the windows: wool and plasterboard must stay dry"

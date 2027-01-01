@@ -2,6 +2,7 @@
 // inputs and reference, and the messages about the structure. A planning basis for the structural engineer.
 import { structureTable, physicsTable } from './tables.js';
 import { esc } from './svgkit.js';
+import { percentOf } from '../core/rounding.js';
 
 
 /**
@@ -24,7 +25,7 @@ export function calcReport(res, t, o = {}) {
   const summary = strength.length
     ? `<p class="${failing.length ? 'fail' : 'ok'}">${failing.length
       ? `${failing.length} ${t('of')} ${strength.length} ${t('checked members exceed 100 %')}: ${failing.map((s) => esc(tm(s.member))).join(', ')}.`
-      : `${t('All')} ${strength.length} ${t('checked members are at or below 100 %')}; ${t('highest')} ${Math.round(Math.max(...strength.map((s) => s.utilisation ?? 0)) * 100)} %.`}</p>`
+      : `${t('All')} ${strength.length} ${t('checked members are at or below 100 %')}; ${t('highest')} ${percentOf(Math.max(...strength.map((s) => s.utilisation ?? 0)))} %.`}</p>`
     : `<p>${t('No strength checks for this project.')}</p>`;
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(t('Calculation report'))} – ${esc(P.name)}</title>
