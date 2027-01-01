@@ -54,7 +54,11 @@ function lineUnder(h, R, w, zBase, off, one = null) {
   });
   const under = (c) => beams.find((x) => Math.abs(c - x.c) < x.bw / 2 - 0.5);
   const z = (c, at = c) => { const m = under(c); return (m ? m.zb : zU(at) - 41) - zBase; };
-  if (!across) return [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  if (!across) {
+    // flat over the whole thickness of the wall: clear of the rafters over its lower face too (a thick wall under a steep roof)
+    const t = refOf(w).t / 2, flat = Math.min(z(A[1]), ...[-t, t].map((d) => (under(A[1] + d)?.zb ?? zU(A[1] + d)) - zBase - 2));
+    return [[-500, flat], [w.len + 500, flat]];
+  }
   const flat = cap < Infinity ? [s.c0 + (cap - zU(s.c0)) / R.tan, s.c1 - (cap - zU(s.c0)) / R.tan] : [];
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, cOf = (u) => A[1] + sg * u;
   const cs = [A[1] - sg * 500, B[1] + sg * 500, ...flat, ...beams.flatMap((x) => [...(x.vertex ? [x.c] : []), x.c - x.bw / 2, x.c + x.bw / 2])].map(uOf).sort((p, q) => p - q);

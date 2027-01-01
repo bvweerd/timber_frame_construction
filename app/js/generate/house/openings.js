@@ -84,7 +84,9 @@ export function postOverOpening(w, p, list, studs, reach = 0) {
     n = m; x = split(...n);
   }
   const part = (f, u, k) => ({ u, half: (k * ts) / 2, wall: `${p.wall} (beside ${o.gable ? 'gable window' : 'opening'} ${o.id}, ${u < u0 ? 'start' : 'end'} side)`, N: (p.N ?? 0) * f, G: (p.G ?? 0) * f, Q: (p.Q ?? 0) * f, ...(o.gable ? {} : { jack: o.id }), ...(p.L ? { L: p.L } : {}), ...(p.fromAbove && o.gable ? { fromAbove: p.fromAbove } : {}) });
-  return [{ ...p, header: o.id, ...(o.gable ? { gable: true } : {}) }, part(x.f, x.ua, n[0]), part(1 - x.f, x.ub, n[1])];
+  // (a post past the middle of the studs of a side stands on studs of its own against the king stud, frame.js: its load goes down there)
+  const at = (u, d) => (!o.gable && (p.u - u) * d > 0 ? p.u : u);
+  return [{ ...p, header: o.id, ...(o.gable ? { gable: true } : {}) }, part(x.f, at(x.ua, -1), n[0]), part(1 - x.f, at(x.ub, 1), n[1])];
 }
 
 /** The posts whose studs stand beside an opening, named without the storey they come from. */

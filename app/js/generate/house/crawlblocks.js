@@ -83,14 +83,15 @@ export function addBlocks(h, F, g, { places, zJ, zU, lo, hi }) {
   const { b } = h, hj = zJ - zU, box = (o, a0, a1, c0, c1) => { const p = F.xy(a0, c0, zU), q = F.xy(a1, c1, zJ); b.box({ ...o, min: p.map((x, i) => Math.min(x, q[i])), max: p.map((x, i) => Math.max(x, q[i])), groups: ['structural'] }); };
   // packs of joists under a wall along them are in the way as well
   const packs = (g.packs ?? []).map((p) => [p.a0, p.a1, p.c0, p.c1]);
+  const onPack = (x, a0) => packs.some((p) => a0 < p[1] - 1 && a0 + 45 > p[0] + 1 && x.c > p[2] - 60 && x.c < p[3] + 60);
   for (const x of g.blocks ?? []) for (let i = 0; i < x.n; i++) {
-    const a0 = x.a0 + i * 45, c0 = x.c - x.d / 2; if (packs.some((p) => a0 < p[1] - 1 && a0 + 45 > p[0] + 1 && x.c > p[2] - 60 && x.c < p[3] + 60)) continue;
+    const a0 = x.a0 + i * 45, c0 = x.c - x.d / 2; if (onPack(x, a0)) continue;
     box({ name: 'Squash block', role: ROLE.squashBlock, section: `45x${x.d}`, origin: 'rule:crawl.squashBlock', element: `crawl/squash/${x.wall}/${Math.round(x.a0)}/${i}`, note: `grain vertical, under ${x.what} in wall ${x.wall}: from the floor board down to ${x.end < 0 ? 'the beam' : 'the sill, against the rim joist'}` }, a0, a0 + 45, c0, c0 + x.d);
     if (x.end >= 0) b.screw({ pos: F.xy(a0 + 22.5, x.end ? g.c1 : g.c0, zU + hj / 2), dir: F.xy(0, x.end ? -1 : 1, 0), through: 45, receive: x.d, penetration: 35, type: 'structural_screw_6', label: 'rim joist – squash block' });
     else b.screw({ pos: F.xy(a0 + 22.5, c0, zU + 45), dir: norm(F.xy(0, 0.5, -0.87)), through: 52, receive: 60, penetration: 28, type: 'structural_screw_5', label: 'squash block – beam (toe screw)' });
   }
   for (const r of g.rows ?? []) {
-    const taken = [[lo - 45, lo], [hi, hi + 45], ...places.map((a) => [a, a + 45]), ...(g.blocks ?? []).filter((x) => Math.abs(x.c - r.c) < 1).map((x) => [x.a0, x.a1]), ...packs.filter((p) => r.c > p[2] - 60 && r.c < p[3] + 60)].sort((p, q) => p[0] - q[0]);
+    const taken = [[lo - 45, lo], [hi, hi + 45], ...places.map((a) => [a, a + 45]), ...(g.blocks ?? []).filter((x) => Math.abs(x.c - r.c) < 1).flatMap((x) => Array.from({ length: x.n }, (_, i) => x.a0 + i * 45).filter((a) => !onPack(x, a)).map((a) => [a, a + 45])), ...packs.filter((p) => r.c > p[2] - 60 && r.c < p[3] + 60)].sort((p, q) => p[0] - q[0]);
     // from joist to joist, wherever the wall stands over the gap between them
     let from = taken[0][1]; const spans = [];
     for (const [p, q] of taken.slice(1)) { if (p - from >= 60 && p > r.a0 + 10 && from < r.a1 - 10) spans.push([from, p]); from = Math.max(from, q); }

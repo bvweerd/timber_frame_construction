@@ -17,7 +17,7 @@ import { hangerChecks, plateAnchors, sillAnchors, upliftPath } from './connectio
 import { plates } from './diaphragm.js';
 import { freeTops } from './walltops.js';
 import { endStuds } from './endstuds.js';
-import { studCombos, studWind } from './studloads.js';
+import { pinnedBay, studCombos, studWind } from './studloads.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 export const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -34,15 +34,18 @@ export function siteWind(h, ridge) {
  * The king and jack studs beside an opening as one pack (screwed together, frame.js): the reaction of the header, what
  * lands on the king stud, and the wind on half the opening and half a stud bay (EN 1995-1-1 6.3.2). Above the header
  * only the king stud goes on; the bending there is less.
- * @param {any} h @param {any} w wall @param {{ width: number, kind?: string }} o opening @param {any} header sized header @param {number} L clear height
+ * @param {any} h @param {any} w wall @param {{ width: number, centre?: number, u0?: number, u1?: number, kind?: string }} o opening @param {any} header sized header @param {number} L clear height
+ * @param {number} [bay] to the next stud beside it (mm), where pins made that more than the spacing
  */
-export function sideStuds(h, w, o, header, L) {
+export function sideStuds(h, w, o, header, L, bay = 0) {
   const S = h.rules.structure, l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), line = h.lineLoads?.(w) ?? { G: 0, Q: 0 };
   const uls = header.load?.uls || 1, R = header.result?.reaction ?? 0;   // the header's reaction in G and Q by its loads
   const sum = header.sums ?? { G: header.load?.G ?? 0, Q: header.load?.Q ?? 0 }, f = R / (S.safety.gamma_d[h.loads.safetyClass] * Math.max(S.combination.g_610a * sum.G, S.combination.g_610b * sum.G + S.combination.q * sum.Q) || uls);
-  const s = l.spacing / 1000, rest = w.landings ? w.rest : line;
-  const G = sum.G * f + rest.G * s / 2, Q = sum.Q * f + rest.Q * s / 2;
-  const qw = w.exterior && h.loads.wind ? studWind(S, h.loads.wind) * (o.width / 2 + l.spacing / 2) / 1000 : 0;
+  const s = Math.max(l.spacing, bay) / 1000, rest = w.landings ? w.rest : line;
+  // a truss, rafter or joist that lands on the pack itself, past the end of the header: the heavier side
+  const mid = o.u0 != null ? (o.u0 + o.u1) / 2 : w.len / 2 + o.centre, on = [-1, 1].map((d) => (w.landings ?? []).filter((x) => { const e = (x.u - mid) * d - o.width / 2; return e >= ts && e < (1 + header.jacks) * ts; }).reduce((a, x) => ({ G: a.G + x.G, Q: a.Q + x.Q }), { G: 0, Q: 0 })).reduce((a, x) => (x.G + x.Q > a.G + a.Q ? x : a));
+  const G = sum.G * f + rest.G * s / 2 + on.G, Q = sum.Q * f + rest.Q * s / 2 + on.Q;
+  const qw = w.exterior && h.loads.wind ? studWind(S, h.loads.wind) * (o.width / 2000 + s / 2) : 0;
   const cls = h.b.cat.calcClass(l.stud);
   return stud(S, { cls, b: (1 + header.jacks) * ts, h: depth, L, serviceClass: h.loads.serviceClass, combos: studCombos(h, G, Q, qw, line), plate: { cls } });
 }
@@ -82,8 +85,8 @@ function studs(h, q, members) {
     const trib = h.lineLoads ? 0 : tributary(wall, h.strips, project.building.roof, rules.framing.roof) / 1000;
     const line = h.lineLoads?.(wall) ?? { G: 0, Q: 0 };
     // a truss, rafter or joist brings its whole reaction to the stud under it (landings.js), the rest is a line load
-    const s = l.spacing / 1000, press = (x) => landingUls(h, x) / ((x.studs ?? 1) * ts + 2 * S.timber.bearing_extra_mm), P = (wall.landings ?? []).reduce((x, y) => (!x || press(y) > press(x) ? y : x), null);
-    const byLine = [(loads.gRoof * trib + line.G) * s, (loads.snow.s * trib + line.Q) * s], onStud = P ? [P.G + wall.rest.G * s, P.Q + wall.rest.Q * s] : byLine;
+    const pin = pinnedBay(h, wall, m.ref), s = Math.max(l.spacing, pin?.width ?? 0) / 1000, press = (x) => landingUls(h, x) / ((x.studs ?? 1) * ts + 2 * S.timber.bearing_extra_mm), P = (wall.landings ?? []).reduce((x, y) => (!x || press(y) > press(x) ? y : x), null);
+    const byLine = [(loads.gRoof * trib + line.G) * s, (loads.snow.s * trib + line.Q) * s], onStud = P ? [Math.max(P.G, pin?.G ?? 0) + wall.rest.G * s, Math.max(P.Q, pin?.Q ?? 0) + wall.rest.Q * s] : byLine;
     const [G, Q] = onStud[0] + onStud[1] > byLine[0] + byLine[1] ? onStud : byLine;
     // a raked wall (up to a sloping ceiling or the rafters): its longest stud
     const qw = wall.exterior ? w * s : 0, L = (wall.top ? Math.max(...wall.top.map(([, z]) => z)) : h.H) - 2 * ts;
@@ -91,24 +94,26 @@ function studs(h, q, members) {
     const cls = b.cat.calcClass(l.stud);
     const two = P && G === onStud[0] && P.studs === 2;
     const r = stud(S, { cls, b: two ? 2 * ts : ts, h: depth, L, serviceClass: loads.serviceClass, combos, plate: { cls } });
-    result(b, 'stud', `Studs, wall ${wall.id}`, `${two ? '2 × ' : ''}${l.stud.replace('x', ' × ')} ${cls} c/c ${l.spacing}, ${Math.round(L)} mm between the plates${line.G ? ', with the storey above' : ''}${P && G === onStud[0] ? `, under a ${P.what} (${P.G.toFixed(1)} + ${P.Q.toFixed(1)} kN, G + Q)` : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
+    result(b, 'stud', `Studs, wall ${wall.id}`, `${two ? '2 × ' : ''}${l.stud.replace('x', ' × ')} ${cls} c/c ${Math.round(s * 1000)}, ${Math.round(L)} mm between the plates${line.G ? ', with the storey above' : ''}${P && G === onStud[0] ? `, under a ${P.what} (${P.G.toFixed(1)} + ${P.Q.toFixed(1)} kN, G + Q)` : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), `a deeper stud or a closer spacing is needed (build-up of the wall).`, 'strength.stud');
   }
   // the king and jack studs beside the openings, the worst of each wall
   for (const wall of h.walls.filter((x) => (x.exterior || x.loadBearing) && !x.top)) {
-    const l = refOf(wall), ts = Number(l.stud.split('x')[0]);
-    const all = (h.openings.get(wall.id) ?? []).filter((o) => o.header.result).map((o) => ({ o, r: sideStuds(h, wall, o, o.header, h.H - 2 * ts) }));
+    const l = refOf(wall), ts = Number(l.stud.split('x')[0]), pin = pinnedBay(h, wall, members.get(wall.id).ref);
+    const bay = (o) => (pin ? Math.max(pin.beside(o.u0 - (o.header.jacks + 0.5) * ts, -1), pin.beside(o.u1 + (o.header.jacks + 0.5) * ts, 1)) : 0);
+    const all = (h.openings.get(wall.id) ?? []).filter((o) => o.header.result).map((o) => ({ o, r: sideStuds(h, wall, o, o.header, h.H - 2 * ts, bay(o)) }));
     if (!all.length) continue;
     const { o, r } = all.reduce((x, y) => (y.r.utilisation > x.r.utilisation ? y : x));
     result(b, 'stud', `King and jack studs, wall ${wall.id}`, `${1 + o.header.jacks} × ${l.stud.replace('x', ' × ')} ${b.cat.calcClass(l.stud)} beside opening ${o.id}, wind on ${Math.round((o.width + l.spacing) / 2)} mm`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a narrower opening is needed.', 'strength.stud');
   }
   // studs under the posts of a ridge beam: the beam reaction on as many studs as stand under the post
+  // (in an outer wall with the wind on the strip of wall it holds)
   for (const wall of h.walls.filter((x) => x.posts?.length)) {
     const l = members.get(wall.id).refLayer, [ts, depth] = l.stud.split('x').map(Number);
     for (const p of wall.posts.filter((x) => !x.header)) {
       const n = Math.round((2 * p.half) / ts), N = p.N ?? 0, cls = b.cat.calcClass(l.stud);
       if (!N) continue;
-      const r = stud(S, { cls, b: n * ts, h: depth, L: p.L ?? h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }], plate: { cls } });
-      result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a glulam post down to the slab.', 'strength.stud');
+      const r = stud(S, { cls, b: n * ts, h: depth, L: p.L ?? h.H - 2 * ts, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }, ...(wall.exterior ? studCombos(h, p.G ?? 0, p.Q ?? 0, (w * (l.spacing + (n - 1) * ts)) / 1000, h.lineLoads?.(wall) ?? {}) : [])], plate: { cls } });
+      result(b, 'stud', `Studs under ${p.wall} (wall ${wall.id})`, `${n} × ${l.stud.replace('x', ' × ')} ${cls}, N = ${N.toFixed(1)} kN${wall.exterior ? ', with the wind across the wall' : ''}`, r.checks.map((c) => ({ ...c, value: r2(c.value), limit: r2(c.limit) })), 'a deeper stud (build-up of the wall) or a glulam post down to the slab.', 'strength.stud');
     }
   }
 }

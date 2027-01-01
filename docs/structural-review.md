@@ -93,6 +93,10 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R66 | B | Pads beside two neighbouring wide openings lay in each other, each checked alone: together 102 % | one pad under both loads, its middle under theirs (`slabpads.js`); `npm run check -- clashes` |
 | R67 | B | Dormer header 38 mm into the top plate of a wall; posts of a beam beside a wall or in a door; studs missing under a refused opening; battens, backing studs and screws through or past a part | the header fits over the wall, or an error that says what to change; `npm run check -- clashes` |
 | R68 | B | Screws of a gable rafter on a 43° roof ended in the rafter (300 mm for 301 mm of timber) | the plate counted as thick as it is along the screw; `npm run check -- clashes` |
+| R69 | A | Studs taken out or moved by pins: the studs beside them were still sized for their own spacing, and a truss on a plate with no stud near was a warning | the wider strip on those studs (`studloads.js pinnedBay`); the plate is an error and a failed entry of the strength tab |
+| R70 | A | A truss, joist or post on the king stud, past the end of the header, was not counted in the studs beside the opening (d2 of the reference house in heavy snow: 55 % where it is 96 %) | `sideStuds()` takes what lands on the whole pack; `openings.js` puts it down where it stands |
+| R71 | B | Studs under a post in an exterior wall were checked without the wind across the wall; the foundation wall of a crawl space without a post near its end | both combined as for the other studs (`studCombos`); `crawlwalls.js` |
+| R72 | B | Two purlins a side, interior walls of 120 mm and very low openings left parts loose or through each other | posts flush with the pack, the wall under the ridge flat at its lowest rafter; `npm run check -- hidden` |
 
 ## Construction drawings
 

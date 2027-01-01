@@ -4,7 +4,7 @@
 // and jack studs with the calculated header, in the other layers a trimmer and a flat head; a horizontal layer
 // (service cavity, crossed insulation frame) as rows of battens with a lining around each opening. Every member is
 // screwed: studs through the plates, battens and linings into the layer behind where they cross.
-import { extent, topAt } from './plan.js';
+import { extent, refOf, topAt } from './plan.js';
 import { plateCheck, tooMuch } from './landings.js';
 import { ROLE } from '../../core/roles.js';
 import { plyPositions } from '../../structure/members.js';
@@ -114,7 +114,7 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
       // the rim joist lies under the wall line, up to its corners: at an inner corner the plate runs on past the end of the rim,
       // over the floor behind the other wall – a screw that would come there goes in just before the corner
       const overRim = (u) => Math.max(RIM_END, Math.min(w.len - RIM_END, u));
-      if (Math.abs(p) < 1 && w.exterior && floor && !w.setback) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([overRim(u), p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
+      if (Math.abs(p) < 1 && w.exterior && floor && !w.setback && !w.noRim) for (let u = a + 150; u < c - 100; u += floor.spacing ?? 600) A.screw([overRim(u), p + 22.5, ts], [0, 0, -1], { through: ts + floor.board, receive: floor.rim, penetration: 60, type: 'structural_screw_6', label: 'bottom plate – rim joist (through the floor)' });
       if (ref && !floor) b.quantity('sill_seal', (c - a) / 1000, `under the bottom plates of the ${w.exterior ? 'exterior' : 'interior'} walls${w.exterior ? '' : ' on the slab'}`);   // its anchor bolts: wallfeet.js
     }
     if (raked) rakedPlates(h, w, A, l, { u0, u1, ts, sec, groups, members, maxL, centres, joints });
@@ -148,7 +148,10 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
   // a post on a header (openings.js postOverOpening) stands over its opening, its load beside it on the jack studs
   const onHeader = posts.filter((j) => j.header && !j.gable);
   posts = posts.filter((j) => !j.header && !j.jack);
-  const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...[...backing, ...posts].map((j) => [j.u - j.half, j.u + j.half])];
+  // the part of it past the king stud stands on studs of its own: flush with the outside of the post (the top of a raked wall steps there), at
+  // least one, against the king stud
+  const past = ref ? onHeader.flatMap((j) => { const o = opens.find((x) => x.id === j.header); if (!o) return []; return [[o.u0 - kk(o), j.u - j.half, -1], [o.u1 + kk(o), j.u + j.half, 1]].filter(([king, post, d]) => (post - king) * d > 10).map(([king, post, d]) => { const n = Math.floor((Math.abs(post - king) + 0.5) / ts), from = n ? post - d * n * ts : king, m = Math.max(1, n); return { from, d, n: m, tight: Math.abs(from - king) < 1, u0: d > 0 ? from : from - m * ts }; }); }) : [];
+  const taken = [...opens.map((o) => [o.u0 - kk(o), o.u1 + kk(o)]), ...past.map((x) => [x.u0, x.u0 + x.n * ts]), ...[...backing, ...posts].map((j) => [j.u - j.half, j.u + j.half])];
   const free = (a) => a >= u0 + ts + 40 && a + ts <= u1 - ts - 40 && taken.every(([s, e]) => a + ts <= s - 5 || a >= e + 5);
   stud('End stud', 'endStud', u0, zs0, zs1);
   stud('End stud', 'endStud', u1 - ts, zs0, zs1);
@@ -185,6 +188,11 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
     if (on && last) for (let z = zs0 + 150; z < top - 100; z += 600) A.screw([a + ts, vm, z], [-1, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'post stud – post stud', pair: true });
     last = on;
   }
+  for (const x of past) for (let i = 0; i < x.n; i++) {
+    const a = x.d > 0 ? x.from + i * ts : x.from - (i + 1) * ts;
+    if (a < u0 + ts || a + ts > u1 - ts || members.some((m) => /[sS]tud$|trimmer/.test(m.role) && m.u1 > a + 1 && m.u0 < a + ts - 1) || stud('Post stud', 'postStud', a, zs0, zs1) === false) break;
+    if (i || x.tight) for (let z = zs0 + 150; z < (members.at(-1)?.z1 ?? zs1) - 100; z += 600) A.screw([x.d > 0 ? a + ts : a, vm, z], [-x.d, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: i ? 'post stud – post stud' : 'post stud – king stud', pair: true });
+  }
   for (const o of opens) openingInLayer(h, A, o, { ref, ts, depth, p, q, vm, V, zs0, zs1, centres, box, stud, members, exterior: w.exterior, wall: w.id, layer: l.role, jacks: jacks(o), k: kk(o), sec, posts: onHeader.filter((j) => j.header === o.id) });
   if (ref && plates && !raked && w.landings) underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, beside: (a, d) => { for (let z = zs0 + 150; z < zs1 - 100; z += 600) A.screw([d < 0 ? a + ts : a, vm, z], [d, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: 'stud – stud beside it (under a heavy load)', pair: true }); } });
   for (const x of pins.filter((y) => y.kind === 'noggin')) noggin(h, w, A, l, x, { members, taken, ts, vm, V, zs0, zs1, box });
@@ -202,10 +210,10 @@ export function frameVertical(h, w, A, l, opens, { ref, plates = true, backing =
  * Trusses, rafters and joists that land between two studs bend the top plate, a single 45 on the flat. Where the plate
  * does not carry them (landings.js plateCheck) a stud goes under the member (practice: *takstolen ska stå över en regel*).
  * Over an opening the header stands tight under the plate and takes them itself. A stud the user removed there is not put
- * back: a warning.
+ * back: the plate that does not carry it is an error.
  */
 function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, beside }) {
-  const blocked = new Set(), uprights = () => members.filter((m) => m.u1 - m.u0 < ts + 1 && m.z1 >= zs1 - 1 && m.z1 - m.z0 > 5).sort((p, q) => p.u0 - q.u0);
+  const l0 = refOf(w).stud.replace('x', ' × '), blocked = new Set(), uprights = () => members.filter((m) => m.u1 - m.u0 < ts + 1 && m.z1 >= zs1 - 1 && m.z1 - m.z0 > 5).sort((p, q) => p.u0 - q.u0);
   const overHeader = (a, c) => opens.find((o) => { const e = jacks(o) * ts; return a >= o.u0 - e - 1 && c <= o.u1 + e + 1; });
   for (let again = true; again;) {
     again = false;
@@ -221,7 +229,7 @@ function underLandings(h, w, { members, opens, pins, ts, zs0, zs1, stud, jacks, 
       const su = Math.min(q.u0 - ts, Math.max(p.u1, x.u - ts / 2)), rm = pins.find((y) => y.kind === 'stud.remove' && Math.abs(y.u - su) < ts);
       if (q.u0 - p.u1 < ts || rm) {
         blocked.add(x);
-        if (rm) { h.pinReport.set(rm.id, 'applied'); h.b.message('warning', `Wall ${w.id}: a ${x.what} stands on the top plate at ${Math.round(x.u)} without a stud under it; between its studs the plate reaches ${percentOf(r.result.utilisation)} % in ${r.result.governs} (EN 1995-1-1). The stud was removed by pin ${rm.id}.`, 'pin.landing'); }
+        if (rm) { h.pinReport.set(rm.id, 'applied'); const { utilisation, governs, checks } = r.result; h.b.strength.push({ kind: 'beam', member: `Top plate, wall ${w.id}, without a stud at ${Math.round(x.u)}`, section: l0, span: r.L, load: r.load, ok: false, utilisation, governs, checks }); h.b.message('error', `Wall ${w.id}: a ${x.what} stands on the top plate at ${Math.round(x.u)} without a stud under it; between its studs the plate reaches ${percentOf(r.result.utilisation)} % in ${r.result.governs} (EN 1995-1-1). The stud was removed by pin ${rm.id}.`, 'pin.landing'); }
       } else stud(`Stud under a ${x.what}`, 'stud', su, zs0, zs1);
       again = true;
     }
@@ -389,7 +397,9 @@ function openingInLayer(h, A, o, c) {
       const sk = side < 0 ? o.u0 - (i + 1) * ts : o.u1 + i * ts;
       stud('Jack stud', 'jackStud', sk, za, zh0, { above: false, below: !door });
       const outer = side < 0 ? sk - ts : sk + ts;
-      for (const dz of [-400, 0, 400]) A.screw([side < 0 ? outer : outer + ts, vm, (za + zo1) / 2 + dz], [-side, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: i === j - 1 ? 'king stud – jack stud' : 'jack stud – jack stud', pair: true });
+      // (three screws within the length of the jack stud, also beside a very low opening)
+      const reach = Math.min(400, (zh0 - za) / 2 - 60), mid = Math.max(za + 60 + reach, Math.min(zh0 - 60 - reach, (za + zo1) / 2));
+      for (const dz of [-reach, 0, reach]) A.screw([side < 0 ? outer : outer + ts, vm, mid + dz], [-side, 0, 0], { through: ts, receive: ts, penetration: 35, type: 'structural_screw_5', label: i === j - 1 ? 'king stud – jack stud' : 'jack stud – jack stud', pair: true });
     }
   }
   if (Hd.kind === 'glulam') {

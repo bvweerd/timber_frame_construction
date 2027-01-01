@@ -1,6 +1,7 @@
 // The ends of the studs of the outer walls under the wind: the screws through the plates into the end of a stud, chosen by the
 // calculation: two as in practice, two ø6, four, or an angle bracket at each end.
 import { refOf, topAt } from './plan.js';
+import { pinnedBay } from './studloads.js';
 import { result } from './bracing.js';
 import { screw, worst } from './planks.js';
 import { bracket, inRow, thicker, kingEnds, kingEndSteps, placeKingEnds, room, ROOM, ROW } from './kingends.js';
@@ -39,7 +40,7 @@ export function studEnds(h, members) {
   h.studEnds = []; h.kingEnds = []; h.moreStuds = [];
   for (const w of h.walls.filter((/** @type {any} */ x) => x.exterior)) {
     const l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), cls = b.cat.calcClass(l.stud), L = w.top ? Math.max(...w.top.map((/** @type {number[]} */ [, z]) => z)) : h.H;
-    const F = (suction * (l.spacing / 1000) * (L / 1000)) / 2, one = screw(S, 'structural_screw_5', cls, ts, 55, h, dur, true), into = screw(S, 'structural_screw_6', cls, ts, 55, h, dur, true);
+    const F = (suction * (Math.max(l.spacing, pinnedBay(h, w, members.get(w.id).ref)?.width ?? 0) / 1000) * (L / 1000)) / 2, one = screw(S, 'structural_screw_5', cls, ts, 55, h, dur, true), into = screw(S, 'structural_screw_6', cls, ts, 55, h, dur, true);
     // the edge fasteners of the sheets do not count: this force pulls them out instead of shearing them, and they hold the racking and the uplift already
     kings.push(...kingEnds(h, w, members.get(w.id).ref, { one, into, tie: screw(S, 'structural_screw_5', cls, ts, 35, h, dur), line: suction, four: depth >= DEPTH_FOR_FOUR, ts, depth, spacing: l.spacing, H: L }));
     const tries = [...(depth >= DEPTH_FOR_FOUR ? [2, 4] : [2]).flatMap((n) => [{ n, six: false, R: n * one }, { n, six: true, R: n * into }]), ...(ROW(depth) > 2 ? [{ n: ROW(depth), six: true, R: ROW(depth) * into }] : []), { n: 0, six: false, R: S.anchors.angle_bracket_shear }];

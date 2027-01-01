@@ -16,7 +16,7 @@ export function wallsAlong(h, F) {
   return h.walls.filter((w) => !w.exterior && w.loadBearing).map((w) => {
     const A = F.ac(w.a), B = F.ac(w.b), line = h.lineLoads?.(w) ?? roofLine(h, w); if (Math.abs(A[1] - B[1]) <= 1) return null;
     const standing = (w.posts ?? []).filter((p) => !p.header);
-    return { id: w.id, a: A[0], c0: Math.min(A[1], B[1]), c1: Math.max(A[1], B[1]), G: line.G + (S.dead_loads.wall * h.H) / 1000, Q: line.Q, posts: standing.map((p) => F.ac([w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u])[1]), postLoad: Math.max(0, ...standing.map((p) => p.N ?? 0)) };
+    return { id: w.id, a: A[0], c0: Math.min(A[1], B[1]), c1: Math.max(A[1], B[1]), G: line.G + (S.dead_loads.wall * h.H) / 1000, Q: line.Q, posts: standing.map((p) => F.ac([w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u])[1]), postLoad: Math.max(0, ...standing.map((p) => p.N ?? 0)), postG: Math.max(0, ...standing.map((p) => p.G ?? 0)), postQ: Math.max(0, ...standing.map((p) => p.Q ?? 0)) };
   }).filter(Boolean);
 }
 
@@ -35,7 +35,7 @@ function supports(c0, c1, posts, m) {
 export function packs(h, groups, along, hj, inside) {
   const { b, rules, loads } = h, S = rules.structure, C = rules.framing.house.crawl, I = S.imposed.floor, out = [];
   // walls on one line share their joists
-  const walls = along.reduce((/** @type {any[]} */ all, w) => { const o = all.find((x) => Math.abs(x.a - w.a) < 100); if (!o) return [...all, { ...w, spans: [[w.c0, w.c1]] }]; Object.assign(o, { id: `${o.id} + ${w.id}`, G: Math.max(o.G, w.G), Q: Math.max(o.Q, w.Q), posts: [...o.posts, ...w.posts], postLoad: Math.max(o.postLoad, w.postLoad) }); o.spans.push([w.c0, w.c1]); return all; }, []);
+  const walls = along.reduce((/** @type {any[]} */ all, w) => { const o = all.find((x) => Math.abs(x.a - w.a) < 100); if (!o) return [...all, { ...w, spans: [[w.c0, w.c1]] }]; Object.assign(o, { id: `${o.id} + ${w.id}`, G: Math.max(o.G, w.G), Q: Math.max(o.Q, w.Q), posts: [...o.posts, ...w.posts], postLoad: Math.max(o.postLoad, w.postLoad), postG: Math.max(o.postG, w.postG), postQ: Math.max(o.postQ, w.postQ) }); o.spans.push([w.c0, w.c1]); return all; }, []);
   for (const w of walls) {
     let placed = false;
     const under = (x) => !x.error && w.spans.some(([p, q]) => Math.min(q, x.c1) - Math.max(p, x.c0) > 100), clear = groups.filter((x) => under(x) && w.a > x.a0 + 110 && w.a < x.a1 - 110);
@@ -58,8 +58,10 @@ export function packs(h, groups, along, hj, inside) {
       // the ends: half the last span on each
       const all = [c0, ...pick.piers, c1], half = (i) => (all[i + 1] - all[i]) / 2000, line = { G: S.dead_loads.floor * C.joist_spacing_mm / 1000 + w.G, Q: (I.q + I.partitions) * C.joist_spacing_mm / 1000 + w.Q };
       for (const [c, m, first] of [[c0, half(0), k === 0], [c1, half(all.length - 2), k === g.n - 1]]) {
-        if (first) { out.push({ c, width: pick.n * 45, G: line.G * m, Q: line.Q * m }); continue; }
-        const beam = g.lines.find((x) => Math.abs(x.c - c) < 1), post = w.posts.some((q) => Math.abs(q - c) <= 300) ? w.postLoad : 0; if (!beam) continue;
+        // a post this close to the support has no pier of its own (supports): its load goes down here
+        const near = w.posts.some((q) => Math.abs(q - c) <= 300);
+        if (first) { out.push({ c, width: pick.n * 45, G: line.G * m + (near ? w.postG : 0), Q: line.Q * m + (near ? w.postQ : 0) }); continue; }
+        const beam = g.lines.find((x) => Math.abs(x.c - c) < 1), post = near ? w.postLoad : 0; if (!beam) continue;
         const N = (pick.member.load.uls * m) + post, e = (beam.extra ??= []).find((x) => Math.abs(x.a - pick.a) < 1);
         if (e) e.N += N; else beam.extra.push({ a: pick.a, N });
       }

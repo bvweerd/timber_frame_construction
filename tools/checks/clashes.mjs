@@ -28,7 +28,7 @@ export const checks = [
     const a = wide(0), t = a.messages.filter((x) => x.code === 'storey.postWall').map((x) => x.text).join(); internal(a, fail, 'd22 wider');
     if (!/30 mm beside the line of wall i1/.test(t) || !/make opening d22 in wall j3 narrower or move it/.test(t)) fail(`d22 wider: ${t || 'not refused'}`);
     const b = wide(300); internal(b, fail, 'd22 moved'); if (b.messages.some((x) => x.code === 'storey.postWall')) fail('d22 moved 300 mm, as the text says: still refused');
-    const c = model('storeyAndHalfPurlins', (p) => { opening(p, 'd24').width += 900; }); internal(c, fail, 'd24 wider');
+    const c = model('storeyAndHalfPurlins', (p) => { opening(p, 'd24').width += 1100; }); internal(c, fail, 'd24 wider');
     if (!c.messages.some((x) => x.code === 'storey.postWall' && /opening d24/.test(x.text))) fail('d24 wider: not refused');
   }],
   ['a mono-pitch roof on a storey and a half: purlin posts, and a roof that is refused', (fail) => {
