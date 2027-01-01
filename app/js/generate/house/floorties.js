@@ -110,7 +110,6 @@ function ends(all, j) {
       lo[k] = s - WIDE / 2; hi[k] = s + WIDE / 2; lo[o] = Math.min(f, f + d * 72); hi[o] = Math.max(f, f + d * 72);
       // the plate goes on beside the joist for the other leg
       const pl = [[0, 0, b.min[2] - 5], [0, 0, b.min[2] - 1]]; for (const p of pl) { p[k] = s; p[o] = f + d * 50; }
-      if (globalThis.DBG) for (const x of all) if (inside(x, lo, hi)) globalThis.DBG.push(`ob ${j.d.element} ${i} ${x.d.name} ${x.d.element ?? ''} ${x.b.min.map(Math.round)} ${x.b.max.map(Math.round)}  L ${lo.map(Math.round)} ${hi.map(Math.round)}`);
       return !all.some((x) => inside(x, lo, hi)) && all.some((x) => x.kind === 'timber' && [0, 1].every((i) => x.b.min[i] < pl[0][i] && x.b.max[i] > pl[0][i]) && Math.abs(x.b.max[2] - b.min[2]) < 3);
     });
     // one or more places along the support, on either side: the middle first
@@ -146,7 +145,7 @@ function joistForces(h, all, plans) {
     // the brackets that hold the back end of a cantilever down already stand there: they take its lift and the pull together
     for (const i of [0, 1]) if (need[i] > 0) need[i] += there[i].reduce((t, x) => t + x.lift, 0);
     const n = need.map((x, i) => Math.max(0, Math.ceil(x / R - 1e-9) - there[i].length)), all2 = n.map((x, i) => x + there[i].length);
-    if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i].slots.length)) { globalThis.DBG?.push(`lost ${loads.map((x) => x.p.w.id+'@'+Math.round(x.p.c)+' '+x.p.kind)} ${d.name} ${d.element} at ${E.at.map((y) => Math.round(y.s))} sm ${r2(sm/fm)} tv ${r2(tv/fv)} n ${n} slots ${E.at.map((y) => y.slots.length+(y.hung?'H':''))} need ${need.map(r2)} L ${Math.round(E.L)} H ${H}`); for (const x of loads) x.p.lost = true; continue; }
+    if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i].slots.length)) { for (const x of loads) x.p.lost = true; continue; }
     rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
     for (const i of [0, 1]) if (need[i] > 0) { rows.push({ check: `pull at the support of a joist on ${all2[i]} angle brackets, less 0.9 times the weight of the floor`, ref: 'EN 1995-1-1 8.7.2, calculation', value: r2(need[i]), limit: r2(all2[i] * R), u: need[i] / (all2[i] * R), unit: 'kN' }); ties.push({ solid, E, i, n: n[i], need: need[i] }); }
   }
