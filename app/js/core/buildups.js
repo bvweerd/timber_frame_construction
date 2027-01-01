@@ -48,7 +48,8 @@ function withFoil(project, buildUps) {
 
 /**
  * The wall build-ups of a project: with `building.sheathing: osb` every heated exterior one gets OSB on the inside of
- * its load-bearing frame, outside the vapour barrier. @param {any} project @param {any} given rules/buildups.yaml
+ * its load-bearing frame, outside the vapour barrier; `none`: never; empty: the generator adds it where the wind asks for it
+ * (generate/index.js, layout.sheathing). @param {any} project @param {any} given rules/buildups.yaml
  */
 export function projectBuildUps(project, given) {
   const buildUps = withFoil(project, given);

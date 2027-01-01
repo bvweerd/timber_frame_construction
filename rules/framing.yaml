@@ -245,6 +245,8 @@ house:
       open_gap_mm: 95               # open rise between treads at most 100 mm in a stair without risers (BFS 2024:9 2 kap. 6 §: child safety)
       dead_load_kn_m2: 0.5          # treads, cleats and strips per m² of the stair plan (40 mm pine ≈ 0.2 + cleats; on the safe side)
     source: "Svenskt Trä Träguiden (bjälklag, trapphål – växlar), BFS 2024:9 2 kap. 5–13 §§ (trappor), practice; verify per project"
+    # not the headroom of 2.00 m (https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/sammanstotning-klamning/) nor the opening of at
+    # most 100 mm between the treads (https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/trappor-ramper/): both read 2026-12-31
     verify: true
   electrical:                       # boxes and conduits of home_electrical_plans in the framing (phase 10)
     box_mm: 68                      # apparatdosa: Ø 68 hole saw, practice for Swedish wall boxes (ELKO/Schneider)
@@ -304,7 +306,15 @@ house:
     source: "bauhaus.se (Canopia Bremen 1.5 x 0.94 m, 120 kg/m2) and hornbach.se (Canopia Sophia 215 x 95 cm, 1.471 kN/m2), search results read 2026-12-26; 10 cm over the door: bygghemma.se"
     verify: true
   windows:
-    escape: {width_mm: 500, height_mm: 600, sum_mm: 1500, sill_mm: 1200, fall_mm: 5000}
+    # low_fall_mm: up to this height above the ground the room need not shut off from the stairs (13 §); roof_reach_mm: a
+    # roof within this distance in front of the wall is what one lands on (estimate)
+    # confirmed on boverket.se (page and date): escape but its roof_reach_mm, glass, child
+    confirmed:
+      escape: "BFS 2024:7 2 kap. 26 § and 7 kap. 13 and 14 §§; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/brandskydd/utrymning/antal-utrymningsvagar/, read 2026-12-31"
+      glass: "BFS 2024:9 2 kap. 30 and 31 §§; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/glassakerhet/, read 2026-12-31"
+      child: "BFS 2024:9 2 kap. 4 §; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/sakra-fonster/, read 2026-12-31"
+      daylight: "a daylight factor of 1.0 % over half of the area, BFS 2024:8 4 kap. 1 §; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/hygien-halsa-och-miljo/ljusforhallanden/, read 2026-12-31; the 10 % of glass is not"
+    escape: {width_mm: 500, height_mm: 600, sum_mm: 1500, sill_mm: 1200, fall_mm: 5000, low_fall_mm: 2000, roof_reach_mm: 1500}
     free_loss_mm: 110
     glazed_door_min_mm: 1200
     glass: {low_mm: 600, fall_mm: 2000}
@@ -322,7 +332,7 @@ house:
     screen: {guide_mm: 41, cassette_mm: 95, wide_from_mm: 2700, wide_cassette_mm: 125, min_width_mm: 800, max_width_mm: 5000, source: "Billy vertikalmarkis, product sheet April–August 2026 (read 2026-12-29)"}
     daylight_share: 0.10
     source: "BFS 2024:7, 2024:8 and 2024:9 (rinfo.boverket.se, read 2026-12-26); 10 % glass: SS 91 42 01 through Boverket's guidance to the former BBR 6:322"
-    verify: true
+    verify: [free_loss_mm, glazed_door_min_mm, daylight_share, escape.roof_reach_mm]
   # The plan as a home (generate/house/rooms.js): warnings only, the user decides. A bedroom for one bed of
   # 0.9 × 2.0 with a free strip beside it and in front of a wardrobe: about 7 m² and 2.4 m inside the walls (practice
   # after the furnishing dimensions of SS 91 42 21:2006, which BBR 3:22 points to for möblerbarhet; Boverket sets no
@@ -375,14 +385,16 @@ house:
     # intake 50 to 100 mm. Where it is depends on the exhaust: into a room with an exhaust valve (mechanical) the intake is
     # above the heater, at least 500 mm over it; without one (gravity) low beside the heater (Harvia manuals L30, Spirit, JM30
     # on manualslib.com and support.harvia.com, search results read 2026-12-31, pages not opened; Byggtjänst puts the intake
-    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice
-    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000}
+    # low beside the heater: the sheet of the heater decides). The air speed to choose the size is practice.
+    # No hole goes to the rooms of closed_to; furniture lower than low_piece_mm covers only what is lower (practice)
+    vents: {changes_per_hour: 6, speed_m_s: 2, sizes_mm: [50, 75, 100], exhaust_factor: 2, above_heater_mm: 500, low_intake_mm: 200, exhaust_mm: 300, apart_mm: 1000, low_piece_mm: 900, closed_to: [garage, meter, sauna]}
     # the openings of the air gap behind the lining, through an inner wall to the room beside it: low at the floor and high over
     # the ceiling of the sauna, so the air goes through (practice; Isover asks for a ventilated gap, not for a size)
     gap_openings: {size_mm: 100, each: 2, low_mm: [100, 200], apart_mm: 400}
     # a window lower than this over the top of the heater does not go behind it; glass lower than this over a bench is within
-    # reach of who sits there (practice)
-    window: {over_heater_mm: 300, over_bench_mm: 600}
+    # reach of who sits there (practice). Beside a window the heater keeps its side distance from the inside casing, as wide as
+    # opening_trim.casing_inside_mm
+    window: {over_heater_mm: 300, over_bench_mm: 600, casing_mm: 56}
     source: "search results read 2026-12-31, the pages themselves could not be opened: bauhaus.se/harvia (kW per m³, 1.2 m³ per m²); badhuset.se/hemmaspa and bygghemma.se guide bygga-bastu (height); shymsaunas.co.nz and sdsaustralia.com, Harvia The Wall (m³, fuses, cable, size); support.harvia.com, Ventilation i bastun; tylo.se, Bygga bastu guide, and isover.se, Bygga bastu (45 mm of wool, about 20 mm of ventilated air against an outer wall, the drain outside the sauna); Harvia manuals (foil with taped laps on the warm side, at least 10 mm of air behind a panel of 12–16 mm); the rest practice"
     date: 2026-12-31
     verify: true
@@ -410,6 +422,8 @@ house:
     source_short: "practice after SS 91 42 21"
     source: "Boverket BBR 3:22 and 6:322 (2026-12-22, https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/boverkets-byggregler/bostadsutformning/); SS 91 42 21:2006 (furnishing dimensions, not read: values are practice); SS 21054 (1.9 m under a sloping ceiling); practice"
     verify: true
+    # the wheelchair of 0.70 × 1.20, the circle of 1.30 and the passage of 0.76 m: confirmed on https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/
+    # tillganglighet-och-anvandbarhet/dimensionerande-matt/, read 2026-12-31
     # Circulation and accessibility of the entrance storey (warnings, the user decides). BFS 2024:12 (Boverkets
     # föreskrifter om byggnaders tillgänglighet och användbarhet, in force 2025-07-01; it replaces BBR 3:1, which
     # applies only to cases begun before 2025-12-01 and no later than 2026-07-01):
@@ -651,7 +665,8 @@ house_roof:
     rooms: [living, kitchen, hall]
     packages: {3540: chimney_3540, 3790: chimney_3790, 5250: chimney_5250, 6210: chimney_6210, 7160: chimney_7160, 7620: chimney_7620}
     source: "BFS 2024:7 4 kap. 8-21 §§ (rinfo.boverket.se, read 2026-12-23); Contura/NIBE, Installationsanvisning Premodul (150/280, G50, 12.5 kg/m, at most 2 m free over the last support, 400 kg on a timber floor; contura.eu, read 2026-12-23); Aduro 9-1 (150 behind, 450 beside, outlet 193 from the back at 928; bygghemma.se 2026-12-23); weight Contura 310 (product sheet, search summary)"
-    verify: true
+    confirmed: "the plate and the 1.0 m over the covering, BFS 2024:7 4 kap. 10 and 16 §§, no stove in a garage or workshop, 15 §; https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/brandskydd/uppkomst-brand/eldstader-kanaler/, read 2026-12-31"
+    verify: [body, clear, pipe, from_ridge_mm, platform_from_mm, floor_max_kg, air_duct_mm, packages]
   # solar panels (solar.js, roof.solar)
   solar:
     panel_mm: [1134, 1762]      # a common panel of 440 W
@@ -1082,7 +1097,7 @@ railing:
   height_mm: 900        # BFS 2024:9 2 kap. 11 § names no height: by the use and the height of the fall; 900 is practice in dwellings
   heights_mm: [900, 1000, 1100]
   # BFS 2024:9 2 kap. 11 §: vertical openings at most 100, at most 50 under the railing of a stair, 0.8 m that cannot be climbed
-  infill: {gap_mm: 100, under_mm: 50}
+  infill: {gap_mm: 100, under_mm: 50}   # confirmed: https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/racken-ledstanger/, read 2026-12-31
   deck_screw: {what: the deck, d_ef: 3.6, fu: 900, L: 100, spacing_mm: 60}      # structural screws 5 mm in the rim of a landing
   spacings_mm: [1000, 900, 800, 700, 600, 500, 400]
   bolt: {d: 12, washer_mm: 37, edge_mm: 45, rest_mm: 15, nut_mm: 20, lengths_mm: [120, 160, 200, 250, 280]}   # large washers ISO 7093, outside 37

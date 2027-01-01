@@ -119,14 +119,18 @@ ventilation:
   systems:
     ftx:     {name: "Balanced with heat recovery (FTX)", recovery: 0.80, sfp: 1.5}
     exhaust: {name: "Exhaust air (F)", recovery: 0, sfp: 0.6}
-  source: "BFS 2024:8 3 kap. 5 § (minimum flow); practice for the recovery (0.75–0.85) and SFP (kW per m³/s)"
-  verify: true
+  source: "BFS 2024:8 3 kap. 5 § (minimum flow), https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/hygien-halsa-och-miljo/luft/utformning/, read 2026-12-31; practice for the recovery (0.75–0.85) and SFP (kW per m³/s)"
+  verify: [systems]
 
 heating:
   # scop: delivered heat per unit of bought energy for space heating and hot water; carrier: el, district, bio
   systems:
-    # max_kw: the most the heat pump itself gives (compressor), the rest comes from its electric heater
-    exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, carrier: el, ventilation: exhaust, max_kw: 6.0, max_source: "NIBE F730 product sheet: compressor output 1.0–6.0 kW, inverter (search summary 2026-12-24); less at a small exhaust air flow"}
+    # the exhaust air heat pump takes its heat out of the air the house exhausts: flow_kw, the most its compressor gives at a
+    # flow (l/s, kW); in between on a line, below it in proportion. The two points agree with each other (45-48 W out of
+    # every l/s) and with the air: from 20 to -15 °C a l/s gives about 55 W. cop: of the compressor alone over a year, heat
+    # and hot water, set so that the reference house in Stockholm keeps the seasonal factor of practice (scop, with the
+    # electric heater in it); in a colder place the share of the heater grows and the factor drops
+    exhaust_air_heat_pump:   {name: "Exhaust air heat pump (frånluftsvärmepump)", scop: 2.3, cop: 2.32, carrier: el, ventilation: exhaust, flow_kw: [[42, 3.41], [70, 5.35]], least_flow: 21, flow_source: "product data of NIBE F730: 3.4 kW at 42 l/s, 5.35 kW at 70 l/s", verify: true}
     # the ground source and air/water heat pumps come in sizes (sizing below); min_kw of a boiler: the least it gives
     # without cycling; electric heating and district heating have no fixed size (radiators per room, a substation by the utility)
     ground_source_heat_pump: {name: "Ground source heat pump (bergvärme)",        scop: 3.3, carrier: el}
@@ -135,6 +139,11 @@ heating:
     pellets:                 {name: "Pellet boiler",                              scop: 0.85, carrier: bio, min_kw: 10, max_source: "practice: the smallest pellet boilers for houses give about 10 kW (makers' ranges 10–25 kW)", verify: true}
     direct_electric:         {name: "Direct electric heating",                    scop: 1.0, carrier: el}
   default: exhaust_air_heat_pump
+  # the days round the mean of their month (exhaustpump.js): normal, DVUT design_day standard deviations under the mean of
+  # the coldest month (5 K in Stockholm, about 7 K in Kiruna). A colder place than the reference climate is colder most of
+  # all in winter: its coldest month winter times as much as its warmest
+  top_up: {winter: 2, ground_from_share: 0.05, design_day: 2.5, least_spread_k: 2, verify: true,
+    source: "NIBE F730: A20(12)W45, max compressor frequency, 42 l/s 3.41 kW COP 2.42 (installer manual IHB EN 1934-2, dovepark.co.uk, manualslib.com 1619931) and 70 l/s 5.35 kW COP 2.43 (product sheet, assetstore.nibe.se document 22472; allvarmeteknik.se), at least 21 l/s (product sheet, byggshop.se): search summaries read 2026-12-31, not the pages; one summary gives 50 l/s for the 5.35 kW, which is more heat than that air holds. The spread of the days and the winter factor are estimates"}
   # the size of a ground source or air/water heat pump (physics.js): the output at DVUT a share of the heat loss, the rest
   # from its electric heater; the next size the makers sell (NIBE S1255/F1255 6, 12, 16 kW; air/water 6-16 kW in steps)
   sizing: {share: 0.7, energy: "90-95 %", sizes_kw: [6, 8, 10, 12, 16], systems: [ground_source_heat_pump, air_water_heat_pump],
@@ -219,17 +228,17 @@ energy_rules:
     ref: "BBR 9:2 (BFS 2020:4)"
     ep_limits: [{max_atemp: 90, ep: 100}, {max_atemp: 130, ep: 95}, {max_atemp: null, ep: 90}]
     um_max: {one: 0.30, more: 0.30}
-    small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:4 (BFS 2020:4)"}   # only Um (an annex to live in)
+    small: {max_atemp: 50, um_max: 0.33, ref: "BBR 9:2 (BFS 2020:4)"}   # only Um (an annex to live in)
     extension: {roof: 0.13, wall: 0.18, floor: 0.15, window: 1.2, door: 1.2, ref: "BBR 9:92 (BFS 2020:4)"}
     weights: {el: 1.8, district: 0.7, bio: 0.6}
-    source: "Boverket BBR 9:2 table 9:2a (BFS 2020:4)"
-    verify: true
+    source: "BBR tables 9:2a, 9:2b and 9:92 (BFS 2011:6 up to BFS 2020:4), https://www.boverket.se/resources/constitutiontextstore/bbr/PDF/konsoliderad_bbr_2011-6.pdf, read 2026-12-31"
 
 moisture:
   warm_third: 0.333          # thermal resistance on the warm side of the vapour barrier ≤ 1/3 of the total (practice)
+  rh_limit: 75               # %: BFS 2024:8 7 kap. 1 §, without a documented limit of the material (named, not computed)
   outside_open: 10           # sd inside the insulation ≥ 10 × sd outside it (practice: 'five to ten times')
-  source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BFS 2024:8 7 kap. (moisture safety)"
-  verify: true
+  source: "Svenskt Trä Träguiden 'Fukt' and ByggaF; BFS 2024:8 7 kap. 1 § (75 %), https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/hygien-halsa-och-miljo/fuktsakerhet/, read 2026-12-31"
+  verify: [warm_third, outside_open]
 
 # Sound insulation between the rooms of one dwelling (generate/house/sound.js). BBR asks nothing between the rooms of
 # one dwelling; these are estimates from tabled build-ups of the same kind (laboratory Rw, the field value R'w a few

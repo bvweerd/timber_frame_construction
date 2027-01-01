@@ -43,6 +43,7 @@ import { electrical } from './electrical.js';
 import { ceilingBattens } from './ceilingbattens.js';
 import { paint } from './paint.js';
 import { holdDownPads, placeHoldDowns } from './holddowns.js';
+import { placeStudEnds } from './studends.js';
 import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
@@ -64,8 +65,9 @@ import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
-import { fireSeparation, sourceOf } from './fire.js';
+import { fireSeparation, garageFire, sourceOf } from './fire.js';
 import { windowRules } from './windowrules.js';
+import { saunaEscape } from './saunaescape.js';
 import { fittings } from './fittings.js';
 import { doorSteps, groundLow, groundMean, prepareSlope } from './slope.js';
 import { meterRoom } from './meterroom.js';
@@ -175,7 +177,7 @@ export function generateHouse(project, rules0, b) {
   siteClimate(b, h.rules, h.project.site ?? {}, true);
   if (drawn) {
     stability(h, roof, members);
-    placeHoldDowns(h, axesOf, members);
+    placeHoldDowns(h, axesOf, members); placeStudEnds(h, axesOf, members);
     holdDownPads(h, axesOf);
     if (R.ok) suctionChecks(h, R);
     physics(h, roof, members);
@@ -207,10 +209,10 @@ export function generateHouse(project, rules0, b) {
   b.pinReport = Object.fromEntries(h.pinReport);
   roomChecks(h);
   const m2 = footprint(h, roof);
-  if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
+  if (drawn) { fireSeparation(h, R, m2, (w) => eavesLine(h, w)); garageFire(h); }
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = /** @type {any} */ (layout(h, axesOf, slabInfo, roof, top)); L.windows = windowRules(h, L); meterRoom(h, L); if (h.terrain) L.doorSteps = doorSteps(h, L); L.loadBook = loadBook(h);
+  const L = /** @type {any} */ (layout(h, axesOf, slabInfo, roof, top)); L.windows = windowRules(h, L); saunaEscape(h, L); meterRoom(h, L); if (h.terrain) L.doorSteps = doorSteps(h, L); L.loadBook = loadBook(h);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 

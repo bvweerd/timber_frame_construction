@@ -22,7 +22,7 @@ export const checks = [
   ['reference house in every exterior build-up', (fail, ctx) => {
     // the reference house in every exterior build-up: no error, no warning
     for (const bu of Object.keys(rules.buildUps).filter((k) => !rules.buildUps[k].interior && rules.buildUps[k].heated)) {
-      const p = project.referenceHouse(); p.building.buildUps.exterior = bu;
+      const p = project.referenceHouse(); p.building.buildUps.exterior = bu; p.building.sheathing = 'none';
       // a double frame without a board on its load-bearing studs does not brace: an error that names OSB, and with it none
       const bare = rackingSheets(rules.buildUps[bu].layers).length === 0;
       if (bare) {

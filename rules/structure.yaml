@@ -266,12 +266,12 @@ racking:
     gypsum:              {F_f_Rk: 0.60, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], nail: {d: 3.9, t: 12.5, fh: 10.1, fu: 600, rho_k: 350}}    # with the field at 300: about 15 fasteners per m²
     wind_barrier_gypsum: {F_f_Rk: 0.50, s: 200, gamma_M: 1.3, kmod: [0.80, 0.60], class: 2, nail: {d: 3.9, t: 9, fh: 8.0, fu: 600, rho_k: 350}}   # outside, behind the ventilated cladding
     # osb: 0.90 for the 12 mm sold before × 0.956, the ratio of the Johansen capacity (EN 1995-1-1 (8.6)) of a nail of 2.8 in C24, 2026-12-31
-    osb:                 {F_f_Rk: 0.86, s: 150, s_close: 100, gamma_M: 1.3, kmod: [0.90, 0.70], nail: {d: 2.8, t: 11, fh: 40, fu: 600, rho_k: 350}}   # s_close: where the wind asks for it
+    osb:                 {F_f_Rk: 0.86, s: 150, s_close: [100, 75, 50], gamma_M: 1.3, kmod: [0.90, 0.70], nail: {d: 2.8, t: 11, fh: 40, fu: 600, rho_k: 350}}   # s_close: where the wind asks for it; 50 is far over 10 d = 28 (table 8.2)
   # nail: the fastener and the sheet the value stands for, in C24 (rho_k 350): in a lighter class the ratio of EN 1995-1-1
   # (8.6 d, f) for the two (structure/screws.js sheetNail). fh: gypsum 3.9 d^-0.6 t^0.7 (DIN EN 1995-1-1/NA, from memory),
   # OSB 65 d^-0.7 t^0.1 (8.22)
   # sheets on the shopping list: screws or nails per m² (edges at s, the field at 300; sheets 1200 × 2500)
-  fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: 27}
+  fasteners_per_m2: {gypsum: 15, wind_barrier_gypsum: 15, osb: 20, osb_close: [27, 36, 52]}
   # the weaker of two different faces counts for 75 % only with fasteners of about the same stiffness, else 50 % (EN 1995-1-1
   # 9.2.4.2 (5)): nails in OSB beside screws in gypsum are not. Two faces alike may count in full: kept at 75 % (safe side)
   other_face: {alike: 0.75, different: 0.5}

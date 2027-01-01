@@ -7,7 +7,7 @@ import { addStorey } from '../../app/js/core/planedit.js';
 
 const evaluate = (p) => brief(run(p, cat, rules));
 const at = (p, name) => { const m = rules.climate.municipalities.find((x) => x.name === name); p.site.snowLoad = m.sk; p.site.windSpeed = m.vb; return p; };
-const twoStoreys = () => { const p = project.referenceHouse(); addStorey(p.building); return p; };
+const twoStoreys = () => { const p = project.referenceHouse(); p.building.sheathing = 'none'; addStorey(p.building); return p; };
 
 export const checks = [
   ['a fix solves its message, brings no new error and leaves the project alone', async (fail) => {
@@ -21,7 +21,7 @@ export const checks = [
       if (after.errors >= b.errors) fail(`${f.id}: ${b.errors} → ${after.errors} errors`);
       for (const x of after.messages) if (x.type === 'error' && !keys.has(messageKey(x))) fail(`${f.id}: a new error: ${x.text.slice(0, 90)}`);
     }
-    if (n < 5) fail(`${n} fixes for the racking and the studs of a second storey (expected 5)`);
+    if (n < 4) fail(`${n} fixes for the racking and the studs of a second storey (expected 4; the ends of the studs are solved by the generator)`);
     if (JSON.stringify(p) !== text) fail('the search changed the project itself');
   }],
   ['solve all: a second storey gets beams on posts under its floor, and the template for it is clean', async (fail) => {

@@ -54,14 +54,14 @@ export function edgeFastener(h, material, cls) {
 }
 
 /** The sheets that brace a wall with what each adds per metre (kN/m), the strongest first, the others by other_face (EN 1995-1-1 9.2.4.2 (4), (5)). */
-function rackingFaces(h, layers, cls, close = false) {
+function rackingFaces(h, layers, cls, close = 0) {
   const RK = h.rules.structure.racking, other = RK.other_face;
-  const f = rackingSheets(layers).map((layer) => { const { material } = layer, x = RK.sheets[material]; return { layer, material, v: x ? (edgeFastener(h, material, cls) ?? 0) / ((close && x.s_close ? x.s_close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
+  const f = rackingSheets(layers).map((layer) => { const { material } = layer, x = RK.sheets[material]; return { layer, material, v: x ? (edgeFastener(h, material, cls) ?? 0) / ((close && x.s_close ? close : x.s) / 1000) : 0 }; }).sort((p, q) => q.v - p.v);
   return f.map((x, i) => (i ? { ...x, v: (x.material === f[0].material ? other.alike : other.different) * x.v } : x));
 }
 
-/** Racking capacity of a full-height wall of these layers per metre (kN/m). cls: the class of the studs; close: OSB nailed closer at its edges. */
-export function rackingPerMetre(h, layers, cls, close = false) { return rackingFaces(h, layers, cls, close).reduce((a, x) => a + x.v, 0); }
+/** Racking capacity of a full-height wall of these layers per metre (kN/m). cls: the class of the studs; close: the spacing (mm) of the nails of OSB nailed closer at its edges, or 0. */
+export function rackingPerMetre(h, layers, cls, close = 0) { return rackingFaces(h, layers, cls, close).reduce((a, x) => a + x.v, 0); }
 
 /**
  * The wind force a wall takes (kN, design), the largest of the two wind directions with the twist of the building

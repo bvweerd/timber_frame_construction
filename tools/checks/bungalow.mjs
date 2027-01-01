@@ -12,8 +12,8 @@ export const checks = [
   ['the bungalow: no error, racking with margin, walls U ≈ 0.10', (fail) => {
     const m = make();
     if (errors(m).length) fail(errors(m)[0].text);
-    // the most loaded wall with the twist on it and the screws in studs of C14 (45 × 70): 92 % for wall west; was ≤ 90 %
-    for (const s of m.strength.filter((x) => x.kind === 'racking')) if (!(Math.round(s.utilisation * 100) <= 97)) fail(`${s.member}: ${Math.round(s.utilisation * 100)} %, wanted ≤ 97 %`);
+    // the most loaded wall with the twist on it and the screws in studs of C14 (45 × 70): OSB on the two gables
+    for (const s of m.strength.filter((x) => x.kind === 'racking')) if (!(Math.round(s.utilisation * 100) <= 90)) fail(`${s.member}: ${Math.round(s.utilisation * 100)} %, wanted ≤ 90 %`);
     const W = m.physics.elements.filter((e) => e.kind === 'wall'), U = W.reduce((a, e) => a + e.A * e.U, 0) / W.reduce((a, e) => a + e.A, 0);
     if (!(U <= 0.105)) fail(`walls: U ${U.toFixed(3)} over their area, wanted ≈ 0.10`);
   }],
@@ -53,7 +53,7 @@ export const checks = [
     // frame.js frameVertical: a stud of the service layer half past the end of the crossed layer gets a second one beside it
     const c = [[-6000, -4000], [6000, -4000], [6000, 4000], [0, 4000], [0, 0], [-6000, 0]], p = project.bungalowTorsby();
     Object.assign(p.building, { walls: c.map((q, i) => ({ id: `e${i}`, a: q, b: c[(i + 1) % 6], exterior: true })), openings: [], rooms: [] });
-    p.building.buildUps.exterior = 'wall_passive_460'; Object.assign(p.building.roof, { loft: null, structure: 'truss', collar: false });
+    p.building.buildUps.exterior = 'wall_passive_460'; p.building.sheathing = 'none'; Object.assign(p.building.roof, { loft: null, structure: 'truss', collar: false });
     const m = run(p, cat, rules).model;
     for (const x of m.messages) if (/^check\./.test(x.code)) fail(x.text);
     if (!m.fixings.some((f) => /inner corner/.test(f.label ?? ''))) fail('no second stud at the inner corner');

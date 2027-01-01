@@ -30,6 +30,7 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **The plate that carries the wind** (`diaphragm.js`): the ceiling and the floor are taken whole, without the stairs opening, a hatch or an interior
   wall that interrupts them; chords over the walls are checked only for the straps of an open roof. Straps are calculated for trusses on one
   gable or mono-pitch roof; other roofs without a ceiling are an error. The upper storey under a tie roof is left to the engineer (a message says so).
+- **Automatic OSB** is 11 mm the clear widths in the plan editor do not know of: choose the OSB there for exact widths.
 - **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
   A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
 - **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
@@ -61,7 +62,16 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   sized), no wood-fired heater, and one maker's range of heaters up to 14 m³. Points of an electrical plan inside a sauna are not checked,
   the budget counts its paint and trim as in any room, and its joists have a largest span from practice, not a calculation. Under a sloping ceiling its height is that of the lowest
   corner, so a room with a knee wall gets no sauna. The guard rail of the heater, duckboards and the trim of its door and windows through the lining are not counted.
-  Its vents and gap openings are not checked against the fire or sound classes of the walls.
+  The choice of the vents knows the proposed furniture, not yours. Their holes are named but not taken off in the racking of the walls. They are not checked against the fire or sound classes of the walls.
+
+## Fire, moisture and energy
+
+- Moisture: condensation in January and the place of the vapour barrier; no mould over the year, no summer in a crawl space, no cold attic by
+  hour. The app says so in an info (`moisture.scope`, `.attic`, `.crawl`).
+- A garage in or against a home: the app names what must be EI 30, but does not design the ceiling, the door or the penetrations.
+- The way out through a window: the ground under it and the handle are not checked. Two ways out are asked on the ground storey too, more
+  than BFS 2024:7 7 kap. 11 § asks of a dwelling. A wood stove in a sauna gets no message.
+- The electric heater of an exhaust air heat pump: no monthly temperatures per municipality; they are estimated from Fgeo.
 
 - Paint, floor finish, skirting and the filling of the joints inside are in the budget, not on the shopping list; the last steps say so.
 - The cover batten nails (35 per m², Svenskt Trä as quoted by a search result) look high for battens c/c 600; the source itself was not read.

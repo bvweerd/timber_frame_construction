@@ -171,4 +171,5 @@ An audit of the sideways load path, recalculated by hand; the checks are in `too
 | U3 | A | The ceiling and the floor were taken as stiff plates without a check | shear calculated, closer screws where it asks for them (`diaphragm.js`) |
 | U7 | A | Mono-pitch roofs took the wind and the uplift of a gable roof | own coefficients, the high wall in the wind, straps and anchors along the walls |
 | U9 | A | The garden shed had no wind calculation; its cladding braces nothing | strap crosses, hold-down and pads under the piers (`shedwind.js`) |
+| U10 | A | In windy places the reference house failed on racking and on two screws per stud end | OSB added by itself where nobody chose, nails c/c 100, 75 or 50, four screws or an angle bracket at the stud ends (`studends.js`), Solve for hold-downs and the ceiling; every municipality at terrain 0–IV is checked (`climate.mjs`) |
 | W1, W2, W5, W6 | B | Uplift beside wide openings and under an attic truss, the weight of a partition on its hold-down, kmod of the sheets | per wall and storey; partition 0.22 kN/m²; √(kmod timber · kmod sheet), a second face of another kind at 50 % |

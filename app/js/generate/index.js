@@ -12,6 +12,11 @@ import { shedWind } from './shedwind.js';
 import { units, summary } from './summary.js';
 import { generateHouse } from './house/index.js';
 import { generateCarport } from './carport/index.js';
+import { percentOf } from '../core/rounding.js';
+
+const WIND_KIND = /^(racking|anchor|joint)$/;
+/** The errors OSB on the outer walls can take away. */
+const WIND = /^strength\.(racking|stud|holdDown|anchor|diaphragm)$/;
 
 /** Plan extent [x0, y0, x1, y1] of everything above the top of the walls (the roof with its overhangs). */
 function roofOutline(b, zTop) {
@@ -21,6 +26,35 @@ function roofOutline(b, zTop) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** A house or a carport in a builder; what cannot be generated is an error of the model. @param {any} make @param {any} project @param {any} rules @param {any} b */
+function built(make, project, rules, b) {
+  try {
+    const r = make(project, rules, b);
+    b.members = r.members; b.loads = r.loads; b.layout = r.layout;
+  } catch (e) {
+    b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');
+    b.exception = e;
+  }
+  return b;
+}
+
+/**
+ * The house as the project has it, and where the wind asks more than its walls hold while nobody chose their bracing
+ * (`building.sheathing` empty: automatic), the same house with OSB on the studs of the outer walls, if that takes errors away.
+ * The project is not changed; layout.sheathing says what was built. @param {any} project @param {any} rules @param {() => any} fresh a new builder
+ */
+function bracedHouse(project, rules, fresh) {
+  const b = built(generateHouse, project, rules, fresh()), errors = (/** @type {any} */ m) => m.messages.filter((/** @type {any} */ x) => x.type === 'error');
+  const wind = errors(b).filter((/** @type {any} */ x) => WIND.test(x.code));
+  if (!wind.length || !project.heated || project.building.sheathing) return b;
+  const o = built(generateHouse, { ...project, building: { ...project.building, sheathing: 'osb' } }, rules, fresh());
+  if (o.exception || errors(o).length >= errors(b).length) return b;
+  const worst = Math.max(...b.strength.filter((/** @type {any} */ x) => WIND_KIND.test(x.kind) && !x.ok).map((/** @type {any} */ x) => x.utilisation));
+  o.layout.sheathing = 'osb';
+  o.message('info', `Bracing of the exterior walls, chosen automatically: OSB 11 mm on the inside of the studs. With the wind barrier board alone the wind here reaches ${percentOf(worst)} % of what the walls hold. Choose the bracing in the settings of the house to decide it yourself.`, 'choice.sheathing');
+  return o;
+}
+
 /**
  * @param {import('../core/project.js').Project} project
  * @param {import('../core/catalog.js').Catalog} cat
@@ -28,17 +62,10 @@ function roofOutline(b, zTop) {
  * @returns {any} the builder with the results (types.d.ts Model once it is frozen)
  */
 export function generate(project, cat, rules) {
-  const b = /** @type {any} */ (new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial }));
-  if (project.kind === 'house' || project.kind === 'carport') {
-    try {
-      const r = /** @type {any} */ ((project.kind === 'house' ? generateHouse : generateCarport)(project, rules, b));
-      b.members = r.members; b.loads = r.loads; b.layout = r.layout;
-    } catch (e) {
-      b.message('error', `The building could not be generated: ${e.message}`, 'generate.exception');
-      b.exception = e;
-    }
-    return b;
-  }
+  const fresh = () => /** @type {any} */ (new Builder(cat, { groups: ['structural', 'treated', 'decking', 'boards', 'battens', 'glulam'], fastenerMaterial: project.settings.fastenerMaterial }));
+  if (project.kind === 'house') return bracedHouse(project, rules, fresh);
+  if (project.kind === 'carport') return built(generateCarport, project, rules, fresh());
+  const b = fresh();
   try {
     const c = layout(project, rules, b);
     Object.assign(c, foundation(c));

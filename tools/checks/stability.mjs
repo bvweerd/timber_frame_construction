@@ -89,4 +89,34 @@ export const checks = [
     if (!m.shapes.some((x) => x.role === 'windStrap') || !m.quantities.get('wind_strap_40')) fail('shed: no straps in its walls');
     if (!m.steps.some((x) => /Wind bracing, before the cladding/.test(x.text ?? x))) fail('shed: no step for the straps');
   }],
+  ['stability: the ends of the studs get the screws or the bracket the wind asks for', (fail) => {
+    const make = (/** @type {number} */ v, /** @type {string} */ terrain, /** @type {string} */ bu) => { const p = project.referenceHouse(); Object.assign(p.building, { sheathing: 'none', buildUps: { ...p.building.buildUps, exterior: bu } }); Object.assign(p.site, { windSpeed: v, terrain, snowLoad: 1.5 }); return model(p); };
+    // by hand: qp 0.540 · 1.365 · (1.2 + 0.2) · 0.6 · 2.5 / 2 = 0.774 kN; two screws of 0.27 hold 0.55, four 1.09
+    const a = make(27, 'III', 'wall_standard_195'), r = row(a, /^Stud ends/, /four screws/), screws = (/** @type {any} */ m) => m.fixings.filter((/** @type {any} */ f) => /third and fourth/.test(f.label ?? '')).length;
+    about(fail, 'stud end (kN)', r?.value, 0.774); about(fail, 'four screws (kN)', r?.limit, 1.09);
+    if (!screws(a) || screws(a) % 2 || !a.steps.some((x) => /four screws ø5/.test(x.text ?? x))) fail(`${screws(a)} extra screws drawn, or no step`);
+    if (screws(model(project.referenceHouse()))) fail('extra screws at 24 m/s, where two hold');
+    // a stud of 170 has no room for four in a row: a bracket at each end
+    const c = make(27, '0', 'wall_standard_170'), n = c.items.find((/** @type {any} */ x) => x.id === 'angle_bracket_70')?.count ?? 0;
+    if (!row(c, /^Stud ends/, /angle bracket 70/) || n < 60) fail(`studs of 170 on the open coast: ${n} brackets`);
+    for (const m of [a, c]) for (const x of m.messages) if (/^(check|material)\./.test(x.code)) fail(x.text);
+  }],
+  ['stability: the runners of the wind bracing in an insulated wall, beside an inner wall and in garages', (fail) => {
+    const box = (/** @type {any} */ d) => { const V = [...d.bottom, ...d.top]; return [0, 1, 2].map((i) => [Math.min(...V.map((v) => v[i])), Math.max(...V.map((v) => v[i]))]); };
+    const look = (/** @type {string} */ name, /** @type {any} */ p) => {
+      const m = model(p), all = m.parts.map(box), runs = m.parts.filter((/** @type {any} */ d) => d.name === 'Wind bracing runner');
+      if (!runs.length) fail(`${name}: no runner`);
+      for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) && x.type !== 'info') fail(`${name}: ${x.text}`);
+      // every end stands against timber: a plate, a batten on it or the next runner
+      for (const r of runs.map(box)) {
+        const k = r[0][1] - r[0][0] > r[1][1] - r[1][0] ? 0 : 1, c = 1 - k;
+        for (const e of [0, 1]) if (!all.some((/** @type {number[][]} */ q) => Math.abs(q[k][1 - e] - r[k][e]) < 1 && q[c][0] < r[c][1] - 5 && q[c][1] > r[c][0] + 5 && q[2][0] < r[2][1] - 5 && q[2][1] > r[2][0] + 5)) fail(`${name}: a runner ends at ${Math.round(r[k][e])} against nothing`);
+      }
+    };
+    for (const k of /** @type {const} */ (['annex', 'referenceHouse', 'monoHouse', 'bungalowTorsby', 'twoStorey'])) { const p = project[k](); p.heated = false; look(`${k}, unheated`, p); }
+    for (const [x, y] of [[0.7, 0.7], [1, 1.4], [2, 1.2]]) for (const shape of ['gable', 'mono']) {
+      const p = project.garage(); for (const w of p.building.walls) for (const e of ['a', 'b']) w[e] = [w[e][0] * x, w[e][1] * y];
+      p.building.openings = []; Object.assign(p.building.roof, { shape, pitch: shape === 'mono' ? 8 : 18 }); look(`garage ${x} × ${y}, ${shape}`, p);
+    }
+  }],
 ];

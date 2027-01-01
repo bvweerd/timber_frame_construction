@@ -24,6 +24,8 @@ const SETS = {
   hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'], meter: () => ['panel'],
 };
 
+/** A piece that stands higher than a worktop; the kitchen for its wall cupboards. @param {string} kind */
+export const isTall = (kind) => kind === 'kitchen' || !!PIECE[kind]?.tall;
 /** Rooms with a place to wash: a shower, or the bathtub the user chose (room.bath). @param {any} room */
 export const hasBath = (room) => /^bathroom/.test(room.type ?? '');
 /** Rooms whose furnishing holds a kitchen. @param {any} room */

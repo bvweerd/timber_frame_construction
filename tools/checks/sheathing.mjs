@@ -25,7 +25,7 @@ export const checks = [
     for (const make of ['referenceHouse', 'annex', 'storeyAndHalf', 'bungalowTorsby', 'crawlHouse', 'angled']) for (const some of ['x', 'y', 'one', 'not']) {
       const p = make === 'angled' ? angled() : project[make](), all = outer(p), dir = (w) => (w.a[1] === w.b[1] ? 'x' : 'y'), base = p.building.sheathing;
       const pick = some === 'one' ? all.slice(0, 1) : some === 'not' ? all.slice(1, 2) : all.filter((w) => dir(w) === some);
-      if (some === 'not') p.building.sheathing = 'osb'; else delete p.building.sheathing;
+      p.building.sheathing = some === 'not' ? 'osb' : 'none'; for (const w of all) delete w.sheathing;
       for (const w of pick) w.sheathing = some === 'not' ? 'none' : 'osb';
       const q = structuredClone(p); for (const w of outer(q)) delete w.sheathing;
       const m = run(p, cat, rules).model, ref = run(q, cat, rules).model, name = `${make}, ${some}${base ? '' : ' (from the wind barrier)'}`;

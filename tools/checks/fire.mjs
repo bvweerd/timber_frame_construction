@@ -24,4 +24,22 @@ export const checks = [
     if (warned(near(project.garage(), 6000, 'left')).length !== 1) fail('the uninsulated garage wall passes as EI 30');
     const far = near(project.referenceHouse(), 9000, 'left'); if (far.steps.some((x) => x.startsWith('Fire'))) fail('a separation at 9 m');
   }],
+  ['a garage in or against a home: its own fire compartment, a warning', (fail) => {
+    const of = (p) => run(p, cat, rules).model.messages.filter((x) => x.code === 'fire.garage'), as = (p) => { const r = p.building.rooms.find((x) => x.id === 'r4'); r.type = 'garage'; r.name = 'Garage'; return p; };
+    const a = of(as(project.referenceHouse())), w = a.filter((x) => x.type === 'warning').map((x) => x.text).join(' ');
+    if (!/EI 30/.test(w) || !/walls i1, i4/.test(w) || !/\bd4 as fire-rated/.test(w) || !/ceiling/.test(w) || !/pipe, duct and cable/.test(w) || !/cannot be EI 30/.test(w)) fail(`in the house: ${w || 'nothing'}`);
+    const p = as(project.referenceHouse()); p.building.buildUps.interior = 'interior_95';
+    if (!of(p).some((x) => x.type === 'info' && /i1, i4 .*can be EI 30/.test(x.text)) || of(p).some((x) => /cannot be/.test(x.text))) fail('walls of 95 with plasterboard on both sides are not said to be possible');
+    const e = project.garage(); e.settings.buildingType = 'extension'; e.building.walls[2].existing = true; e.building.roof.ridge = 'y';
+    if (!of(e).some((x) => x.type === 'warning' && /wall north of the existing house/.test(x.text))) fail('against an existing house: no warning');
+    for (const make of ['garage', 'referenceHouse', 'extension']) if (of(project[make]()).length) fail(`${make}: a message about a garage`);
+  }],
+  ['8 m to other buildings for an annex, and a house near the boundary', (fail) => {
+    const asked = (p) => run(p, cat, rules).model.messages.filter((x) => x.code === 'fire.distance' && /no distance to another building/.test(x.text)).length;
+    for (const [make, n] of [['annex', 1], ['garage', 1], ['referenceHouse', 0]]) if (asked(project[make]()) !== n) fail(`${make}: ${asked(project[make]())} messages about 8 m`);
+    const p = project.annex(); p.site.neighbour = { distance: 9000, side: 'left' }; if (asked(p)) fail('asked with the distance known');
+    // 12.0 m of framing and 0.1 m of wall outside it on each side, on a plot of 14 m: 0.9 m
+    const near = (width) => { const q = project.referenceHouse(); if (width) q.site.plot = { width, depth: 32000 }; return run(q, cat, rules).model.messages.filter((x) => x.code === 'site.boundary').map((x) => `${x.type} ${/stands ([\d.]+) m/.exec(x.text)?.[1]}`).join(); };
+    if (near(14000) !== 'info 0.9' || near(24000) || near(0)) fail(`14 m: ${near(14000)}; 24 m: ${near(24000)}; no plot: ${near(0)}`);
+  }],
 ];
