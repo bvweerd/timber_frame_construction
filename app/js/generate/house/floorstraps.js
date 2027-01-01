@@ -3,7 +3,7 @@
 // 1995-1-1 8.3.1, 8.7). Where no stud stands there one is added when its place is free; where the wall has no wall under
 // it the joists of the floor take it (floorties.js). Called by holddowns.js.
 import { ROLE } from '../../core/roles.js';
-import { norm } from '../../core/geometry.js';
+import { bounds, norm } from '../../core/geometry.js';
 import { result } from './bracing.js';
 import { refOf } from './plan.js';
 import { inWall, plateClass, solids } from './wallfix.js';
@@ -66,17 +66,33 @@ function plateStraps(h, lifts, axesOf, members) {
     if (!mine.length || !axesOf[w.id]) continue;
     const studs = m.ref.filter((x) => x.u1 - x.u0 < 100 && x.z1 - x.z0 > h.H - 200).map((x) => (x.u0 + x.u1) / 2).sort((a, c) => a - c), opens = h.openings.get(w.id) ?? [], load = new Map(), bolts = [];
     const bolt = plateAnchors(h, w).item === 'expansion_bolt_120' ? X.expansion_bolt_tension : 0, W = ((l.q - l.p) * 45 ** 2) / 6, t = S.timber[plateClass(h, w)], fd = (kmod * t.f_m_k) / t.gamma_M;
-    for (const x of mine) {
-      const where = `wall ${w.id} at ${Math.round(x.u)} mm`, near = studs.find((u) => Math.abs(u - x.u) < 50), a = studs.filter((u) => u <= x.u).at(-1), c = studs.find((u) => u > x.u), on = near !== undefined ? [[near, 1]] : a === undefined || c === undefined ? [[a ?? c, 1]] : [[a, (c - x.u) / (c - a)], [c, (x.u - a) / (c - a)]];
-      // the top plate on the flat between the two studs with a strap, or past the last one
-      let M = near !== undefined ? 0 : on.length > 1 ? (x.need * (x.u - a) * (c - x.u)) / (c - a) : x.need * Math.abs(x.u - on[0][0]);
-      // over a wide opening: the plate screwed down to the header under it, beside the joist and at both ends, so the header takes the bending
-      const under = M * 1000 > W * fd ? m.ref.filter((y) => y.role === 'header' && y.u0 < x.u - 200 && y.u1 > x.u + 200 && Math.abs(y.z1 - (h.H - 45)) < 3) : [], hd = under[Math.floor(under.length / 2)];
+    // the two studs with a strap beside a joist, the bending of the top plate between them and the header under it where that is too much
+    const spans = mine.map((x) => {
+      const near = studs.find((u) => Math.abs(u - x.u) < 50), a = studs.filter((u) => u <= x.u).at(-1), c = studs.find((u) => u > x.u), on = near !== undefined ? [[near, 1]] : a === undefined || c === undefined ? [[a ?? c, 1]] : [[a, (c - x.u) / (c - a)], [c, (x.u - a) / (c - a)]];
+      const M = near !== undefined ? 0 : on.length > 1 ? (x.need * (x.u - a) * (c - x.u)) / (c - a) : x.need * Math.abs(x.u - on[0][0]);
+      const under = M * 1000 > W * fd ? m.ref.filter((y) => y.role === 'header' && y.u0 < x.u - 200 && y.u1 > x.u + 200 && Math.abs(y.z1 - (h.H - 45)) < 3) : [];
+      return { x, on, M, hd: under[Math.floor(under.length / 2)] };
+    }), heads = new Map();
+    // the plate screwed down to a header, clear of the screws that are there: the middle of the screws placed
+    const down = (hd, list) => {
+      const v = (hd.v0 + hd.v1) / 2, at = list.map(([u, d]) => {
+        const ok = (q) => { const p = axesOf[w.id].p(q, v, h.H); return q > hd.u0 + 40 && q < hd.u1 - 40 && !b.fixings.some((y) => Math.abs(y.pos[2] - p[2]) < 60 && Math.hypot(y.pos[0] - p[0], y.pos[1] - p[1]) < 42); };                      // 7 d
+        let q = u; for (let k = 0; k < 300 && !ok(q); k += 5) q += 5 * d;
+        axesOf[w.id].screw([q, v, h.H], [0, 0, -1], { through: 45, receive: 150, penetration: 60, type: 'structural_screw_6', label: 'top plate – header (the joists on it lift)' });
+        return q;
+      });
+      return at.reduce((t, q) => t + q, 0) / at.length;
+    };
+    for (const { x, on, M: M0, hd } of spans) {
+      const where = `wall ${w.id} at ${Math.round(x.u)} mm`;
+      let M = M0;
+      // over a wide opening: the plate screwed down to the header beside the joist, and once at both ends of the header for all joists on it, so the header takes the bending
       if (hd) {
-        const n = Math.max(2, Math.ceil(x.need / X.floor_screw_withdrawal - 1e-9)), half = Math.ceil(n / 2), set = Array.from({ length: half }, (_, k) => 50 * k);
-        for (const u of [...set.flatMap((d) => [x.u - 60 - d, x.u + 60 + d]), ...set.flatMap((d) => [hd.u0 + 50 + d, hd.u0 + 50 + d + 25, hd.u1 - 50 - d, hd.u1 - 75 - d])]) axesOf[w.id].screw([u, (hd.v0 + hd.v1) / 2, h.H], [0, 0, -1], { through: 45, receive: 150, penetration: 60, type: 'structural_screw_6', label: 'top plate – header (the joists on it lift)' });
-        rows.push({ kind: 'header', check: `${2 * half} screws from the top plate down into the header beside the joist, ${where}`, ref: 'EN 1995-1-1 8.7.2', value: r2(x.need), limit: r2(2 * half * X.floor_screw_withdrawal), u: x.need / (2 * half * X.floor_screw_withdrawal), unit: 'kN' });
-        M = Math.max(...on.map(([u, f]) => f * x.need * Math.min(Math.abs(hd.u0 + 125 + 50 * half - u), Math.abs(hd.u1 - 125 - 50 * half - u))));
+        const same = spans.filter((y) => y.hd === hd), half = (F) => Math.ceil(Math.max(2, Math.ceil(F / X.floor_screw_withdrawal - 1e-9)) / 2), n = half(x.need), ks = (k) => Array.from({ length: k }, (_, q) => q);
+        if (!heads.has(hd)) { const k = 2 * half(same.reduce((t, y) => t + y.x.need, 0)); heads.set(hd, [down(hd, ks(k).map((q) => [hd.u0 + 50 + 45 * q, 1])), down(hd, ks(k).map((q) => [hd.u1 - 50 - 45 * q, -1]))]); }
+        down(hd, ks(n).flatMap((q) => [[x.u - 60 - 50 * q, -1], [x.u + 60 + 50 * q, 1]]));
+        rows.push({ kind: 'header', check: `${2 * n} screws from the top plate down into the header beside the joist, ${where}`, ref: 'EN 1995-1-1 8.7.2', value: r2(x.need), limit: r2(2 * n * X.floor_screw_withdrawal), u: x.need / (2 * n * X.floor_screw_withdrawal), unit: 'kN' });
+        M = Math.max(...on.map(([u]) => same.reduce((t, y) => t + y.x.need * (y.on.find(([q]) => q === u)?.[1] ?? 0), 0) * Math.min(...heads.get(hd).map((/** @type {number} */ q) => Math.abs(q - u)))));
       }
       if (M) rows.push({ kind: 'plate', check: `top plate pulled up between the straps, ${where}`, ref: 'EN 1995-1-1 6.1.6', value: r2((1000 * M) / W), limit: r2(fd), u: (1000 * M) / W / fd, unit: 'N/mm²' });
       for (const [u, f] of on) load.set(u, (load.get(u) ?? 0) + f * x.need);
@@ -90,6 +106,7 @@ function plateStraps(h, lifts, axesOf, members) {
     }
     for (const [u, F] of load) { rows.push({ kind: 'strap', check: `steel strap from the top plate over the stud, wall ${w.id} at ${Math.round(u)} mm`, ref: 'EN 1995-1-1 8.2.3', value: r2(F), limit: X.tension_strap, u: F / X.tension_strap, unit: 'kN' }); if (F > X.tension_strap) lost.push(`wall ${w.id} at ${Math.round(u)} mm (${F.toFixed(1)} kN)`); }
     (h.straps ??= []).push({ wall: w.id, at: [...load.keys()], why: 'the joists lift under the end of a sheathed panel above' });
+    (h.liftLoads ??= []).push(...[...load].map(([u, F]) => ({ wall: w.id, u, F })));      // the bottom plate under the straps: wallfeet.js
     (h.liftBolts ??= []).push(...bolts.map((u) => ({ wall: w.id, u })));       // placed by wallfeet.js
   }
   const top = (kind) => rows.filter((r) => r.kind === kind && !(r.u > 1)).reduce((a, r) => (!a || r.u > a.u ? r : a), null), shown = [top('strap'), top('plate'), top('header'), top('weight')].filter(Boolean).map(({ kind: _, ...r }) => r);
@@ -143,7 +160,9 @@ export function tensionStraps(h, axesOf, members) {
       // beside the openings on the studs next to them, two where one does not carry the half of the roof over it
       if (cc < Infinity) for (const o of opens) for (const [e, d] of [[o.u0, -1], [o.u1, 1]]) for (const u of studs.filter((x) => d * (x - e) > 0 && d * (x - e) < 700).sort((a, c) => d * (a - c)).slice(0, sides.find((x) => x.opening === o.id)?.straps ?? 1)) us.add(u);
       if (cc < Infinity) for (const [i, u] of studs.entries()) { const last = Math.max(...[...us].filter((x) => x <= u)), next = Math.min(...[...us].filter((x) => x > u)); if (i + 1 < studs.length && next - last > cc && studs[i + 1] - last > cc) us.add(u); }
-      for (const u of us) h.b.hardware({ id: 'tension_strap', pos: A.p(u, l.p - 1, H / 2), n: A.d(0, -1, 0), axis: [0, 0, 1], size: [H - 10, 40, 2], label: 'steel strap', note: cc < Infinity ? `from the top plate over a stud to the bottom plate, at most ${cc} c/c and beside the openings (${why.join('; ')})` : `from the top plate over a stud to the bottom plate (${why.join('; ')})` });
+      // where a strap past the floor comes down on that face of the stud: on the other face
+      const past = h.b.shapes.filter((d) => d.hardware?.id === 'floor_strap').map((d) => bounds([d])), taken = (u) => { const P = A.p(u - 20, l.p - 3, 0), Q = A.p(u + 20, l.p + 1, H), lo = P.map((v, i) => Math.min(v, Q[i])), hi = P.map((v, i) => Math.max(v, Q[i])); return past.some((y) => [0, 1, 2].every((i) => y.max[i] > lo[i] - 1 && y.min[i] < hi[i] + 1)); };
+      for (const u of us) { const other = taken(u); h.b.hardware({ id: 'tension_strap', pos: A.p(u, other ? l.q + 1 : l.p - 1, H / 2), n: A.d(0, other ? 1 : -1, 0), axis: [0, 0, 1], size: [H - 10, 40, 2], label: 'steel strap', note: cc < Infinity ? `from the top plate over a stud to the bottom plate, at most ${cc} c/c and beside the openings (${why.join('; ')})` : `from the top plate over a stud to the bottom plate (${why.join('; ')})` }); }
       return { wall: id, u: [...us].sort((a, c) => a - c) };
     });
   }

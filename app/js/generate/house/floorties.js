@@ -14,6 +14,8 @@ import { inWall, nogginRule } from './wallfix.js';
 /** The width of an angle bracket 70. */
 export const WIDE = 55;
 const T = 45, ROD = 42, CLEAR = 30, LEAN = 46, OUT = 15, STEP = 20, TOP = 30, UNDER = 20, LEG = 70, APART = 58, r2 = (x) => Math.round(x * 100) / 100;
+/** What a bracket at the foot of a block takes of the pull there: it stands nearer to it than the joist and its bracket give way together. */
+const FOOT = 2 / 3;
 /** The one bracket of these joints, here and on the plates under the joists: its screws hold where it is pulled off. */
 export const BRACKET = { id: 'angle_bracket_70_screwed', width: WIDE, label: 'angle bracket 70, connector screws' };
 /** @param {any[]} near @param {number[]} box u0, u1, v0, v1, z0, z1 @param {any[]} [not] @param {boolean} [fittings] hardware counts too */
@@ -127,13 +129,14 @@ function ends(all, j) {
 
 /**
  * The brackets at the foot of a block that stands on a top plate itself, one near each end beside the corner brackets: for a
- * joist with no room for enough brackets of its own. They take half of what the block gives that joist.
- * @param {any[]} all @param {any} p the plan @returns {any[]} per end { c, nA, d: the plate, at, b }, or undefined
+ * joist with no room for enough brackets of its own. They take two thirds of what the block gives that joist.
+ * @param {any[]} all @param {any} p the plan @param {number} R what a bracket holds @returns {any[]} per end { c, nA, d: the plate, at, b }, or undefined
  */
-function feet(all, { kind, box, A, to, d }) {
+function feet(all, { kind, box, A, to, d, on: ends, T: F }, R) {
   if (kind !== 'strap') return [];
   const [u0, u1, v0, v1, z0] = box;
   return [0, 1].map((e) => {
+    if (ends[e].f * F * FOOT > R) return undefined;
     for (const s of [0, 1]) for (let x = LEG + 4 + WIDE / 2; x <= (u1 - u0) / 2; x += 5) {
       const u = e ? u1 - x : u0 + x, v = s ? v1 : v0, out = s ? 1 : -1;
       if (out === d && Math.abs(u - to) < 20 + WIDE / 2 + 2) continue;
@@ -149,7 +152,7 @@ function feet(all, { kind, box, A, to, d }) {
 function joistForces(h, all, plans) {
   all = [...all];                                                            // and the brackets placed here, in the way of the next joist's
   const S = h.rules.structure, A = S.anchors, k = S.timber.kmod[h.loads.serviceClass][S.wind.duration], by = new Map(), rows = [], ties = [];
-  for (const p of plans) for (const [e, { j, f }] of p.on.entries()) { const d = j.d; by.set(d, [...(by.get(d) ?? []), { p, F: f * p.T * (p.feet?.[e] ? 0.5 : 1), axis: Math.abs(p.w.u[0]) > 0.5 ? 0 : 1 }]); }
+  for (const p of plans) for (const [e, { j, f }] of p.on.entries()) { const d = j.d; by.set(d, [...(by.get(d) ?? []), { p, F: f * p.T * (p.feet?.[e] ? 1 - FOOT : 1), axis: Math.abs(p.w.u[0]) > 0.5 ? 0 : 1 }]); }
   for (const [d, loads] of by) {
     if (/Rim/.test(d.name)) continue;                                        // it lies on the wall below all along
     const solid = all.find((x) => x.d === d), E = ends(all, solid), [s0] = [E.at[0].s], b = Math.min(solid.b.max[E.o] - solid.b.min[E.o], 200), H = solid.b.max[2] - solid.b.min[2], m = S.timber[h.b.cat.calcClass(`45x${Math.round(H)}`)];
@@ -171,7 +174,7 @@ function joistForces(h, all, plans) {
     for (const i of [0, 1]) if (need[i] > 0) need[i] += there[i].reduce((t, x) => t + x.lift, 0);
     const n = need.map((x, i) => Math.max(0, Math.ceil(x / R - 1e-9) - there[i].length)), all2 = n.map((x, i) => x + there[i].length);
     const short = n.some((x, i) => x > E.at[i].slots.length), again = short && loads.filter((x) => !x.p.feet);
-    if (again && again.length) { for (const { p } of again) { p.feet = feet(all, p); for (const y of p.feet) if (y) all.push({ kind: 'fitting', d: {}, b: y.b }); } return { rows, ties, again: true }; }
+    if (again && again.length) { for (const { p } of again) { p.feet = feet(all, p, R); for (const y of p.feet) if (y) all.push({ kind: 'fitting', d: {}, b: y.b }); } return { rows, ties, again: true }; }
     if (sm > fm || tv > fv || short) { for (const x of loads) x.p.lost = true; continue; }
     rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
     for (const i of [0, 1]) for (const { s, d } of E.at[i].slots.slice(0, n[i])) {
@@ -209,7 +212,7 @@ function build(h, p, nailed) {
   }
   for (const [e, y] of (p.feet ?? []).entries()) if (y) {
     b.angleBracket({ ...BRACKET, c: y.c, nA: y.nA, nB: [0, 0, 1], note: 'at the foot of the block, on the top plate under it' });
-    rows.push({ check: `angle bracket at the foot of the block on the top plate, half the pull, wall ${p.w.id} at ${Math.round(p.c)} mm`, ref: 'product data, calculation', value: r2((p.on[e].f * F) / 2), limit: r2(X.angle_bracket_uplift_screwed.R), u: (p.on[e].f * F) / 2 / X.angle_bracket_uplift_screwed.R, unit: 'kN' });
+    rows.push({ check: `angle bracket at the foot of the block on the top plate, two thirds of the pull, wall ${p.w.id} at ${Math.round(p.c)} mm`, ref: 'product data, calculation', value: r2(p.on[e].f * F * FOOT), limit: r2(X.angle_bracket_uplift_screwed.R), u: (p.on[e].f * F * FOOT) / X.angle_bracket_uplift_screwed.R, unit: 'kN' });
   }
   if (p.kind === 'rod') {
     const len = 45 + 60 - z0 + 30, m = S.timber[cls], area = 45 * (50 + 2 * S.timber.bearing_extra_mm) - (Math.PI * 13 ** 2) / 4, fc = (S.timber.k_c_90.discrete.solid * k * m.f_c_90_k) / m.gamma_M;
@@ -266,5 +269,5 @@ export function floorTies(h, all, open) {
   }
   for (const p of held) if (p.strap) p.x.straps[p.i] = p.strap;
   h.floorTies = held.map((p) => ({ kind: p.kind, wall: p.w.id, u: p.c, T: p.T }));
-  return { rows, open: plans.filter((p) => !held.includes(p)), n: held.length, lifts: out.ties.map(({ solid: { b }, E, i, need }) => { const p = [0, 0]; p[E.k] = E.at[i].s; p[E.o] = (b.min[E.o] + b.max[E.o]) / 2; return { p, need, d: E.at[i].plate.d }; }).concat(held.flatMap((p) => (p.feet ?? []).flatMap((/** @type {any} */ y, /** @type {number} */ e) => (y ? [{ p: y.c, need: (p.on[e].f * p.T) / 2, d: y.d }] : [])))) };
+  return { rows, open: plans.filter((p) => !held.includes(p)), n: held.length, lifts: out.ties.map(({ solid: { b }, E, i, need }) => { const p = [0, 0]; p[E.k] = E.at[i].s; p[E.o] = (b.min[E.o] + b.max[E.o]) / 2; return { p, need, d: E.at[i].plate.d }; }).concat(held.flatMap((p) => (p.feet ?? []).flatMap((/** @type {any} */ y, /** @type {number} */ e) => (y ? [{ p: y.c, need: p.on[e].f * p.T * FOOT, d: y.d }] : [])))) };
 }
