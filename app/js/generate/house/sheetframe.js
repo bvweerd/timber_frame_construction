@@ -185,7 +185,7 @@ function gaps(ms, u, sides, z0, z1, opens) {
  * Plans the sheets of framed layer f (kept in l.sheets for layers.js and the racking calculation, bracing.js) and puts
  * timber behind the edges that have none. add(name, role, su, za, zc, below, above) places a member; below and above are
  * the members it ends on. @param {any} h @param {any} w @param {any} f
- * @param {{ members: any[], opens: any[], pins?: any[], applied?: (pin: any) => void, ts: number, topAt: (w: any, u: number) => number | null, add: (o: any) => void, noggin?: (a: any, b: any, z: number) => void, plateDepth?: (w: any, u: number, ts: number) => number, rake?: (a: any, b: any) => void }} c
+ * @param {{ members: any[], opens: any[], pins?: any[], applied?: (pin: any) => boolean, ts: number, topAt: (w: any, u: number) => number | null, add: (o: any) => void, noggin?: (a: any, b: any, z: number) => void, plateDepth?: (w: any, u: number, ts: number) => number, rake?: (a: any, b: any) => void }} c
  */
 export function backSheets(h, w, f, c) {
   const { members, opens, pins = [], ts, topAt, add, noggin, plateDepth, rake } = c, sheets = w.layers.filter((l) => l.kind === 'sheet' && frameOf(w.layers, l) === f), left = new Map();

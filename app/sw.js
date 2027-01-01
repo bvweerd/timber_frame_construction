@@ -171,7 +171,7 @@ const FILES = {
   'app/js/generate/house/servicefrost.js': '1c168c07a8c937dd8efc',
   'app/js/generate/house/services.js': 'd57f4c9f9b100763e413',
   'app/js/generate/house/setback.js': 'd7a11a5f9d3cb1e56be0',
-  'app/js/generate/house/sheetframe.js': 'b228af782d68cb9db73c',
+  'app/js/generate/house/sheetframe.js': 'f9f49520aceec6103a99',
   'app/js/generate/house/showerheat.js': 'ae7d9ca6b38e5eb68e35',
   'app/js/generate/house/sitetruss.js': 'dc527b905a0cb6cf0c37',
   'app/js/generate/house/slab.js': '3c47163bd93daa1c642e',
