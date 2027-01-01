@@ -6589,6 +6589,8 @@
  "the steel straps (hålband) from the end studs of the braced panels past the floor onto the studs below, every nail as drawn, before the wind barrier and the plasterboard go over them": "de stalen banden (hålband) van de eindstijlen van de schoorvelden langs de vloer op de stijlen eronder, elke nagel zoals getekend, voordat de windkering en de gipsplaat eroverheen gaan",
  "more closed wall above, so each panel pulls less – ask the engineer.": "meer dichte wand erboven, zodat elk vlak minder trekt – vraag de constructeur.",
  "longer closed walls along the wind, or a wall under it – ask the engineer.": "langere dichte wanden in de windrichting, of een wand eronder – vraag de constructeur.",
+ "at the foot of the block, on the top plate under it": "aan de voet van de klos, op de bovenregel eronder",
+ "angle bracket at the foot of the block on the top plate, half the pull, wall {0} at {1} mm": "hoekanker aan de voet van de klos op de bovenregel, de halve trek, wand {0} op {1} mm",
  "from the hold-down on the end stud through the floor and the block between the joists, a hole of 13 mm": "van het trekanker op de eindstijl door de vloer en de klos tussen de balken, een gat van 13 mm",
  "{0} (toe screws)": "{0} (schuine schroeven)",
  "Threaded rod M12, about 300 mm, with two nuts and square washers 50 × 50 × 3, hold-down to the block under the floor": "Draadstang M12, ca. 300 mm, met twee moeren en vierkante volgplaten 50 × 50 × 3, trekanker naar de klos onder de vloer",

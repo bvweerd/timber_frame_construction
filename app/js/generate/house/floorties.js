@@ -118,16 +118,38 @@ function ends(all, j) {
     const n = Math.max(1, Math.floor((under[1] - under[0] - WIDE) / APART) + 1), slots = [];
     for (let q = 0; q < n; q++) { const s = mid + APART * (q % 2 ? 1 : -1) * Math.ceil(q / 2) + (n % 2 ? 0 : APART / 2); for (const d of sides(s)) slots.push({ s, d }); }
     if (!slots.length) for (let s = under[0] + 20; s <= under[1] - 20 && !slots.length; s += 10) for (const d of sides(s)) slots.push({ s, d });
+    // and what else has room beside the squash blocks and the brackets already chosen
+    if (!half) for (let s = under[0] + WIDE / 2; s <= under[1] - WIDE / 2 + 0.1; s += 2.5) for (const d of sides(s)) if (!slots.some((y) => y.d === d && Math.abs(y.s - s) < APART)) slots.push({ s, d });
     return { s: mid, slots, plate: under[2] };
   });
   return { k, o, at, L: Math.abs(at[1].s - at[0].s) };
+}
+
+/**
+ * The brackets at the foot of a block that stands on a top plate itself, one near each end beside the corner brackets: for a
+ * joist with no room for enough brackets of its own. They take half of what the block gives that joist.
+ * @param {any[]} all @param {any} p the plan @returns {any[]} per end { c, nA, d: the plate, at, b }, or undefined
+ */
+function feet(all, { kind, box, A, to, d }) {
+  if (kind !== 'strap') return [];
+  const [u0, u1, v0, v1, z0] = box;
+  return [0, 1].map((e) => {
+    for (const s of [0, 1]) for (let x = LEG + 4 + WIDE / 2; x <= (u1 - u0) / 2; x += 5) {
+      const u = e ? u1 - x : u0 + x, v = s ? v1 : v0, out = s ? 1 : -1;
+      if (out === d && Math.abs(u - to) < 20 + WIDE / 2 + 2) continue;
+      const P = A.p(u - WIDE / 2, v, z0), Q = A.p(u + WIDE / 2, v + out * LEG, z0 + LEG), b = { min: P.map((/** @type {number} */ q, /** @type {number} */ i) => Math.min(q, Q[i])), max: P.map((/** @type {number} */ q, /** @type {number} */ i) => Math.max(q, Q[i])) };
+      if (all.some((y) => [0, 1, 2].every((i) => y.b.max[i] > b.min[i] + 1 && y.b.min[i] < b.max[i] - 1))) continue;
+      const on = all.find((y) => /[pP]late/.test(y.d.name) && Math.abs(y.b.max[2] - b.min[2]) < 3 && [0, 1].every((i) => y.b.min[i] < b.min[i] + 1 && y.b.max[i] > b.max[i] - 1));
+      if (on) return { c: A.p(u, v, z0), nA: A.d(0, out, 0), d: on.d, b };
+    }
+  });
 }
 
 /** Bending, shear and the pull at the supports of the joists; the plans on a joist that does not hold it are given up. */
 function joistForces(h, all, plans) {
   all = [...all];                                                            // and the brackets placed here, in the way of the next joist's
   const S = h.rules.structure, A = S.anchors, k = S.timber.kmod[h.loads.serviceClass][S.wind.duration], by = new Map(), rows = [], ties = [];
-  for (const p of plans) for (const { j, f } of p.on) { const d = j.d; by.set(d, [...(by.get(d) ?? []), { p, F: f * p.T, axis: Math.abs(p.w.u[0]) > 0.5 ? 0 : 1 }]); }
+  for (const p of plans) for (const [e, { j, f }] of p.on.entries()) { const d = j.d; by.set(d, [...(by.get(d) ?? []), { p, F: f * p.T * (p.feet?.[e] ? 0.5 : 1), axis: Math.abs(p.w.u[0]) > 0.5 ? 0 : 1 }]); }
   for (const [d, loads] of by) {
     if (/Rim/.test(d.name)) continue;                                        // it lies on the wall below all along
     const solid = all.find((x) => x.d === d), E = ends(all, solid), [s0] = [E.at[0].s], b = Math.min(solid.b.max[E.o] - solid.b.min[E.o], 200), H = solid.b.max[2] - solid.b.min[2], m = S.timber[h.b.cat.calcClass(`45x${Math.round(H)}`)];
@@ -148,7 +170,9 @@ function joistForces(h, all, plans) {
     // the brackets that hold the back end of a cantilever down already stand there: they take its lift and the pull together
     for (const i of [0, 1]) if (need[i] > 0) need[i] += there[i].reduce((t, x) => t + x.lift, 0);
     const n = need.map((x, i) => Math.max(0, Math.ceil(x / R - 1e-9) - there[i].length)), all2 = n.map((x, i) => x + there[i].length);
-    if (sm > fm || tv > fv || n.some((x, i) => x > E.at[i].slots.length)) { for (const x of loads) x.p.lost = true; continue; }
+    const short = n.some((x, i) => x > E.at[i].slots.length), again = short && loads.filter((x) => !x.p.feet);
+    if (again && again.length) { for (const { p } of again) { p.feet = feet(all, p); for (const y of p.feet) if (y) all.push({ kind: 'fitting', d: {}, b: y.b }); } return { rows, ties, again: true }; }
+    if (sm > fm || tv > fv || short) { for (const x of loads) x.p.lost = true; continue; }
     rows.push({ check: `bending of a joist upwards, ${r2(M / 1000)} kNm`, ref: 'EN 1995-1-1 6.1.6, 6.3.3', value: r2(sm), limit: r2(fm), u: sm / fm, unit: 'N/mm²' }, { check: 'shear in a joist', ref: 'EN 1995-1-1 6.1.7', value: r2(tv), limit: r2(fv), u: tv / fv, unit: 'N/mm²' });
     for (const i of [0, 1]) for (const { s, d } of E.at[i].slots.slice(0, n[i])) {
       const lo = [0, 0, solid.b.min[2]], hi = [0, 0, lo[2] + LEG], f = d < 0 ? solid.b.min[E.o] : solid.b.max[E.o];
@@ -182,6 +206,10 @@ function build(h, p, nailed) {
     // a screw through each joist into its end grain holds it while the brackets go on
     for (const [i, { j }] of p.on.entries()) { const a = cross ? 'u' : 'v', t = j[`${a}1`] - j[`${a}0`], from = i ? j[`${a}1`] : j[`${a}0`], s = i ? -1 : 1, c = cross ? (v0 + v1) / 2 : (u0 + u1) / 2; if (t < 50) A.screw(cross ? [from, c, z0 + 30] : [c, from, z0 + 30], cross ? [s, 0, 0] : [0, s, 0], { through: t, receive: 100, penetration: 50, type: 'structural_screw_6', label: 'joist – block between joists (into its end)' }); }
     rows.push({ check: `${worst.n} angle brackets at the end of the block between joists, wall ${p.w.id} at ${Math.round(p.c)} mm`, ref: 'EN 1995-1-1 8.3.1, product data', value: r2(worst.F), limit: r2(cap), u: worst.F / cap, unit: 'kN' });
+  }
+  for (const [e, y] of (p.feet ?? []).entries()) if (y) {
+    b.angleBracket({ ...BRACKET, c: y.c, nA: y.nA, nB: [0, 0, 1], note: 'at the foot of the block, on the top plate under it' });
+    rows.push({ check: `angle bracket at the foot of the block on the top plate, half the pull, wall ${p.w.id} at ${Math.round(p.c)} mm`, ref: 'product data, calculation', value: r2((p.on[e].f * F) / 2), limit: r2(X.angle_bracket_uplift_screwed.R), u: (p.on[e].f * F) / 2 / X.angle_bracket_uplift_screwed.R, unit: 'kN' });
   }
   if (p.kind === 'rod') {
     const len = 45 + 60 - z0 + 30, m = S.timber[cls], area = 45 * (50 + 2 * S.timber.bearing_extra_mm) - (Math.PI * 13 ** 2) / 4, fc = (S.timber.k_c_90.discrete.solid * k * m.f_c_90_k) / m.gamma_M;
@@ -227,10 +255,10 @@ export function floorTies(h, all, open) {
     }
     return { ...o, ...g, none: !g, nails: o.n, T: o.x.T, at0, m, at: o.A.p(g?.kind === 'rod' ? at0 : g?.to ?? o.c, g?.rodV ?? m, 0) };
   });
-  let held = plans.filter((p) => !p.none), out = { rows: [], ties: [] };
+  let held = plans.filter((p) => !p.none), out = /** @type {any} */ ({ rows: [], ties: [] });
   // two blocks in one place: the first stays
   held = held.filter((p, i) => !held.slice(0, i).some((q) => q.w === p.w && p.box && q.box && q.box[0] < p.box[1] && q.box[1] > p.box[0]));
-  for (let go = true; go;) { out = joistForces(h, [...all, ...taken], held); const n = held.length; held = held.filter((p) => !p.lost); go = held.length < n; }
+  for (let go = true; go;) { out = joistForces(h, [...all, ...taken], held); const n = held.length; held = held.filter((p) => !p.lost); go = out.again || held.length < n; }
   const rows = [...out.rows, ...held.flatMap((p) => build(h, p, p.R))];
   for (const { solid: { b }, E, i, n } of out.ties) for (const { s, d } of E.at[i].slots.slice(0, n)) {
     const c = [0, 0, b.min[2]], nA = [0, 0, 0]; c[E.k] = s; c[E.o] = d < 0 ? b.min[E.o] : b.max[E.o]; nA[E.o] = d;
@@ -238,5 +266,5 @@ export function floorTies(h, all, open) {
   }
   for (const p of held) if (p.strap) p.x.straps[p.i] = p.strap;
   h.floorTies = held.map((p) => ({ kind: p.kind, wall: p.w.id, u: p.c, T: p.T }));
-  return { rows, open: plans.filter((p) => !held.includes(p)), n: held.length, lifts: out.ties.map(({ solid: { b }, E, i, need }) => { const p = [0, 0]; p[E.k] = E.at[i].s; p[E.o] = (b.min[E.o] + b.max[E.o]) / 2; return { p, need, d: E.at[i].plate.d }; }) };
+  return { rows, open: plans.filter((p) => !held.includes(p)), n: held.length, lifts: out.ties.map(({ solid: { b }, E, i, need }) => { const p = [0, 0]; p[E.k] = E.at[i].s; p[E.o] = (b.min[E.o] + b.max[E.o]) / 2; return { p, need, d: E.at[i].plate.d }; }).concat(held.flatMap((p) => (p.feet ?? []).flatMap((/** @type {any} */ y, /** @type {number} */ e) => (y ? [{ p: y.c, need: (p.on[e].f * p.T) / 2, d: y.d }] : [])))) };
 }

@@ -66,8 +66,7 @@ export const checks = [
     }
   }],
   ['floor ties: a pull with no stud under it goes into the joists, every part of it in the model and on the list', (/** @type {Any} */ fail) => {
-    // not at 26 m/s: half a plate at the butt joint of two joists has room for one bracket of 2.0 kN, the pull there is 2.1 and a warning says so
-    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 25], ['overhangHouse', 0]])) {
+    for (const [k, v] of /** @type {[string, number][]} */ ([['storeyAndHalf', 25], ['twoStorey', 24], ['twoStorey', 26], ['overhangHouse', 0]])) {
       const m = v ? windy(k, v, 'II') : model(project[k]()), L = m.layout, ends = (L.holdDowns ?? []).filter((/** @type {Any} */ x) => L.wallAxes[x.wall]?.o[2] > 100).flatMap((/** @type {Any} */ x) => x.at.map((/** @type {number} */ u, /** @type {number} */ i) => ({ x, u, s: x.straps[i] })));
       const rods = ends.filter((/** @type {Any} */ e) => e.s?.rod), into = ends.filter((/** @type {Any} */ e) => e.s && !e.s.rod && !e.s.wall), lost = ends.filter((/** @type {Any} */ e) => !e.s);
       if (lost.length || m.messages.some((/** @type {Any} */ x) => /no stud of a wall under them/.test(x.text))) fail(`${k} at ${v} m/s: ${lost.length} pulls end in the floor`);
