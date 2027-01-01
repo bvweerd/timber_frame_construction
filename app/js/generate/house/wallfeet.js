@@ -31,6 +31,28 @@ export function spread(pieces, { max, end, n, min, busy = [] }) {
   return out.sort((x, y) => x - y);
 }
 
+/**
+ * The bottom plate on the flat under the straps of the joists that lift (floorstraps.js), between the bolts on either side: a bolt
+ * more within 150 mm of a strap where it bends too much. The row goes to h.plateRows.
+ * @param {any} h @param {any} w @param {any} s @param {number[]} us the bolts, added to @param {((u: number) => boolean) | null} clear null: plugs, the plate is held by the studs beside it @param {number[][]} stand
+ */
+function liftedPlate(h, w, s, us, clear, stand) {
+  const loads = (h.liftLoads ?? []).filter((/** @type {any} */ x) => x.wall === w.id); if (!loads.length) return;
+  const S = h.rules.structure, t = S.timber[plateClass(h, w)], fd = (S.timber.kmod[h.loads.serviceClass][S.wind.duration] * t.f_m_k) / t.gamma_M, W = ((s.q - s.p) * T ** 2) / 6;
+  const worstAt = (/** @type {any} */ x) => {
+    const piece = s.bottom.find((/** @type {any} */ y) => y.u0 < x.u && y.u1 > x.u), on = (clear ? us : stand.map(([a, c]) => (a + c) / 2).filter((u) => Math.abs(u - x.u) > 30)).filter((u) => piece && u > piece.u0 && u < piece.u1);
+    const a = Math.max(...on.filter((u) => u <= x.u)), c = Math.min(...on.filter((u) => u > x.u)), all = loads.filter((/** @type {any} */ y) => y.u > a && y.u < c && piece && y.u > piece.u0 && y.u < piece.u1);
+    // between two bolts as a beam, past the last one as a cantilever
+    const M = all.reduce((/** @type {number} */ m, /** @type {any} */ y) => m + y.F * (isFinite(a) && isFinite(c) ? ((Math.min(x.u, y.u) - a) * (c - Math.max(x.u, y.u))) / (c - a) : isFinite(a) ? y.u - a : isFinite(c) ? c - y.u : 9999), 0);
+    return (1000 * M) / W;
+  };
+  for (const x of loads) {
+    let m = worstAt(x);
+    if (m > fd && clear) for (let r = 58; r <= 150 && m > fd; r += 2) for (const u of [x.u + r, x.u - r]) if (m > fd && clear(u) && s.bottom.some((/** @type {any} */ y) => u > y.u0 + 40 && u < y.u1 - 40)) { us.push(u); m = worstAt(x); }
+  }
+  for (const x of loads) { const m = worstAt(x); (h.plateRows ??= []).push({ check: `bottom plate pulled up between its ${clear ? 'bolts' : 'studs'}, wall ${w.id} at ${Math.round(x.u)} mm`, ref: 'EN 1995-1-1 6.1.6', value: r2(m), limit: r2(fd), u: m / fd, unit: 'N/mm²' }); }
+}
+
 /** On a slab: the anchor bolts of a wall that braces the house or stands outside, the plugs of the others. */
 function onSlab(h, w, A, s, members) {
   const { b, rules } = h, p = plateAnchors(h, w), bolt = p.item === 'expansion_bolt_120', F = plateForce(h, w, 'foot'), need = Math.max(p.n, bolt ? Math.ceil(F / p.each - 1e-9) : 0, ...(h.feet ?? []).filter((x) => x.wall === w).map((x) => x.n));
@@ -56,6 +78,7 @@ function onSlab(h, w, A, s, members) {
     return true;
   });
   if (no.length) b.message('warning', `Wall ${w.id}: no place for an anchor bolt beside the steel strap at ${no.map((x) => Math.round(x.u)).join(', ')} mm, where the floor above lifts the wall; move an opening away from it.`, 'strength.anchors');
+  liftedPlate(h, w, s, us, bolt ? clear : null, stand);
   us.sort((x, y) => x - y);
   for (const u of us) b.hardware({ id: p.item, pos: A.p(u, v, T), n: [0, 0, 1], axis: A.d(1, 0, 0), size: bolt ? [40, 40, 4] : [20, 20, 2], label: bolt ? 'anchor bolt' : 'hammer-in plug', note: bolt ? 'bottom plates of the exterior and the bracing interior walls to the slab, at the places on the foundation plan and the wall drawings' : 'bottom plates of the other interior walls to the slab; mind the pipes of a floor heating' });
   return { kind: bolt ? 'bolt' : 'plug', u: us, need, each: p.each, F, points: us.map((u) => A.p(u, v, 0).slice(0, 2)) };
@@ -132,6 +155,7 @@ export function wallFeet(h, axesOf, members) {
       if (crawl && w.exterior) { const x = onSill(lv, w, A, all, sills(w)); r.rim = x.rim; r.sill = x.sill; rims.push(x.row); }
       lv.footing.push({ ...r, w });
     }
+    if (lv.plateRows?.length) result(b, 'anchor', 'Bottom plates under the joists that lift', 'the plate on the flat under the steel straps of the walls below', [worst(lv.plateRows)], 'an anchor bolt closer to the strap – ask the engineer.', 'strength.anchors');
     // a wall whose studs leave no room for all its bolts
     const short = worst(lv.footing.filter((x) => x.kind === 'bolt' && x.u.length < x.need && x.F > 0).map((x) => ({ check: `wall ${x.w.id}: ${x.u.length} anchor bolts have a place between the studs`, ref: 'EN 1995-1-1 8, product data', value: r2(x.F), limit: r2(x.u.length * x.each), u: x.u.length ? x.F / (x.u.length * x.each) : 9, unit: 'kN' })));
     const bolted = worst(lv.footing.filter((x) => x.kind === 'bolt' && x.w.exterior && x.F > 0).map((x) => ({ check: `bottom plate of wall ${x.w.id}: ${x.u.length} anchor bolts, the force along the wall and the wind square to it together`, ref: 'EN 1995-1-1 8, product data', value: r2(x.F), limit: r2(x.u.length * x.each), u: x.u.length ? x.F / (x.u.length * x.each) : 9, unit: 'kN' })));

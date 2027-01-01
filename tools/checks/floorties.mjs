@@ -118,4 +118,36 @@ export const checks = [
     const r = windy('overhangHouse', 25, 'II').strength.filter((/** @type {Any} */ x) => /^Pull of the sheathed panels/.test(x.member)).flatMap((/** @type {Any} */ x) => x.checks).find((/** @type {Any} */ c) => /support of a joist/.test(c.check));
     if (!r || / [5-9] angle brackets/.test(r.check)) fail(`${r?.check}: ${r?.value} kN`);
   }],
+  ['floor ties: the bottom plate under a strap is checked between its bolts, with a bolt close by where it bends too much', (/** @type {Any} */ fail) => {
+    for (const k of ['twoStorey', 'setbackHouse']) {
+      const m = windy(k, 24, 'II'), row = m.strength.find((/** @type {Any} */ x) => /^Bottom plates under the joists that lift/.test(x.member));
+      if (!row?.ok || !row.checks.some((/** @type {Any} */ c) => /^bottom plate pulled up between its/.test(c.check))) fail(`${k}: the bottom plate under the straps is not checked`);
+      if (k !== 'twoStorey') continue;
+      // 3.27 kN with bolts at 380 and 436: 20.7 N/mm² against 16.6
+      const us = m.layout.wallJoints?.i1?.foot?.u ?? m.shapes.filter((/** @type {Any} */ d) => d.hardware?.id === 'expansion_bolt_120' && Math.abs(bounds([d]).min[1]) < 60).map((/** @type {Any} */ d) => { const b = bounds([d]), A = m.layout.wallAxes.i1; return Math.abs((b.min[0] + b.max[0]) / 2 - A.o[0]); });
+      const a = Math.min(...us.filter((/** @type {number} */ u) => u <= 3225).map((/** @type {number} */ u) => 3225 - u)), c = Math.min(...us.filter((/** @type {number} */ u) => u > 3225).map((/** @type {number} */ u) => u - 3225));
+      if (!((3.27 * a * c * 1000) / (a + c) / ((95 * 45 ** 2) / 6) < 16.62)) fail(`${k}: bolts of wall i1 at ${a} and ${c} mm from the strap`);
+    }
+  }],
+  ['floor ties: no two screws in one place where the plate goes down to a header', (/** @type {Any} */ fail) => {
+    const p = project.twoStorey(); Object.assign(p.site, { windSpeed: 23, terrain: 'II' }); p.building.storeys.at(-1).openings.find((/** @type {Any} */ x) => x.id === 'w17').centre -= 200;
+    for (const [k, m] of /** @type {[string, Any][]} */ ([['overhangHouse', windy('overhangHouse', 26, 'II')], ['twoStorey', model(p)]])) {
+      const mine = m.fixings.filter((/** @type {Any} */ f) => /^top plate – header \(/.test(f.label));
+      if (!mine.length) fail(`${k}: no screws into a header`);
+      for (const f of mine) { const g = m.fixings.find((/** @type {Any} */ x) => x !== f && Math.hypot(...f.pos.map((/** @type {number} */ v, /** @type {number} */ i) => v - x.pos[i])) < 20); if (g) { fail(`${k}: a screw at ${f.pos.map(Math.round)} on "${g.label}"`); break; } }
+    }
+  }],
+  ['floor ties: a strap over a stud does not lie on the strap past the floor', (/** @type {Any} */ fail) => {
+    for (const k of ['twoStorey', 'overhangHouse', 'setbackHouse']) {
+      const m = windy(k, 24, 'II'), of = (/** @type {string} */ id) => m.shapes.filter((/** @type {Any} */ d) => d.hardware?.id === id).map((/** @type {Any} */ d) => bounds([d])), past = of('floor_strap');
+      for (const a of of('tension_strap')) if (past.some((/** @type {Any} */ c) => [0, 1, 2].every((i) => Math.min(a.max[i], c.max[i]) - Math.max(a.min[i], c.min[i]) > 0.5))) fail(`${k}: at ${a.min.map(Math.round)}`);
+    }
+  }],
+  ['overhang: every joist and trimmer that lifts is held at its back end, by a bracket or a screw from below', (/** @type {Any} */ fail) => {
+    const m = model(project.overhangHouse()), on = m.parts.filter((/** @type {Any} */ d) => /^(Floor|Trimmer) joist/.test(d.name)).map((/** @type {Any} */ d) => bounds([d])).filter((/** @type {Any} */ b) => b.min[1] < -3700 && Math.abs(b.max[1]) < 2);
+    const brackets = m.shapes.filter((/** @type {Any} */ d) => d.hardware?.id === 'angle_bracket_70_screwed').map((/** @type {Any} */ d) => bounds([d])).filter((/** @type {Any} */ b) => b.min[1] > -60 && b.max[1] < 2), up = m.fixings.filter((/** @type {Any} */ f) => /back end of a cantilevered joist/.test(f.label));
+    const held = (/** @type {Any} */ b) => brackets.some((/** @type {Any} */ c) => c.max[0] - c.min[0] < 5 && (Math.abs(c.max[0] - b.min[0]) < 1 || Math.abs(c.min[0] - b.max[0]) < 1)) || up.some((/** @type {Any} */ f) => f.pos[0] > b.min[0] && f.pos[0] < b.max[0] && f.pos[1] > -60);
+    if (on.length < 30) fail(`only ${on.length} joists`);
+    for (const b of on) if (!held(b) && !on.some((/** @type {Any} */ c) => c !== b && (Math.abs(c.max[0] - b.min[0]) < 1 || Math.abs(c.min[0] - b.max[0]) < 1) && held(c))) fail(`nothing holds the joist at ${Math.round(b.min[0])}`);
+  }],
 ];
