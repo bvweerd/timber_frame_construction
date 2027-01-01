@@ -63,6 +63,9 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   corner, so a room with a knee wall gets no sauna. The guard rail of the heater, duckboards and the trim of its door and windows through the lining are not counted.
   Its vents and gap openings are not checked against the fire or sound classes of the walls.
 
+- Paint, floor finish, skirting and the filling of the joints inside are in the budget, not on the shopping list; the last steps say so.
+- The cover batten nails (35 per m², Svenskt Trä as quoted by a search result) look high for battens c/c 600; the source itself was not read.
+
 ## Climate impact of the materials
 
 - Only the manufacture (A1–A3) of what is bought, to compare variants with; it is no *klimatdeklaration*. The generic factors are

@@ -23,8 +23,8 @@ const names = (walls) => walls.map((w) => w.id).join(', ');
 export function buildSteps(h) {
   // by what is there, not by "heated": an unheated building can keep the lined walls it was drawn with
   const { b } = h, any = (re) => [...b.quantities.keys()].some((id) => re.test(id));
-  const has = { barrier: any(/^vapour_barrier/), wool: any(/^mineral_wool/), boards: any(/^gypsum/), ceiling: b.shapes.some((d) => d.role === ROLE.ceiling) };
-  const heated = !!h.project.heated && has.barrier && has.ceiling;
+  const has = { barrier: any(/^vapour_barrier/), wool: any(/^mineral_wool/), boards: any(/^gypsum/), ceiling: !!h.project.heated || b.shapes.some((d) => d.role === ROLE.ceiling) };   // (purlins: a sloping ceiling counted, not drawn)
+  const heated = !!h.project.heated && has.barrier;
   ground(h);
   frame(h, heated);
   roofStep(h);

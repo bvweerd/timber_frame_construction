@@ -28,7 +28,7 @@ const NEEDS = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
   [/vapour barrier|ångspärr/i, (m, l) => /vapour_barrier/.test(l)],
   [/loose-fill/i, (m, l) => /loose_fill/.test(l)],
   [/plasterboard on|the plasterboard|Finishing: plasterboard/i, (m, l) => /gypsum_13/.test(l)],
-  [/ceiling batten|glespanel/i, (m, l) => /batten_28x70/.test(l) && m.shapes.some((d) => d.role === 'ceiling')],
+  [/ceiling batten|glespanel/i, (m, l) => /batten_28x70/.test(l)],
   [/wet rooms by/i, (m) => m.layout.wetRooms?.length],
   [/interior doors/i, (m, l) => /door_interior/.test(l)],
   [/windows/i, (m, l) => /window_/.test(l)],
@@ -59,7 +59,7 @@ const NEEDS = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
 const MUST = /** @type {[RegExp, (m: any, list: string) => any][]} */ ([
   [/^Garage door/, (m, l) => /garage_door/.test(l)],
   [/^Thickenings under the hold-downs/, (m) => m.layout?.slab?.pads?.some((p) => p.holdDown)],
-  [/^Airtightness test/, (m, l) => /vapour_barrier/.test(l) && m.shapes.some((d) => d.role === 'ceiling') && m.physics?.elements?.length], [/^Moisture check/, (m, l) => /vapour_barrier/.test(l)],
+  [/^Airtightness test/, (m, l) => /vapour_barrier/.test(l) && m.physics?.elements?.length], [/^Moisture check/, (m, l) => /vapour_barrier/.test(l)],
   [/^The existing building/, (m) => m.layout?.existing?.length], [/^Ledger on the existing wall/, (m) => m.parts.some((d) => /^Ledger on the existing wall/.test(d.name))],
   [/girder truss of the wing/, (m, l) => /(^|\s)girder_truss/.test(l)], [/lay-on trusses/, (m, l) => /valley_truss/.test(l)],
   [/valley flashing/, (m, l) => /valley_flashing/.test(l)], [/abutment flashing/, (m, l) => /abutment_flashing/.test(l)], [/verge flashing/, (m, l) => /verge_flashing/.test(l)],
