@@ -771,6 +771,8 @@ function normaliseHouse(doc) {
   b.buildUps = { ...base.building.buildUps, ...(B.buildUps ?? {}) };
   b.foundation = { ...base.building.foundation, ...(B.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(B.roof ?? {}) };
+  // a file can hold any number: at 0 or 90 degrees the roof has no end, and the calculation would not stop
+  b.roof.pitch = Number.isFinite(Number(b.roof.pitch)) ? Math.max(2, Math.min(70, Number(b.roof.pitch))) : base.building.roof.pitch;
   b.walls = (B.walls ?? base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
   b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
   b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));

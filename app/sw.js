@@ -38,7 +38,7 @@ const FILES = {
   'app/js/core/objects.js': '1c74fd1cf56f19617c6f',
   'app/js/core/planedit.js': 'd7b431cea4badf03178a',
   'app/js/core/plot.js': '8ea051842a0c7660b963',
-  'app/js/core/project.js': 'd2bb15dbf50fa6477576',
+  'app/js/core/project.js': '0e911ba8a6607f137be3',
   'app/js/core/roles.js': 'eebefab49841f4bf5b3c',
   'app/js/core/rounding.js': '2fdad4677809f4ca6338',
   'app/js/core/sanitize.js': '98db3c0ca3cbbedebed7',
