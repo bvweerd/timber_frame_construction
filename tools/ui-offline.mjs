@@ -16,16 +16,22 @@ for (const d of ['app', 'rules', 'catalog']) fs.cpSync(path.join(ROOT, d), path.
 const list = () => execFileSync(process.execPath, [path.join(ROOT, 'tools/offline.mjs'), '--root', site]);
 const edit = (file, from, to) => { const f = path.join(site, file), s = fs.readFileSync(f, 'utf8'); if (!s.includes(from)) throw new Error(`${file} has no ${from}`); fs.writeFileSync(f, s.replace(from, to)); };
 list();
+{ const f = path.join(site, 'app/sw.js'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('ms = MINUTE', 'ms = 15000')); }   // not a minute for a request that hangs
 let v = 0;
 /** A deploy that shows in the title of Undo. @param {boolean} [listed] false: npm run offline was forgotten */
 const deploy = (listed = true) => { edit('app/index.html', v ? `version ${v} ` : 'Undo (Ctrl+Z)', `version ${v + 1} `); v++; if (listed) list(); };
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.yaml': 'text/yaml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-let down = false, gone = false, slow = 0, pages = 0;   // gone: 404 for everything; slow: ms before the page comes
+let down = false, gone = 0, slow = false, weak = false, stuck = '', looks = 0;   // gone: 404 for everything, or 200 with another page; slow: the page and sw.js do not come; weak: only those two come; stuck: a file that never comes
+const FIRST = /(index\.html|sw\.js)$/;
 const server = http.createServer(async (req, res) => {
   if (down) { req.socket.destroy(); return; }
   const p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname), f = path.join(site, p.slice(BASE.length)), file = p.endsWith('/') ? path.join(f, 'index.html') : f;
-  if (file.endsWith('index.html')) { pages++; if (slow) await new Promise((r) => { setTimeout(r, slow); }); }
+  if (file.endsWith('app.css')) looks++;
+  while (slow && FIRST.test(file)) await new Promise((r) => { setTimeout(r, 100); });
+  if (stuck && file.endsWith(stuck)) return;
+  if (weak && !FIRST.test(file)) { req.socket.destroy(); return; }
+  if (gone === 200) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<title>Maintenance</title>'); return; }
   if (gone || !p.startsWith(BASE) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
   const s = fs.statSync(file), etag = `"${s.mtimeMs}-${s.size}"`, head = { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600', etag };   // as Pages
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); res.end(); return; }
@@ -44,7 +50,9 @@ page.on('dialog', (d) => { if (d.type() !== 'prompt') asked = d.message(); (refu
 
 const idle = (p = page) => p.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { polling: 100 });
 const open = async (query = '', p = page) => { await p.goto(`${url}?offline=1${query}`); await idle(p); };
-const again = async (p = page) => { await p.reload(); await idle(p); };
+// Chromium can lose a load that comes in the second in which one worker replaces the other; a user reloads again, and so does this, once
+let lost = 0;
+const again = async (p = page) => { await p.reload({ timeout: 45000 }).catch(async (e) => { if (lost++) throw e; console.log('     (a reload got no answer, tried again)'); await p.reload(); }); await idle(p); };
 // (polling: a page behind another one draws no frames)
 const toast = (text, p = page) => p.waitForFunction((t) => document.querySelector('#toast')?.textContent?.includes(t), text, { polling: 100 })
   .catch(async () => { throw new Error(`no message "${text}": ${JSON.stringify(await p.evaluate(async () => ({ toast: document.querySelector('#toast')?.textContent, controlled: !!navigator.serviceWorker.controller, caches: await caches.keys(), workers: (await navigator.serviceWorker.getRegistrations()).map((r) => [r.installing?.state, r.waiting?.state, r.active?.state]) })))}`); });
@@ -55,11 +63,17 @@ const is = async (n, why, p = page) => { const x = await title(p); ok(x?.include
 const internet = async (on) => { down = !on; if (down) server.closeAllConnections(); await context.setOffline(!on); };
 const saved = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('tfc-')).sort()));
 const caches_ = () => page.evaluate(async () => (await caches.keys()).filter((n) => n.includes(' files ')));
-/** A note of the worker, as if it was made long ago. @param {string} name */
-const age = (name) => page.evaluate(async (n) => { await (await caches.open((await caches.keys()).find((k) => k.endsWith(' notes')) ?? '')).put(new URL(`./~${n}`, location.href).href, new Response(String(Date.now() - 864e5))); }, name);
-const look = async (name) => { await age(name); await page.evaluate(() => navigator.serviceWorker.controller?.postMessage({ offline: 'check' })); };
+/** What the newest worker noted about its version; with a name: that time is long ago from now on. @param {string} [name] */
+const state = (name) => page.evaluate(async (n) => {
+  const c = await caches.open((await caches.keys()).filter((k) => k.includes(' files ')).at(-1) ?? ''), at = new URL('./~state', location.href).href, s = await (await c.match(at))?.json() ?? {};
+  if (n) await c.put(at, new Response(JSON.stringify({ ...s, [n]: Date.now() - 864e5 })));
+  return s;
+}, name);
+const look = async (name) => { await state(name); await page.evaluate(() => navigator.serviceWorker.controller?.postMessage({ offline: 'check' })); };
 const until = async (test, text) => { for (let i = 0; i < 450; i++) { if (await test()) return; await new Promise((r) => { setTimeout(r, 200); }); } throw new Error(text); };
-const has = (name) => page.evaluate(async (n) => !!(await caches.match(new URL(`./~${n}`, location.href).href)), name);
+const has = async (name) => name in await state();
+/** The newest version is in use, and its list is right. */
+const settled = () => until(async () => !(await has('retired')) && page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r && !r.installing && !r.waiting && r.active?.state === 'activated'; }), 'the new list does not come');
 const noted = (name) => until(() => has(name), `no note ${name}`);
 /** What the page gets now for a file. */
 const got = (file, p = page) => p.evaluate(async (f) => (await fetch(new URL(`../${f}`, location.href))).text(), file);
@@ -132,7 +146,7 @@ const STEPS = [
     await worker(() => { const C = /** @type {any} */ (Cache.prototype); C.put = C.real; });
     const count = () => page.evaluate(async () => { let n = 0; for (const k of await caches.keys()) if (k.includes(' files ')) n = Math.max(n, (await (await caches.open(k)).keys()).length); return n; }), all = await count();
     await page.evaluate(async () => {   // stopped halfway: the mark is put last
-      for (const k of await caches.keys()) if (k.includes(' files ')) { const c = await caches.open(k); for (const q of (await c.keys()).filter((x) => /~whole|rules/.test(x.url))) await c.delete(q); }
+      for (const k of await caches.keys()) if (k.includes(' files ')) { const c = await caches.open(k); for (const q of (await c.keys()).filter((x) => /~state|rules/.test(x.url))) await c.delete(q); }
       navigator.serviceWorker.controller?.postMessage({ offline: 'check' });
     });
     await until(async () => await count() === all, 'the files do not come back');
@@ -151,27 +165,38 @@ const STEPS = [
     const p = Buffer.from(JSON.stringify({ ...await project(), name: 'From a link' })).toString('base64');
     deploy(); await page.goto('about:blank'); await page.goto(`${url}?offline=1#p=${p}`); await idle(); await is(6, 'the link of a project');
     ok(await page.locator('#project-name').inputValue() === 'From a link', 'the project of the link');
-    slow = 60000; await open('&template=garage'); ok(await parts() > 50, 'no garage'); slow = 0;
+    slow = true; await open('&template=garage'); ok(await parts() > 50, 'no garage'); slow = false;
   }],
-  ['the site gives 404 for everything: nothing is concluded, and the app still opens', async () => {
+  ['a link on a bad connection: nothing new, so the version that is kept opens whole', async () => {
     await until(async () => { await again(); return (await title())?.includes('version 6 '); }, 'version 6 does not come');
-    gone = true; pages = 0;
-    for (const n of [1, 2]) { await look('checked'); await until(async () => pages >= n || await has('suspect'), 'the worker does not look'); }   // one look at a time: at the second the first has ended
-    ok(!(await has('suspect')), 'an outage is taken for a new version');
-    await again(); await open('&template=garage'); await is(6, 'in an outage'); gone = false;
+    await (await context.newCDPSession(page)).send('Network.clearBrowserCache');   // what the browser keeps itself for ten minutes would hide it
+    weak = true; await open('&template=garage'); ok(await parts() > 50, 'no garage'); weak = false;
+  }],
+  ['a request that never ends does not hold up the next deploy', async () => {
+    edit('app/css/app.css', ':root {', ':root { --v: 7;'); stuck = 'app.css'; looks = 0; deploy(); await again(); await until(() => looks > 0, 'no update');
+    stuck = ''; deploy(); const end = Date.now() + 90000;
+    await until(async () => { await again(); if (Date.now() > end) throw new Error('the next deploy does not come'); return (await title())?.includes('version 8 '); }, 'version 8 does not come');
+  }],
+  ['the site gives 404, or another page, for everything: nothing is concluded, and the app still opens', async () => {
+    for (gone of [404, 200]) {
+      for (let i = 0; i < 2; i++) { looks = 0; await look('checked'); await until(async () => looks || await has('suspect'), 'the worker does not look'); }   // one look at a time: at the second the first has ended
+      ok(!(await has('suspect')), `${gone}: an outage is taken for a new version`);
+      await again(); await open('&template=garage'); await is(8, 'in an outage');
+    }
+    gone = 0;
     errors.splice(0, errors.length, ...errors.filter((e) => !/404/.test(e)));
   }],
   ['a change without npm run offline, with two tabs: new pages come from the site until the list is right', async () => {
     const other = await context.newPage(); await open('', other); await again();
-    deploy(false); await again(); await is(6, 'mixed');
-    await page.evaluate(async () => { for (const k of await caches.keys()) if (k.includes(' files ')) await (await caches.open(k)).delete(new URL('./~whole', location.href).href); });   // also when a part is gone
+    deploy(false); await again(); await is(8, 'mixed');
+    await page.evaluate(async () => { for (const k of await caches.keys()) if (k.includes(' files ')) await (await caches.open(k)).delete(new URL('./~state', location.href).href); });   // also when a part is gone
     await look('checked'); await noted('suspect'); await look('suspect'); await toast('new version of the app'); await toast('new version of the app', other);
-    for (let i = 0; i < 3; i++) { await again(); await is(7, `load ${i + 1}`); }
-    ok(/version 6 /.test(await got('app/index.html', other)), 'the other tab gets files of two versions');
-    await other.close(); await again(); await is(7, 'with one tab');
-    await internet(false); await again(); await is(6, 'without internet: what is kept'); await internet(true);
-    list(); await again(); await until(async () => !(await has('retired')), 'the new list does not come');
-    await internet(false); await again(); await is(7, 'without internet'); ok(await parts() > 50, 'no house'); await internet(true);
+    for (let i = 0; i < 3; i++) { await again(); await is(9, `load ${i + 1}`); }
+    ok(/version 8 /.test(await got('app/index.html', other)), 'the other tab gets files of two versions');
+    await other.close(); await again(); await is(9, 'with one tab');
+    await internet(false); await again(); await is(8, 'without internet: what is kept'); await internet(true);
+    list(); await again(); await settled();
+    await internet(false); await again(); await is(9, 'without internet'); ok(await parts() > 50, 'no house'); await internet(true);
     await page.evaluate(async () => {   // the closed pages were closed long ago
       const c = await caches.open((await caches.keys()).find((k) => k.endsWith(' notes')) ?? '');
       for (const q of await c.keys()) if (q.url.includes('~page/')) await c.put(q, new Response(JSON.stringify({ ...await (await c.match(q))?.json(), time: 0 })));
@@ -183,24 +208,24 @@ const STEPS = [
     const bad = "if (localStorage.getItem('fail')) throw new Error('fails at its start');\n", main = path.join(site, 'app/js/ui/main.js'), good = fs.readFileSync(main, 'utf8');
     fs.writeFileSync(main, bad + good); deploy(); await again(); await toast('new version of the app'); await page.evaluate(() => localStorage.setItem('fail', '1'));
     fs.writeFileSync(main, good); deploy(false);
-    await age('checked'); await page.reload(); await noted('suspect'); await is(8, 'the bad version');
-    await age('suspect'); await page.reload(); await noted('retired');
-    await again(); await is(9, 'the repair');
+    await state('checked'); await page.reload(); await noted('suspect'); await is(10, 'the bad version');
+    await state('suspect'); await page.reload(); await noted('retired');
+    await again(); await is(11, 'the repair');
     ok(errors.some((e) => /fails at its start/.test(e)), 'it did not fail'); errors.splice(0, errors.length, ...errors.filter((e) => !/fails at its start/.test(e)));
-    list(); await again(); await until(async () => !(await has('retired')), 'the new list does not come');
+    list(); await again(); await settled();
   }],
   ['switched off for everybody: the next load comes from the site, the caches of other apps stay', async () => {
     await again(); await page.evaluate(() => caches.open('another app')); const before = await saved();
     const sw = fs.readFileSync(path.join(site, 'app/sw.js'), 'utf8');
     fs.copyFileSync(OFF, path.join(site, 'app/sw.js')); execFileSync(process.execPath, [path.join(ROOT, 'tools/offline.mjs'), '--root', site, '--check']);
     await again(); await until(() => page.evaluate(async () => (await caches.keys()).join() === 'another app'), 'the caches are still there');
-    deploy(false); await again(); await is(10, 'after the switch-off'); await again();
+    deploy(false); await again(); await is(12, 'after the switch-off'); await again();
     ok(!(await page.evaluate(() => !!navigator.serviceWorker.controller)) && await saved() === before, 'a worker, or a project that changed');
     fs.writeFileSync(path.join(site, 'app/sw.js'), sw); list(); await again(); await until(async () => (await caches_()).length === 1, 'it does not come on again');
   }],
   ['on localhost without ?offline=1 the files are fresh again', async () => {
     await again(); deploy(false);
-    await page.goto(url); await page.waitForFunction(() => /version 11 /.test(document.querySelector('#undo')?.getAttribute('title') ?? '')); await idle();
+    await page.goto(url); await page.waitForFunction(() => /version 13 /.test(document.querySelector('#undo')?.getAttribute('title') ?? '')); await idle();
     ok(!(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))), 'the worker is still there');
   }],
 ];

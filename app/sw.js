@@ -361,7 +361,7 @@ const FILES = {
 
 const SCOPE = new URL(self.registration.scope).pathname, ROOT = new URL('../', self.registration.scope).href, PAGE = 'app/index.html';
 const NAME = `timber-frame ${SCOPE} `, NOTES = `${NAME}notes`;   // more sites can share this address (github.io)
-const MINUTE = 60000, LOOK = 6 * 60 * MINUTE, SURE = 15 * MINUTE, WAIT = 5000;
+const MINUTE = 60000, HOUR = 60 * MINUTE, LOOK = 6 * HOUR, SURE = 15 * MINUTE, WAIT = 5000;   // ms; WAIT: for a page that somebody waits for
 /** Instead of a version: this page takes its files from the site, as if there were no worker. */
 const SITE = 'site';
 /** A file on the site is not the one of the list. */
@@ -374,8 +374,11 @@ const versions = async () => (await caches.keys()).filter((n) => n.startsWith(`$
 
 // ---------- notes: kept in a cache, because the browser stops a worker whenever it likes ----------
 const noteUrl = (name) => `${ROOT}app/~${name}`;
-async function note(name) { const r = await caches.match(noteUrl(name), { cacheName: NOTES }); return r ? r.json() : null; }
-async function setNote(name, value) { const c = await caches.open(NOTES); await (value == null ? c.delete(noteUrl(name)) : c.put(noteUrl(name), new Response(JSON.stringify(value)))); }
+async function note(name, cacheName = NOTES) { const r = await caches.match(noteUrl(name), { cacheName }); return r ? r.json() : null; }
+async function setNote(name, value, cacheName = NOTES) { await (await caches.open(cacheName)).put(noteUrl(name), new Response(JSON.stringify(value))); }
+/** About the version of this worker, kept with its files: `whole` (every file is in), and the times `checked`, `suspect` and `retired` of check(). */
+const state = async () => await note('state', await current) ?? {};
+const setState = async (value) => setNote('state', value, await current);
 
 /** The version a page (or a worker of a page) started with. @type {Map<string, string>} */
 const known = new Map();
@@ -387,10 +390,17 @@ async function started(id) {
 async function start(id, version) { if (id) { known.set(id, version); await setNote(`page/${id}`, { version, time: Date.now() }).catch(() => {}); } }   // a full disk does not stop the app
 
 // ---------- a version, as a whole or not at all ----------
+/** A file as it is on the site now. Without a limit one request that never ends would hold up every update. @param {string} file @param {number} [ms] */
+const site = (file, ms = MINUTE) => fetch(ROOT + file, { cache: 'no-cache', signal: AbortSignal.timeout(ms) });
+const mine = Object.entries(FILES).join();
+/** The list in app/sw.js on the site, to compare with `mine`; empty without an answer, or when that is not this worker. @param {number} [ms] */
+async function theirs(ms) {
+  try { const r = await site('app/sw.js', ms); return r.ok ? [...(await r.text()).matchAll(/^ {2}'([^']+)': '(\w+)',$/gm)].map((m) => [m[1], m[2]]).join() : ''; } catch { return ''; }
+}
 /** One file: from a version that is here when it is the same, else from the site. @param {string} file @param {Cache[]} here */
 async function take(file, here) {
   for (const c of here) { const r = await c.match(ROOT + file); if (r && await hash(await r.clone().arrayBuffer()) === FILES[file]) return r; }
-  const r = await fetch(ROOT + file, { cache: 'no-cache' });
+  const r = await site(file);
   if (!r.ok && r.status !== 404) throw new Error(`${file}: ${r.status}`);
   const body = await r.arrayBuffer();
   if (!r.ok || await hash(body) !== FILES[file]) throw new Changed(`${file} is not the file of this version`);
@@ -404,26 +414,21 @@ async function collect(reuse) {
   }));
   return out;
 }
-const WHOLE = noteUrl('whole');   // put in the cache of a version when every file is in
-const whole = async () => !!(await caches.match(WHOLE, { cacheName: await current }));
 async function store(files) {
-  if (!(await whole())) try {
-    const c = await caches.open(await current);
-    await Promise.all(files.map(([f, r]) => c.put(ROOT + f, r)));
-    await c.put(WHOLE, new Response('1'));
-  } catch (e) { await caches.delete(await current); throw e; }
-  await setNote('checked', Date.now()); await setNote('suspect', null); await setNote('retired', null);
+  const done = () => setState({ whole: true, checked: Date.now() });
+  if ((await state()).whole) return done();
+  const c = await caches.open(await current);
+  try { await Promise.all(files.map(([f, r]) => c.put(ROOT + f, r))); return await done(); } catch (e) { await caches.delete(await current); throw e; }
 }
 /** Forget the pages that are closed and the versions no page uses. */
 async function tidy() {
-  if (self.registration.installing || self.registration.waiting) return;   // its files may be here already
   const used = new Set([await current]), c = await caches.open(NOTES), at = noteUrl('page/'), there = new Set((await self.clients.matchAll({ type: 'all', includeUncontrolled: true })).map((x) => x.id));
   for (const { url } of await c.keys()) {
     if (!url.startsWith(at)) continue;
     const id = decodeURIComponent(url.slice(at.length)), n = await note(`page/${id}`);
     if (n && (Date.now() - n.time < 5 * MINUTE || there.has(id))) used.add(n.version); else { await c.delete(url); known.delete(id); }
   }
-  for (const n of await versions()) if (!used.has(n)) await caches.delete(n);
+  for (const n of await versions()) if (!used.has(n) && !self.registration.installing && !self.registration.waiting) await caches.delete(n);   // those may be filling theirs
 }
 const pages = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => new URL(c.url).pathname.startsWith(SCOPE));
 
@@ -452,9 +457,11 @@ self.addEventListener('fetch', (e) => {
   if (mode === 'navigate' ? file !== PAGE : !/^(app|rules|catalog)\//.test(file)) return;
   const answer = async () => {
     let version = mode === 'navigate' ? null : await started(e.clientId);
-    if (!version) version = (mode === 'navigate' && /[?&]template=|#p=/.test(url)) || await note('retired') ? SITE : await current;
+    // a link can need a newer version than the one that is kept
+    const link = mode === 'navigate' && /[?&]template=|#p=/.test(url) && await theirs(WAIT);
+    if (!version) version = (link && link !== mine) || (await state()).retired ? SITE : await current;
     if (mode === 'navigate' && version === SITE) {
-      const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(WAIT) });
+      const r = await site(PAGE, WAIT);
       if (!r.ok) throw new Error(`${file}: ${r.status}`);
       const page = new Response(await r.arrayBuffer(), { headers: { 'content-type': 'text/html; charset=utf-8' } });
       await start(e.resultingClientId, SITE);
@@ -464,11 +471,12 @@ self.addEventListener('fetch', (e) => {
   };
   const from = async (version) => {
     await start(e.resultingClientId, version);   // a page, or a worker of a page
-    return version === SITE ? fetch(url, { cache: 'no-cache' }) : await caches.match(ROOT + file, { cacheName: version }) ?? fetch(e.request);
+    return version === SITE ? site(file) : await caches.match(ROOT + file, { cacheName: version }) ?? fetch(e.request);
   };
-  if (mode === 'navigate') e.waitUntil(look());   // from here too: a page that fails at its start cannot ask
   // no internet, an outage, a cache that cannot be read: a page gets what is kept, else the network
-  e.respondWith(answer().catch(async () => (mode === 'navigate' && await current.then(from).catch(() => null)) || fetch(e.request)));
+  const answered = answer().catch(async () => (mode === 'navigate' && await current.then(from).catch(() => null)) || fetch(e.request));
+  e.respondWith(answered);
+  if (mode === 'navigate') e.waitUntil(answered.then(look, look));   // from here too: a page that fails at its start cannot ask
 });
 
 // ---------- the site changed, but its list did not (tools/offline.mjs was forgotten) ----------
@@ -479,19 +487,18 @@ self.addEventListener('fetch', (e) => {
  */
 async function check() {
   await tidy();
-  const all = await whole(), retired = await note('retired'), suspect = await note('suspect'), last = await note('checked');   // not all: the browser cleaned up, or stopped halfway
-  if (suspect && !retired ? Date.now() < suspect + SURE : (all || retired) && Date.now() < (last ?? 0) + LOOK) return;
+  const now = Date.now(), is = await state(), { whole, checked = 0, suspect, retired } = is;   // not whole: the browser cleaned up, or stopped halfway
+  if (now < (retired ? checked + HOUR : suspect ? suspect + SURE : whole ? checked + LOOK : 0)) return;
   try { await store(await collect(false)); } catch (e) {
-    if (!(e instanceof Changed) || !(await fetch(ROOT + PAGE, { cache: 'no-cache' })).ok) return;   // no network or an outage: nothing is known
-    if (!suspect) { await setNote('suspect', Date.now()); return; }
-    await setNote('checked', Date.now()); await setNote('retired', Date.now());
-    for (const c of await pages()) await tell(c);
+    if (!(e instanceof Changed) || !(await theirs())) return;   // no network, an outage, another page in its place: nothing is known
+    await setState(suspect ? { ...is, checked: now, retired: now } : { ...is, suspect: now });
+    if (suspect) for (const c of await pages()) await tell(c);
   }
 }
 /** Say it when a page has files that are no longer the last. @param {any} page */
 async function tell(page) {
   const was = await started(page.id);
-  if (was && was !== SITE && (was !== await current || await note('retired'))) page.postMessage({ offline: 'new' });
+  if (was && was !== SITE && (was !== await current || (await state()).retired)) page.postMessage({ offline: 'new' });
 }
 /** One look at a time, also when more pages ask. */ let looking = Promise.resolve();
 const look = () => (looking = looking.then(check).catch(() => {}));
