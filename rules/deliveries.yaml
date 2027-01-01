@@ -40,7 +40,7 @@ stages:
   - id: frame
     name: "Frame: walls and floors"
     note: "store the timber off the ground and under a cover, with air round it"
-    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plywood|bearing_plate|tension_strap|floor_strap|wind_strap|wood_glue)"
+    goods: "^(osb|wind_barrier|floor_chipboard|floor_screw|joist_hanger|angle_bracket|anchor_nail|hold_down|expansion_bolt|chemical_anchor|plywood|bearing_plate|tension_strap|floor_strap|floor_rod|wind_strap|wood_glue)"
 # Goods used sooner than the rest of their kind: a part of the wool goes into the walls while they lie flat, or into the
 # floor of a crawl space before its boards; over a crawl space the tap water lies between the joists. `note`: of the
 # quantity; `step`: when the building has that step. Brackets and nails find their own first use (analysis/deliveries.js).

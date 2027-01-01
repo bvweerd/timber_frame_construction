@@ -47,10 +47,10 @@ export function warmGable(h, R, g, e, polys, m2, wins, out) {
   // studs over a lower roof strip) the battens are that much deeper, so that the lining is one plane
   const deep = Math.round(Math.max(...all.map(depth))), studs = all.map((d) => ({ ...d, deep: Math.round(depth(d)) })), D2 = [95, 70, 45].find((d) => deep + d <= 195) ?? 45, wool = [195, 170, 145, 120, 95, 70, 45].find((t) => t <= deep) ?? 45;
   const sec = `45x${D2}`, max = b.cat.maxLengthOf('structural', sec) - 2 * b.cat.endTrim - b.cat.kerf, x0 = E + dir * deep;
-  const o = { groups: ['structural'], role: ROLE.batten, origin: 'rule:roof.crossBatten' }, screw = { through: D2, receive: deep, penetration: Math.min(60, deep - 10), type: deep > 45 && D2 > 45 ? 'structural_screw_8' : 'structural_screw_6' }, el = `roof/${s.id}/gableBatten/${e}`;
+  const o = { groups: ['structural'], role: ROLE.batten, origin: 'rule:roof.crossBatten' }, screw = { through: D2, receive: deep, penetration: Math.min(60, deep - 10), type: deep > 45 && D2 > 45 ? ['structural_screw_8', 'structural_screw_6'] : ['structural_screw_6', 'structural_screw_5', 'structural_screw_8'] }, el = `roof/${s.id}/gableBatten/${e}`;
   const bands = [...(R.strip.get(s.id)?.lines ?? []).map((l) => { const w = Math.max(l.beam.width, ...l.posts.map((p) => p.pd ?? 0)) / 2 + 5; return [l.c - w, l.c + w]; }), ...(g.keep ?? []), ...wallsIn(h, R, E, dir, deep + D2)];
   const zs = polys.flat().map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs);
-  const kind = (d) => { const D = deep + D2 - d, x = E + dir * d; return { d, D, x, sec: `45x${D}`, lo: Math.min(x, x + dir * D), hi: Math.max(x, x + dir * D), screw: d === deep ? screw : { through: D, receive: d, penetration: Math.min(60, d - 10), type: D > 45 ? 'structural_screw_8' : 'structural_screw_6' } }; };
+  const kind = (d) => { const D = deep + D2 - d, x = E + dir * d; return { d, D, x, sec: `45x${D}`, lo: Math.min(x, x + dir * D), hi: Math.max(x, x + dir * D), screw: d === deep ? screw : { through: D, receive: d, penetration: Math.min(60, d - 10), type: D > 45 ? ['structural_screw_8', 'structural_screw_6'] : 'structural_screw_6' } }; };
   b.begin(`Insulated gable of roof strip ${s.id + 1}`, `cross battens ${sec.replace('x', ' × ')} on edge c/c 600 inside the gable studs, mineral wool between them`);
   for (let z = z0, k = 0; z < z1 - 100; z += 600, k++) {
     const keep = [...bands, ...wins.filter((w) => z + 45 > w.z0 - 50 && z < w.z1 + 50).map((w) => [w.c0 - 47, w.c1 + 47])];
@@ -69,7 +69,7 @@ export function warmGable(h, R, g, e, polys, m2, wins, out) {
   }
   // the framing of a window is 95 deep in deeper studs too: its battens reach from there to the same plane
   const Dw = deep > 95 ? deep + D2 - 95 : D2, deeper = Dw !== D2;
-  for (const w of wins) windowBattens(A, w, deeper ? E + dir * 95 : x0, dir, Dw, { o, sec: `45x${Dw}`, screw: deeper ? { ...screw, through: Dw, receive: 95, penetration: 60, type: 'structural_screw_8' } : screw, e, el, foot: h.H, head: { through: Dw + Math.max(0, (deeper ? 95 : deep) - 45), receive: 45, type: [deeper ? 'structural_screw_8' : screw.type, 'structural_screw_6'] } });   // (the header stands on the outside of the framing)
+  for (const w of wins) windowBattens(A, w, deeper ? E + dir * 95 : x0, dir, Dw, { o, sec: `45x${Dw}`, screw: deeper ? { ...screw, through: Dw, receive: 95, penetration: 60, type: 'structural_screw_8' } : screw, e, el, foot: h.H, head: { through: Dw + Math.max(0, (deeper ? 95 : deep) - 45), receive: 45, type: ['structural_screw_8', 'structural_screw_6', 'structural_screw_5'] } });   // (the header stands on the outside of the framing)
   b.end();
   for (const q of polys) b.shape({ name: 'Insulation in the gable', role: ROLE.insulation, poly: q.map(([c, z]) => A.p(Math.min(E, x0 + dir * D2), c, z)), n: R.F.along, axis: [0, 0, 1], t: deep + D2, colour: '#f3d36b', layer: 'insulation', opacity: 0.25 });
   b.quantity(`mineral_wool_${wool}`, m2 * 0.92, 'between the studs of the gables above the wall plate');

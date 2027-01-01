@@ -6,6 +6,7 @@
 // its top plate, carries the rafters: studs under the rafters, a double top plate
 // whose inner top edge meets the underside of the rafters, a bevelled seat block (or the notch) on it. Its outside is
 // clad like the walls (eavescladding.js), its inside insulated: it is part of the heated envelope.
+import { rafterScrew, seatAt } from './toescrews.js';
 import { spacedPositions, struct, clsOf } from '../common.js';
 import { sizeMember } from '../../structure/members.js';
 import { peakPressure, withWind } from '../../structure/loads.js';
@@ -160,8 +161,8 @@ export function monoRafters(h, R, g, info, out) {
     });
     for (const c of cuts.slice(1, -1)) for (const side of [0, 1]) placePlate(b, { pos: A.p(a + side * 45, c, zU(c) + hr / R.ca / 2), n: R.F.along.map((x) => (side ? x : -x)), axis: A.d(0, -sd * R.ca, R.tan * R.ca), nails: HOLD, note: 'butt joint of the rafter over the purlin' });
     // the low wall: as on a ridge-beam roof (the seat block or the notch, a screw from above, the rafter anchor)
-    const on = R.notch ? screwAt(b, N.len, (x) => up(cl + k * x) - H) : 60, cw = cl + k * on, hs = Math.max(0, zU(cw) - H);
-    A.screw([a + 22.5, cw, up(cw)], [0, 0, -1], { through: up(cw) - H - hs, receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: R.notch ? 'rafter – top plate (from above, + rafter anchor)' : 'rafter – seat (from above, + rafter anchor)' });
+    const on = R.notch ? screwAt(b, N.len, (x) => up(cl + k * x) - H) : seatAt(b, up(0) - zU(0), (x) => zU(cl + k * x) - H), cw = cl + k * on, hs = Math.max(0, zU(cw) - H);
+    rafterScrew(b, { foot: A.p(a + 22.5, cw, H + hs), top: A.p(a + 22.5, cw, up(cw)), receive: hs + 45, penetration: Math.min(120, hs + 40), type: 'structural_screw_8', label: R.notch ? 'rafter – top plate (from above, + rafter anchor)' : 'rafter – seat (from above, + rafter anchor)' }, { side: A.d(1, 0, 0), along: A.d(0, k, 0), on: hs, ...(R.notch ? { offs: [N.len / 2 - 12 - on, N.len / 2 + 12 - on] } : {}) });
     for (const l of purlins) {
       const zt = beamTop(s, h, R, l.c, l.beam.width), jointed = cuts.slice(1, -1).some((c) => Math.abs(c - l.c) < 1);
       for (const c of jointed ? [l.c - 22, l.c + 22] : [R.notch ? l.c + sd * (l.beam.width / 2 - seatOf(R, l.beam.width).len / 2) : l.c]) A.screw([a + 22.5, c, up(c)], [0, 0, -1], { through: up(c) - zt, receive: l.beam.depth, penetration: 80, type: 'structural_screw_8', label: 'rafter – purlin' });
@@ -187,7 +188,7 @@ function kneeSeat(h, R, { s, zU }, K, a, NK) {
   }
   const c = R.notch ? cIn + k * Math.min(NK.len / 2, 30) : cw - k * K.t * 0.6, hs = Math.max(0, zU(c) - zK);
   const on = K.lean ? 'ledger' : 'knee wall plate';
-  A.screw([a + 22.5, c, up(c)], [0, 0, -1], { through: up(c) - zK, receive: K.lean ? K.under : 90, penetration: Math.min(K.lean ? K.under - 30 : 120, hs + 60), type: 'structural_screw_8', label: R.notch ? `rafter – ${on} (from above, + rafter anchor)` : `rafter – seat on the ${K.lean ? 'ledger' : 'knee wall'} (from above, + rafter anchor)` });
+  rafterScrew(b, { foot: A.p(a + 22.5, c, zK), top: A.p(a + 22.5, c, up(c)), receive: K.lean ? K.under : 90, penetration: Math.min(K.lean ? K.under - 30 : 120, hs + 60), type: 'structural_screw_8', label: R.notch ? `rafter – ${on} (from above, + rafter anchor)` : `rafter – seat on the ${K.lean ? 'ledger' : 'knee wall'} (from above, + rafter anchor)` }, { side: A.d(1, 0, 0), along: A.d(0, 1, 0), gap: hs });
   b.hardware({ id: 'truss_anchor', pos: A.p(a + 46, K.lean ? cIn + k * 22 : cw - k * 60, zK + 40), n: R.F.along, axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: K.lean ? 'each rafter to the ledger on the existing wall' : 'each rafter to the top plate of the knee wall' });
 }
 

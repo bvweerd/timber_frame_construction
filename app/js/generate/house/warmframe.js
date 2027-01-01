@@ -101,7 +101,7 @@ export function crossBattens(h, R, s, D2, zc, ins, doors = [null, null]) {
         for (const u of held(own, p, q).filter((u) => parts.some(([x0, x1]) => u > x0 + 79 && u < x1 - 79))) if (zU(Math.min(u, s.c0 + s.c1 - u)) > zi + 60) A.screw([g + dir * D2, u, zi + 22.5], [-dir, 0, 0], { ...screw, label: 'cross batten – gable stud' });
       }
     }
-    for (const w of wins) windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el: `${id}/gable/${e}`, foot: w.door ? w.z0 : undefined });
+    for (const w of wins) windowBattens(A, w, g, dir, D2, { o, sec, screw, head: { through: D2 + 50, receive: 45, type: ['structural_screw_8', 'structural_screw_6'] }, e, el: `${id}/gable/${e}`, foot: w.door ? w.z0 : undefined });
   }
   b.end();
   return E;

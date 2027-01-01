@@ -125,7 +125,7 @@ export function buildGable(h, R, geo, d) {
     rafter(t, k, k ? 2 * am - e0 : e0, 'Dormer rafter', 'notched over the top plate of the cheek, in a joist hanger on the ridge beam (its end notched to the depth of the beam)');
     // on the outer half of the plate (the rafter notched over it there), and an anchor on its side against uplift
     const ac = k ? d.aR + 30 : d.aL - 30;
-    rafterScrew(b, { foot: A.p(ac, x(t + 22.5), zu(ac)), top: A.p(ac, x(t + 22.5), zu(ac) + G.hd), receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' }, { side: A.d(0, 1, 0), along: A.d(1, 0, 0), step: 12 });
+    rafterScrew(b, { foot: A.p(ac, x(t + 22.5), Math.min(G.zf, zu(ac))), top: A.p(ac, x(t + 22.5), zu(ac) + G.hd), receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' }, { side: A.d(0, 1, 0), along: A.d(1, 0, 0), gap: Math.max(0, zu(ac) - G.zf), offs: [-7, 7] });
     b.hardware({ id: 'truss_anchor', pos: A.p(k ? d.aR : d.aL, x(t + 46), G.zf + 20), n: A.d(0, -sd, 0), axis: A.d(0, 0, 1), size: [170, 40, 2], label: 'rafter anchor', note: `dormer rafter to the top plate of the cheek of dormer ${d.id} (uplift)` });
   }
   // (the first where the valley rafter has started, clear of the trimmer)
@@ -135,7 +135,7 @@ export function buildGable(h, R, geo, d) {
     const a0 = av(t + 45, !k) + (k ? -wa : wa);
     if (k ? a0 - aB[1] < 60 : aB[0] - a0 < 60) continue;
     rafter(t, k, a0, 'Jack rafter (dormer)', 'from the valley rafter to the ridge beam: its foot cut to the valley, screwed through into it; in a joist hanger on the beam');
-    A.screw([a0 + (k ? -40 : 40), x(t + 22.5), zu(a0) + G.hd / 2], [k ? 1 : -1, 0, 0], { through: 40, receive: 90, penetration: 60, type: 'structural_screw_6', label: 'jack rafter – valley rafter' });
+    A.screw([a0 + (k ? -40 : 40), x(t + 22.5), zu(a0) + G.hd / 2], [k ? 1 : -1, 0, 0], { through: 45 + Math.abs(av(t + 45, !k) - av(t + 22.5, !k)), receive: 80, penetration: 40, type: 'structural_screw_6', label: 'jack rafter – valley rafter' });
   }
   valleys(h, R, geo, d, Lg);
   return gableShapes(h, R, d, Lg, { ext, lo, e0 });

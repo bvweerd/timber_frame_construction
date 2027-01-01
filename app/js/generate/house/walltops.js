@@ -76,7 +76,7 @@ function toes(s, x, z, plates, rim) {
     rows.push(s.p + 18, s.q - 18);
     for (const [i, dv] of rows.entries()) for (const d of [1, -1]) {
       const u = d > 0 ? x.u0 : x.u1;
-      if (dv > x.v0 + 15 && dv < x.v1 - 15 && onPlate(u) && !blocked(u - d * 5, dv)) out.push({ u, v: dv, dir: [d * sl, 0, -dn], x, row: i, d, five: false });
+      if (dv > x.v0 + 15 && dv < x.v1 - 15 && onPlate(u) && !blocked(u - d * 5, dv) && s.near.some((y) => y.kind === 'timber' && inside(y.d, s.world(u + d * 2, dv, z + 40), 0.5))) out.push({ u, v: dv, dir: [d * sl, 0, -dn], x, row: i, d, five: false });
     }
     // both its faces covered (a nailing plate on a splice of the truss): straight up through the plate into its middle
     const u = (x.u0 + x.u1) / 2;
