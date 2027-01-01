@@ -236,7 +236,9 @@ function radiatorSize(c, p, set) {
 
 /** The valves and radiators of a room: on or off. */
 function valveFields(c, f) {
-  const P = c.layout?.services; if (!P) return ''; const has = (k) => P.points.some((x) => x.id === `${k}:${f.id}` || (k === 'radiator' && x.id.startsWith(`${k}:${f.id}:`))), bath = /^bathroom/.test(f.obj.type ?? '');
+  const P = c.layout?.services; if (!P) return ''; const mine = (k) => c.project.building.services?.points?.[`${k}:${f.id}`] ?? {};
+  // what the user chose counts at once; the result of the run comes later
+  const has = (k) => !mine(k).off && (!!mine(k).on || P.points.some((x) => x.id === `${k}:${f.id}` || (k === 'radiator' && x.id.startsWith(`${k}:${f.id}:`)))), bath = /^bathroom/.test(f.obj.type ?? '');
   return heatFields(has, bath) + (!P.air ? '' : ['supply', 'exhaust'].filter((k) => k === 'exhaust' || P.air.ftx).map((k) => check(t(k === 'supply' ? 'Supply air valve in this room' : 'Exhaust air valve in this room'), has(k), { 'data-f': `valve-${k}` })).join(''));
 }
 

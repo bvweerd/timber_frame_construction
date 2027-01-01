@@ -159,34 +159,36 @@ export function candidates(project, m, rules) {
 }
 
 // ---------- trying them ----------
-const MAX = 45;                      // candidates per message: a run takes 50–150 ms
+const MAX = 45;                      // candidates per message: a run takes 0.5 to 1.5 s
 
 /**
  * The first change that solves message m, or null. `evaluate` runs the pipeline on a project and gives its brief();
  * `stopped` ends the search (the project changed meanwhile).
  * @param {any} project @param {any} before brief of project @param {any} m @param {any} rules
- * @param {(p: any) => any | Promise<any>} evaluate @param {() => boolean} [stopped] @returns {Promise<Fix | null>}
+ * @param {(p: any) => any | Promise<any>} evaluate @param {() => boolean} [stopped] @param {number} [at] runs at the same time @returns {Promise<Fix | null>}
  */
-export async function findFix(project, before, m, rules, evaluate, stopped = () => false) {
-  for (const c of candidates(project, m, rules).slice(0, MAX)) {
+export async function findFix(project, before, m, rules, evaluate, stopped = () => false, at = 1) {
+  const list = candidates(project, m, rules).slice(0, MAX), runs = /** @type {Map<number, { p: any, after: Promise<any> }>} */ (new Map());
+  // `at` of them run at the same time; the first in the list that solves it is taken, whichever is ready first
+  const start = (/** @type {number} */ i) => { if (runs.has(i) || !list[i]) return; const p = structuredClone(project); list[i].apply(p); runs.set(i, { p, after: (async () => evaluate(p))().catch(() => null) }); };
+  for (const [i, c] of list.entries()) {
     if (stopped()) return null;
-    const p = structuredClone(project);
-    c.apply(p);
-    let after;
-    try { after = await evaluate(p); } catch { continue; }   // a change the generators cannot build is no fix
+    for (let k = i; k < i + at; k++) start(k);
+    const { p, after: run } = /** @type {any} */ (runs.get(i)), after = await run; runs.delete(i);
+    if (!after) continue;   // a change the generators cannot build is no fix
     if (solves(before, after, m)) return { id: c.id, vars: c.vars ?? {}, project: p, brief: after };
   }
   return null;
 }
 
 /** Fix after fix until no error is left that the app can solve. @returns {Promise<{ steps: Fix[], project: any, brief: any }>} */
-export async function fixAll(project, before, rules, evaluate, stopped = () => false) {
+export async function fixAll(project, before, rules, evaluate, stopped = () => false, at = 1) {
   const steps = [], hopeless = new Set();
   let p = project, now = before;
   while (now.errors && steps.length < 12 && !stopped()) {
     const m = now.messages.find((x) => x.type === 'error' && !hopeless.has(messageKey(x)));
     if (!m) break;
-    const f = await findFix(p, now, m, rules, evaluate, stopped);
+    const f = await findFix(p, now, m, rules, evaluate, stopped, at);
     if (!f) { hopeless.add(messageKey(m)); continue; }
     steps.push(f); p = f.project; now = f.brief; hopeless.clear();
   }

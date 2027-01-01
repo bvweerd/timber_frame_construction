@@ -98,7 +98,7 @@ export function kingEnds(h, w, ref, { one, into, tie, line, four, ts, depth, spa
 /** Screws ø6 in the place of the two ø5 that frame.js drew through a plate into a stud, near P on the plate. @param {any} b @param {any} A @param {number[]} P u, v, z @param {number} d @param {boolean} [away] take them away */
 export function thicker(b, A, P, d, away = false) {
   const at = A.p(P[0], P[1], P[2]), s = b.cat.chooseScrew('structural_screw_6', 105);
-  const near = b.fixings.filter((/** @type {any} */ f) => f.type === 'structural_screw_5' && f.dir[2] * d > 0.99 && Math.hypot(...f.pos.map((/** @type {number} */ x, /** @type {number} */ i) => x - at[i])) < 22);
+  const near = b.fixings.filter((/** @type {any} */ f) => f.type === 'structural_screw_5' && f.dir[2] * d > 0.99 && Math.abs(f.pos[0] - at[0]) < 22 && Math.abs(f.pos[1] - at[1]) < 22 && Math.hypot(f.pos[0] - at[0], f.pos[1] - at[1], f.pos[2] - at[2]) < 22);
   if (away) b.fixings = b.fixings.filter((/** @type {any} */ f) => !near.includes(f));
   else for (const f of near) Object.assign(f, { type: 'structural_screw_6', d: s.d, L: s.L, predrill: b.cat.fasteners.screws.structural_screw_6.predrill_mm });
 }

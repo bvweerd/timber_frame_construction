@@ -390,14 +390,14 @@ try {
     console.log(`ui: landing page with ${pics.length} pictures; garage: ${await lp.textContent('#status')}`);
     await lp.close();
   }
-  // the pipeline in a module worker (?worker=1): the same result as on the page, and a change runs again
+  // the pipeline in a module worker (the default): the same result as on the page (?worker=0), and a change runs again
   {
     const wp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     wp.on('console', (m) => { if (m.type() === 'error') errors.push(`worker: ${m.text()}`); });
     wp.on('pageerror', (e) => errors.push(`worker: ${e.stack}`));
     const settled = () => wp.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? '') && !document.body.dataset.busy, null, { timeout: 30000 });
     const statusOf = async (q) => { await wp.goto(`http://localhost:${port}/app/?template=twostorey${q}`); await settled(); return wp.textContent('#status'); };
-    const onPage = await statusOf(''), inWorker = await statusOf('&worker=1');
+    const onPage = await statusOf('&worker=0'), inWorker = await statusOf('');
     if (onPage !== inWorker) errors.push(`worker: ${inWorker} instead of ${onPage}`);
     await wp.click('#form [data-group="roof"] > summary');
     await wp.selectOption('select[data-path="building.roof.covering"]', 'sheet_metal');

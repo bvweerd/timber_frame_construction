@@ -46,8 +46,9 @@ export function solids(b, all = Object.assign([], { parts: 0, shapes: 0, ends: n
 
 /** The box of a solid along the wall (u), into the house (v) and over the storey's floor (z). */
 export function inWall(w, z, x) {
-  const at = (p) => [0, 1].map((k) => (k ? w.v : w.u)).map((d) => (p[0] - w.a[0]) * d[0] + (p[1] - w.a[1]) * d[1]), a = at(x.b.min), c = at(x.b.max);
-  return { d: x.d, kind: x.kind, u0: Math.min(a[0], c[0]), u1: Math.max(a[0], c[0]), v0: Math.min(a[1], c[1]), v1: Math.max(a[1], c[1]), z0: x.b.min[2] - z, z1: x.b.max[2] - z };
+  const { min, max } = x.b, x0 = min[0] - w.a[0], y0 = min[1] - w.a[1], x1 = max[0] - w.a[0], y1 = max[1] - w.a[1];
+  const ua = x0 * w.u[0] + y0 * w.u[1], uc = x1 * w.u[0] + y1 * w.u[1], va = x0 * w.v[0] + y0 * w.v[1], vc = x1 * w.v[0] + y1 * w.v[1];
+  return { d: x.d, kind: x.kind, u0: Math.min(ua, uc), u1: Math.max(ua, uc), v0: Math.min(va, vc), v1: Math.max(va, vc), z0: x.b.min[2] - z, z1: x.b.max[2] - z };
 }
 
 /** The plates of the carrying layer of a wall, along the wall; the solids near it that are not its own. */
@@ -66,7 +67,7 @@ export function surroundings(h, w, all) {
 }
 
 const step = (f, k) => f.pos.map((v, i) => v + f.dir[i] * k);
-const within = (x, p) => [0, 1, 2].every((i) => p[i] > x.b.min[i] - 1 && p[i] < x.b.max[i] + 1) && inside(x.d, p, 0.6);
+const within = (x, p) => { const { min, max } = x.b; for (let i = 0; i < 3; i++) if (!(p[i] > min[i] - 1 && p[i] < max[i] + 1)) return false; return inside(x.d, p, 0.6); };
 
 /**
  * The screws that already hold a plate to other timber, with what each carries across itself (kN). Of the ø8 screws of
@@ -76,13 +77,13 @@ const within = (x, p) => [0, 1, 2].every((i) => p[i] > x.b.min[i] - 1 && p[i] < 
 export function present(h, w, all, role) {
   const { b, rules } = h, z = h.z ?? 0, S = rules.structure, own = `wall/${w.id}/`, plates = all.filter((x) => x.d.role === role && x.d.element?.startsWith(own)), out = [];
   if (!plates.length) return out;
-  const box = [0, 1, 2].map((i) => [Math.min(...plates.map((x) => x.b.min[i])) - 1, Math.max(...plates.map((x) => x.b.max[i])) + 1]), inBox = (p) => box.every(([lo, hi], i) => p[i] > lo && p[i] < hi);
+  const box = [0, 1, 2].map((i) => [Math.min(...plates.map((x) => x.b.min[i])) - 1, Math.max(...plates.map((x) => x.b.max[i])) + 1]), inBox = (p) => p[0] > box[0][0] && p[0] < box[0][1] && p[1] > box[1][0] && p[1] < box[1][1] && p[2] > box[2][0] && p[2] < box[2][1];
   all.ends ??= b.fixings.filter((x) => x.kind === 'screw').map((f) => ({ f, head: step(f, 1), tip: step(f, f.L - 2) }));
   for (const { f, head, tip } of all.ends) {
     const a = inBox(head) && plates.find((x) => within(x, head)), c = inBox(tip) && plates.find((x) => within(x, tip));
     if (!a === !c) continue;
     const far = a ? tip : head;
-    if (!all.some((x) => x.kind === 'timber' && x.d.role !== ROLE.squashBlock && !x.d.element?.startsWith(own) && within(x, far))) continue;
+    if (!all.some((x) => x.kind === 'timber' && within(x, far) && x.d.role !== ROLE.squashBlock && !x.d.element?.startsWith(own))) continue;
     // how deep it is in the plate: up to the face where it goes over into the other timber
     let t = 0; while (t < f.L && within(a || c, step(f, a ? 1 + t : f.L - 2 - t))) t += 3;
     const [t1, t2] = a ? [t, f.L - t] : [f.L - t, t], at = step(f, f.L / 2);

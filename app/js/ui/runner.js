@@ -1,8 +1,7 @@
 // Runs the pipeline (analysis/run.js) for the page.
-// On the page by default; in a module worker with ?worker=1, the model coming back as plain data. The worker keeps the
-// page free while the pipeline runs, but copying the model back (structured clone of ~1 700 parts with their faces)
-// costs more than it saves (two-storey house: ~290 ms from a change to the painted 3D view against ~240 ms on the
-// page), so it is opt-in.
+// In a module worker, the model coming back as plain data; on the page with ?worker=0 or where there is no module worker. A
+// run takes 0.5 to 1.5 s for a house; on the page nothing answers that long. Copying the model back (structured
+// clone) costs 0.2 to 0.35 s, half of it in the worker.
 import { run } from '../analysis/index.js';
 
 /** @param {boolean} wanted in a worker @param {{ timber: any, fasteners: any, materials: any, rules: any }} data @param {any} cat the catalogue

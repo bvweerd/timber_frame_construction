@@ -39,7 +39,7 @@ export class Fixer {
     const seen = new Map();
     for (const { m, li } of todo) {
       const k = `${m.type}|${messageKey(m)}`;
-      if (!seen.has(k)) seen.set(k, await findFix(project, before, m, rules, evaluate, stopped));
+      if (!seen.has(k)) seen.set(k, await findFix(project, before, m, rules, evaluate, stopped, this.o.trial.runs));
       if (stopped()) return;
       const f = seen.get(k);
       if (!f) continue;
@@ -62,7 +62,7 @@ export class Fixer {
     const turn = this.turn, stopped = () => turn !== this.turn;
     bar.replaceChildren(el('p', '', t('Looking for solutions …')));
     document.body.dataset.solving = '1';
-    const r = await fixAll(project, before, this.o.rules, (p) => this.o.trial.brief(p), stopped);
+    const r = await fixAll(project, before, this.o.rules, (p) => this.o.trial.brief(p), stopped, this.o.trial.runs);
     if (stopped()) return;
     delete document.body.dataset.solving;
     if (r.steps.length) { this.take(r.project, r.steps, r.brief.errors ? `${t('{n} errors are left.', { n: r.brief.errors })} ` : ''); return; }
