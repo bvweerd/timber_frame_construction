@@ -17,7 +17,7 @@ const STRUCTURES = () => ({ trusses: t('trusses (takstolar)'), ridge_beam: t('ra
 export class Variants {
   /**
    * @param {{ bar: HTMLElement, tab: HTMLElement, store: import('./store.js').Store, trial: import('./trial.js').Trial, rules: any, inCloud: (id: string) => boolean, project: () => any,
-   *   change: () => void, saved: () => void, open: (id: string) => void, compare: () => void }} o
+   *   change: () => void, saved: () => void, open: (id: string) => void, compare: () => void, full: (e: unknown) => void, freed: () => void }} o
    */
   constructor(o) {
     this.o = o; this.turn = 0;
@@ -44,11 +44,13 @@ export class Variants {
     if (c) (c.querySelector('span') ?? c).textContent = `${t('Compare')} (${Math.max(1, list.length)})`;
   }
 
-  /** A copy beside the project, opened to change it. */
+  /** A copy beside the project, opened to change it. @param {any} project @returns {boolean} false: this browser has no room for it */
   copy(project) {
     const p = structuredClone(project);
     p.name = freeName(this.label(project), this.o.store.list().map((v) => this.label(v.project)));
-    this.o.open(this.o.store.add(p));
+    let id;
+    try { id = this.o.store.add(p); } catch (e) { this.o.full(e); return false; }
+    this.o.open(id); return true;
   }
 
   click(b) {
@@ -57,7 +59,7 @@ export class Variants {
     if (!d) return;
     if (b.dataset.do === 'open') this.o.open(id);
     else if (b.dataset.do === 'copy') this.copy(d.project);
-    else if (confirm(this.o.inCloud(id) ? t('Take "{name}" off this list? Its file stays in Nextcloud.', { name: this.label(d.project) }) : t('Delete the variant "{name}"? This cannot be undone.', { name: this.label(d.project) }))) { store.remove(id); this.render(); this.compare(); }
+    else if (confirm(this.o.inCloud(id) ? t('Take "{name}" off this list? Its file stays in Nextcloud.', { name: this.label(d.project) }) : t('Delete the variant "{name}"? This cannot be undone.', { name: this.label(d.project) }))) { store.remove(id); this.o.freed(); this.render(); this.compare(); }
   }
 
   /** The Compare tab: a column per variant; the numbers of the others come from a run on the side. */

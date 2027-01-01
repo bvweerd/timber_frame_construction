@@ -39,6 +39,13 @@ export class Store {
     localStorage.setItem(LAST, JSON.stringify(project));
   }
 
+  /** What could not be read stays where it is, and the project that is open now gets a place of its own; the one worked on last is
+   *  replaced with every save, so it is put aside. @returns {void} */
+  spare() {
+    const open = this.id, last = localStorage.getItem(LAST); this.id = null;
+    if (!open && last) try { localStorage.setItem(`${LAST}-unread`, last); } catch (e) { console.warn('No room to put the unread project aside', e); }
+  }
+
   /** Save another project beside the open one, and give its id. */
   add(project) {
     const id = this.next();

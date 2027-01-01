@@ -9,6 +9,7 @@
 // Openings have the same form in both: a wall id and an offset of the centre from the middle of the wall.
 
 import { sanitize } from './sanitize.js';
+import { boundedBuilding, boundedSite } from './numbers.js';
 
 export const VERSION = 2;
 
@@ -748,7 +749,7 @@ function normaliseCarport(doc) {
   B.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   B.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
   B.openings = [];                 // no walls to put them in
-  return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: false, building: B, pins: doc.pins ?? [] };
+  return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: false, building: boundedBuilding(B, base.building), pins: pinsOf(doc) };
 }
 
 /** The prices and boards of the user (analysis/purchase.js): the shapes the page counts on, the values as they are. @param {any} p */
@@ -763,6 +764,11 @@ function normalisePurchase(p) {
 const OLD_TYPES = { friggebod: 'complement', attefall: 'complement', attefall_extension: 'extension' };
 const moved = (settings) => ({ ...settings, buildingType: OLD_TYPES[settings.buildingType] ?? settings.buildingType });
 
+/** The objects of a list; what is no list is the template's. @param {any} x @param {any[]} [or] @returns {any[]} */
+const listOf = (x, or = []) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : or);
+/** @param {any} doc */
+const pinsOf = (doc) => (Array.isArray(doc.pins) ? doc.pins.filter((p) => p && typeof p === 'object') : []);
+
 /** @param {any} doc */
 function normaliseHouse(doc) {
   const base = referenceHouse();
@@ -771,13 +777,11 @@ function normaliseHouse(doc) {
   b.buildUps = { ...base.building.buildUps, ...(B.buildUps ?? {}) };
   b.foundation = { ...base.building.foundation, ...(B.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(B.roof ?? {}) };
-  // a file can hold any number: at 0 or 90 degrees the roof has no end, and the calculation would not stop
-  b.roof.pitch = Number.isFinite(Number(b.roof.pitch)) ? Math.max(2, Math.min(70, Number(b.roof.pitch))) : base.building.roof.pitch;
-  b.walls = (B.walls ?? base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
-  b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
-  if (Array.isArray(B.storeys)) b.storeys = B.storeys.map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: (S.walls ?? []).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: (S.openings ?? []).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: (S.rooms ?? []).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
-  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: (doc.pins ?? []).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
+  b.walls = listOf(B.walls, base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
+  b.openings = listOf(B.openings, base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  b.rooms = listOf(B.rooms).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
+  if (Array.isArray(B.storeys)) b.storeys = listOf(B.storeys).map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: listOf(S.walls).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: listOf(S.openings).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: listOf(S.rooms).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
+  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: doc.heated ?? base.heated, building: boundedBuilding(b, base.building), pins: pinsOf(doc).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
 }
 
 /** @param {any} doc */
@@ -788,8 +792,8 @@ function normaliseShed(doc) {
   const b = { ...base.building, ...(doc.building ?? {}) };
   b.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
-  b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
+  b.openings = listOf(doc.building?.openings, base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: doc.heated ?? base.heated, building: boundedBuilding(b, base.building), pins: pinsOf(doc) };
 }
 
 /**

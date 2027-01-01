@@ -67,7 +67,7 @@ aside { grid-area: panel; position: sticky; top: 66px; align-self: start; max-he
 .walk-help { position: absolute; right: 12px; bottom: 10px; left: 148px; margin: 0; text-align: right; font-size: 12.5px; color: #fff; text-shadow: 0 0 3px #000, 0 0 5px #000; pointer-events: none; }
 .layers { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; } .layers > summary { box-shadow: var(--shadow); }
 .layers > div { padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--lift); margin-bottom: 6px; } .layers label { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 2px 9px; border-radius: 8px; cursor: pointer; } .layers label:hover { background: var(--surface-2); }
-#other-tab { padding: .5rem .8rem; margin-bottom: 8px; border-radius: 10px; background: var(--warn-bg); color: #4d3800; } #other-tab button { margin-left: .5rem; }
+#other-tab, #no-room, #unread { padding: .5rem .8rem; margin-bottom: 8px; border-radius: 10px; background: var(--warn-bg); color: #4d3800; } :is(#other-tab, #unread) button { margin-left: .5rem; }
 
 /* floor plan editor */
 .ed-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; } .ed-tools > button { flex: 1 1 54px; max-width: 96px; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; min-height: 48px; padding: 5px 2px; border-color: transparent; font-size: 11.5px; line-height: 1.1; background: none; touch-action: none; }

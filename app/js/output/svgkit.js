@@ -3,6 +3,8 @@
 
 /** Escape text for SVG or HTML (undefined and null as empty). @param {any} s */
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** For the head of a page that is exported or printed: it runs nothing and fetches nothing, whatever a text in it holds. */
+export const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">`;
 
 /** A section as people write it: '45x195' → '45 × 195'. @param {any} x */
 export const sec = (x) => String(x ?? '').replace('x', ' × ');

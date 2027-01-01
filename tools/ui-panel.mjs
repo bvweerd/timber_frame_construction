@@ -52,6 +52,8 @@ class App {
   async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
   async axe() {
     await this.page.evaluate(fs.readFileSync(AXE, "utf8"));
+    // (a message that is still fading in has too little contrast for a moment)
+    await this.page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().endTime !== Infinity).map((x) => x.finished.catch(() => null))));
     const bad = await this.page.evaluate(async () => (await /** @type {any} */ (window).axe.run(document, { resultTypes: ['violations'] })).violations.filter((v) => /serious|critical/.test(v.impact)).map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
     ok(!bad.length, `accessibility: ${bad.join('; ')}`);
   }
@@ -338,13 +340,28 @@ const TESTS = [
     await a.page.locator('.views').screenshot({ path: path.join(out, 'show-inside.png') });
     await a.page.getByRole('button', { name: 'Show the whole house' }).click(); ok(!(await eye()).cut, 'the cut stays');
   }, { template: 'house' }],
+  ['a project that cannot be read is kept, and a full browser says so until there is room', async (a) => {
+    // a variant of a newer version: said, and not saved over
+    const id = await a.page.evaluate(() => { const k = String(sessionStorage.getItem('tfc-open')), d = JSON.parse(String(localStorage.getItem(`tfc-variant:${k}`))); d.project.version = 99; localStorage.setItem(`tfc-variant:${k}`, JSON.stringify(d)); return k; });
+    await a.page.reload(); await a.idle();
+    ok(/newer version/.test(await a.page.locator('#unread').innerText()), 'nothing is said about the project that cannot be read');
+    await a.pick('opening', 'w1'); await a.fill('Width', 1400);
+    equal(await a.page.evaluate((k) => JSON.parse(String(localStorage.getItem(`tfc-variant:${k}`))).project.version, id), 99, 'the version of the unread variant');
+    await a.page.locator('#unread-close').click();
+    // no room: the message stays after the result of the change, and goes with the next save that works
+    await a.page.evaluate(() => { const w = /** @type {any} */ (window), set = Storage.prototype.setItem; w.room = false; Storage.prototype.setItem = function (k, v) { if (!w.room && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); set.call(this, k, v); }; });
+    await a.fill('Width', 1300); await a.idle(); ok(await a.page.locator('#no-room').isVisible(), 'the message is gone after the run');
+    await a.page.evaluate(() => { /** @type {any} */ (window).room = true; }); await a.fill('Width', 1200); await a.idle();
+    ok(!await a.page.locator('#no-room').isVisible(), 'the message stays'); equal(opening(await a.project(), 'w1').width, 1200, 'saved again');
+  }, { template: 'house' }],
   ['save, reload, share link and open keep the project', async (a) => {
     await a.pick('opening', 'w1'); await a.fill('Width', 1400);
     const p = JSON.stringify(await a.project());
     await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
     const [dl] = await Promise.all([a.page.waitForEvent('download'), a.menu('#save')]), file = await dl.path();
-    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
-    await a.idle(); const link = a.page.url();
+    await a.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (/** @type {string} */ x) => { /** @type {any} */ (window).copied = x; } } }); });
+    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => /** @type {any} */ (window).copied?.includes('#p='));
+    const link = await a.page.evaluate(() => /** @type {any} */ (window).copied); equal(await a.page.evaluate(() => location.hash), '', 'the address stays that of the variant');
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
     await a.page.setInputFiles('#open', file);
     await a.page.waitForFunction(() => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').kind === 'house'); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
@@ -545,7 +562,7 @@ const TESTS = [
     equal(await a.page.locator('#tab-site :is(button, input)').count(), 0, 'to tick after a failed run'); ok(/There is no list/.test(await a.page.locator('#tab-site').textContent() ?? ''), 'the failed run is not said'); ok(before !== JSON.stringify((await a.project()).progress), 'Undo');
     await a.page.evaluate(() => { Object.freeze = /** @type {any} */ (window).was; }); await a.page.locator('#redo').click(); await a.idle(); ok(await step.first().isVisible(), 'the list does not come back'); equal(JSON.stringify((await a.project()).progress), before, 'the ticks after Redo');
     ok(a.errors.length && a.errors.every((x) => /a run that fails/.test(x)), `console: ${a.errors.join('; ')}`); a.errors.length = 0;
-  }, { template: 'house' }],
+  }, { template: 'house&worker=0' }],   // on the page: a run there can be made to fail
   ['a window dragged from the tools onto a wall; the bar at it centres, copies and deletes; Undo in the message', async (a) => {
     const n = async () => (await a.project()).building.openings.length, was = await n(), wall = await a.at('opening', 'w1');
     const b = await a.page.locator('.ed-tools [data-mode=window]').boundingBox();

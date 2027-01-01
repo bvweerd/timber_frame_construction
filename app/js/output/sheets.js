@@ -25,7 +25,7 @@ import { detailDrawings } from './details.js';
 import { permitMissing, permitSheets } from './permitset.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 import { gablesOf, gableDrawing } from './gabledrawing.js';
-import { esc, toScale, wrapText } from './svgkit.js';
+import { CSP, esc, toScale, wrapText } from './svgkit.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block
@@ -246,7 +246,7 @@ function stepsText(steps, t) {
 
 /** All sheets as one HTML document that prints as A3 landscape pages (the browser's print to PDF). */
 export function printableSet(sheets, title, lang = 'en') {
-  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">${CSP}<title>${esc(title)}</title>
 <style>@page { size: A3 landscape; margin: 0; } body { margin: 0; } .page { width: 420mm; height: 297mm; page-break-after: always; overflow: hidden; } .page:last-child { page-break-after: auto; } svg.sheet { display: block; }
 @media screen { body { background: #888; } .page { margin: 10px auto; box-shadow: 0 0 6px #333; } }</style></head><body>
 ${sheets.map((s) => `<div class="page">${s.svg}</div>`).join('\n')}

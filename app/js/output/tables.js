@@ -66,7 +66,7 @@ export function shoppingTable(res, t, tm = (s) => s) {
   return `<h3>${t('Timber')}</h3><table class="goods"><thead><tr><th>${t('Timber')}</th><th>${t('Buy')} (mm)</th><th>${t('Price')}</th><th>${t('Your price')}</th></tr></thead><tbody>${timber.join('')}</tbody></table><h3>${t('Everything else')}</h3>`
     + `<table class="goods"><thead><tr><th>${t('Item')}</th><th>${t('Swedish name')}</th><th>${t('Material')}</th><th>${t('Buy')}</th><th>${t('Price')}</th><th>${t('Your price')}</th><th>${t('Note')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + `<table class="costs"><tr><td>${t('Timber')}</td><td class="n">${kr(c.timber)}</td></tr><tr><td>${t('Fixings')}</td><td class="n">${kr(c.fixings)}</td></tr><tr><td>${t('Roofing, piers, hardware')}</td><td class="n">${kr(c.items)}</td></tr><tr><td>${t('Sheets, insulation, membranes, slab')}</td><td class="n">${kr(c.materials ?? 0)}</td></tr><tr><td>${t('Windows and doors')}</td><td class="n">${kr(c.units)}</td></tr><tr class="total"><td>${t('Total (indicative)')}</td><td class="n">${kr(c.total)}</td></tr></table>`
-    + `<p class="small">${t('This is only the material of the shell. Labour, groundwork, installations, kitchen, bathroom and fees are not in it: see the Budget tab.')}</p>`
+    + `<p class="small">${t('This is the material the app calculates: the shell, and of the installations what stands in the list. Labour, groundwork, the rest of the installations, kitchen, sanitary ware and fees are not in it: see the Budget tab.')}</p>`
     + `<p class="small">${t('Prices incl. VAT from the catalogue (source and date per item); * = indicative, not verified. Your own price takes its place.')}</p>`;
 }
 
@@ -92,7 +92,7 @@ export function structureTable(res, t, tm = (s) => s, fold = false) {
     <dt>${t('Shape coefficient')} μ<sub>1</sub></dt><dd>${f(L.snow.mu1)}</dd>
     <dt>${t('Snow on the roof')} s</dt><dd>${f(L.snow.s)} kN/m²</dd>
     <dt>${t('Roof dead load (plan)')} g</dt><dd>${f(L.gRoof)} kN/m²</dd>
-    ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${L.wind.vb} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
+    ${L.wind ? `<dt>${t('Wind')} v<sub>b</sub>, ${t('terrain')}</dt><dd>${esc(L.wind.vb)} m/s, ${esc(L.wind.terrain)}</dd><dt>${t('Peak velocity pressure')} q<sub>p</sub>(${f(L.wind.z, 1)} m)</dt><dd>${f(L.wind.qp)} kN/m²</dd>` : ''}
     <dt>${t('Service class')}</dt><dd>${L.serviceClass}</dd>
     <dt>${t('Safety class')}</dt><dd>${L.safetyClass}</dd></dl>` : '';
   const title = (s) => (s.kind === 'beam' && s.span
@@ -117,7 +117,7 @@ export function physicsTable(res, t) {
     <dt>${t('Primary energy number')} EP<sub>pet</sub></dt><dd>${ok(P.EP, P.limit ?? Infinity)}${f(P.EP, dE)}</span> kWh/m² A<sub>temp</sub> ${t('per year')} (${P.limit == null ? `${esc(P.ref)}: ${t('no requirement')}` : `${esc(P.ref)}: ≤ ${f(P.limit, dE)}`})</dd>
     ${P.extension ? `<dt>${t('Extension')}</dt><dd>${t('checked by the U-value of each element')} (${esc(P.ref)}); U<sub>m</sub> ${f(P.Um, 3)} W/m²K</dd>` : `<dt>${t('Average heat transfer coefficient')} U<sub>m</sub></dt><dd>${ok(P.Um, P.umMax ?? Infinity)}${f(P.Um, P.umMax == null ? 3 : digitsOver(P.Um, P.umMax, 3))}</span> W/m²K (${P.umMax == null ? '' : `≤ ${P.umMax}, `}${esc(P.ref)})</dd>`}
     <dt>A<sub>temp</sub> · A<sub>om</sub></dt><dd>${f(P.Atemp, 1)} m² · ${f(P.Aom, 1)} m²</dd>
-    <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${Number(P.scop.toFixed(2))}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${P.q50}</dd>
+    <dt>${t('Heating')} · ${t('Ventilation')}</dt><dd>${esc(t(P.heating))} (SCOP ${Number(P.scop.toFixed(2))}) · ${esc(t(P.ventilation))}, ${f(P.q, 0)} l/s, q<sub>50</sub> ${esc(P.q50)}</dd>
     <dt>${t('Heat transfer')} H<sub>T</sub> · H<sub>V</sub></dt><dd>${f(P.HT, 1)} · ${f(P.HV, 1)} W/K</dd>
     <dt>${t('Heating need (reference climate)')}</dt><dd>${kwh(P.need.total)} kWh ${t('per year')}; ${t('at the site')} ≈ ${kwh(P.heatLocal)} kWh (F<sub>geo</sub> ${P.fgeo})</dd>
     <dt>${t('Hot water')} · ${t('fans')}</dt><dd>${kwh(P.dhw)} · ${kwh(P.fan)} kWh ${t('per year')}</dd>

@@ -1,7 +1,7 @@
 // The calculation report: one standalone HTML document with the project, the loads, every strength check with its
 // inputs and reference, and the messages about the structure. A planning basis for the structural engineer.
 import { structureTable, physicsTable } from './tables.js';
-import { esc } from './svgkit.js';
+import { CSP, esc } from './svgkit.js';
 import { percentOf } from '../core/rounding.js';
 
 
@@ -32,7 +32,7 @@ export function calcReport(res, t, o = {}) {
     : `<p>${t('No strength checks for this project.')}</p>`;
   const list = [...structural].sort((a, b) => Number(b.type === 'error') - Number(a.type === 'error'));
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>${esc(t('Calculation report'))} – ${esc(P.name)}</title>
+<html lang="en"><head><meta charset="utf-8">${CSP}<title>${esc(t('Calculation report'))} – ${esc(P.name)}</title>
 <style>
 body { font: 13px/1.45 system-ui, sans-serif; margin: 2em auto; max-width: 60em; color: #222; }
 h1 { font-size: 1.6em; margin-bottom: 0.2em; } h2 { margin-top: 1.6em; border-bottom: 1px solid #ccc; } h4 { margin: 1.2em 0 0.3em; }

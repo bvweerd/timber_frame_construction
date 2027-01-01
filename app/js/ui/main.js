@@ -57,12 +57,19 @@ const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h)
 
 /** Project from the share link, else the variant this tab had open or the one worked on last, else the template. */
 function initial() {
+  const link = location.hash.startsWith('#p=');
   try {
-    if (location.hash.startsWith('#p=')) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
+    if (link) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
     const saved = store.start();
     if (saved) return normalise(saved);
-  } catch (e) { console.warn('Could not read the saved project', e); }
+  } catch (e) { shared = true; if (!link) store.spare(); unread(e, link); }   // as a project from a link: nothing is saved over what could not be read
   return referenceHouse();
+}
+/** Say that a project could not be read, and that it is still there. @param {any} e @param {boolean} [link] */
+function unread(e, link = false) {
+  console.warn('Could not read the project', e);
+  const why = /newer than this app/.test(e?.message) ? t('It was made with a newer version of the app: reload the page to get that version.') : link ? t('The link is not complete: copy it again.') : t('Nothing was deleted.');
+  $('#unread span').textContent = `${link ? t('The project in the link could not be read.') : t('The saved project could not be read.')} ${why}`; $('#unread').hidden = false;
 }
 /** A house with an empty plan, to draw from scratch. */
 function blankHouse() {
@@ -76,7 +83,8 @@ const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
-let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
+let shared = location.hash.startsWith('#p='), project = initial();
+let res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d')), walk = new Walk({ box: $('#walk'), button: $('#walk-in'), viewer, t });
 // undo/redo: whole-project snapshots (a project is a few kB)
@@ -97,8 +105,9 @@ window.addEventListener('storage', (e) => {
   if (store.mine(e) && e.newValue && !shared) $('#other-tab').hidden = JSON.stringify(JSON.parse(e.newValue).project) === JSON.stringify(project);
   variants.render();
 });
-$('#other-copy').addEventListener('click', () => { $('#other-tab').hidden = true; variants.copy(project); });
+$('#other-copy').addEventListener('click', () => { if (variants.copy(project)) $('#other-tab').hidden = true; });
 $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = true; });
+$('#unread-close').addEventListener('click', () => { $('#unread').hidden = true; });
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
 const change = () => { own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
@@ -130,15 +139,24 @@ function leave(id) {
   $('#other-tab').hidden = true;
 }
 /** Another project beside the ones there are. */
-function newVariant(p) { leave(null); openProject(p); }
-function openVariant(id) { const d = store.get(id); if (!d) return; const p = normalise(d.project); leave(id); openProject(p); }
+function newVariant(p) { if (stay()) return; leave(null); openProject(p); }
+function openVariant(id) {
+  const d = store.get(id); if (!d || stay()) return;
+  let p; try { p = normalise(d.project); } catch (e) { unread(e); return; }
+  leave(id); openProject(p);
+}
 let unsaved = false;   // the last save failed
+/** The last changes are nowhere but on this page, and the user does not want to lose them. */
+const stay = () => unsaved && !keep(true) && !confirm(t('The last changes of this variant are not saved: this browser has no room left. Leave it and lose them?'));
+/** No room left: said for as long as it lasts (a new result replaces what the status line says). @param {unknown} e */
+const full = (e) => { console.warn('Could not save the project', e); $('#no-room').hidden = false; };
+window.addEventListener('beforeunload', (e) => { if (unsaved && !keep(true)) e.preventDefault(); });
 /** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed @returns {boolean} false: there is no room */
 function keep(quiet = false) {
   if (shared) return true;   // it is in the link
-  try { store.save(project); if (!quiet) cloud?.changed(); unsaved = false; return true; } catch (e) { unsaved = true; console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); return false; }
+  try { store.save(project); if (!quiet) cloud?.changed(); unsaved = false; $('#no-room').hidden = true; return true; } catch (e) { unsaved = true; full(e); return false; }
 }
-const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare') });
+const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare'), full, freed: () => { if (unsaved) keep(true); } });
 /** The page around the parts: menus, the parts of the page on a phone, messages. */
 const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo, redo), step: () => undo.at(-1) });
 /** Open a tab and bring it in view. @param {string} name */
@@ -199,7 +217,7 @@ function drawings() {
     + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
 }
 
-const compute = runner(params.get('worker') === '1', { timber, fasteners, materials, rules }, cat);
+const compute = runner(params.get('worker') !== '0', { timber, fasteners, materials, rules }, cat);
 
 // ---------- updating ----------
 // One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
@@ -345,11 +363,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
 // Google Drive, when this site has its keys (app/drive.json)
-if (!host) driveMenu({ $, t, variant: () => store.id, keep, project: () => project, open: (p) => newVariant(normalise(p)),
+if (!host) driveMenu({ $, t, variant: () => store.id, own, keep, project: () => project, open: (p) => newVariant(normalise(p)),
   replace: (p) => { change(); project = normalise(p); if (!find(project, panel.sel)) select(null); panel.render(); update(); } }).catch((e) => console.warn('Google Drive', e));
 $('#share').addEventListener('click', async () => {
   const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
-  if (!host) history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); page.say(t('Link copied to the clipboard.')); } catch { prompt(t('Copy this link'), url); }
 });
 

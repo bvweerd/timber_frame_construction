@@ -23,7 +23,7 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   `type.*`, `adjusted`). A generator never silently changes the user's choice: it rejects with an error or adjusts
   with a warning.
 - **The model** (`core/model.js freezeModel`) is what the outputs and the UI get: plain, frozen data without the
-  builder's methods or the catalogue, so a worker can post it as it is (`?worker=1`). The colour and the name of a timber
+  builder's methods or the catalogue, so a worker can post it as it is (the default; `?worker=0` runs on the page). The colour and the name of a timber
   group are in `model.groups`. Nothing after `run()` adds to it; an edit goes into the project.
 - **Roles** (`core/roles.js`) say what a part is (`ROLE.rafter`) and in which layer it shows (`layerOf`). Drawings, checks and
   lists select by role, never by the English name. The list is closed: `check.role` reports a part without a known role.
@@ -45,11 +45,14 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   `output/svgkit.js` (escaping, section labels, templates, callouts), `core/geom2d.js`. Look there before writing one.
 - **Fixes** (`analysis/fixes.js`): per message code a short list of changes a user could make. Each is tried on a copy with a
   whole run; it is offered only when its message is gone and no new error came. The user clicks; nothing is changed by itself.
-  `brief.js` is the summary of a run that fixes, budget and the comparison share; `ui/trial.js` runs them in a worker of their own.
+  `brief.js` is the summary of a run that fixes, budget and the comparison share; `ui/trial.js` runs them in workers of their own, up to three at a time.
 - **Variants** (`ui/store.js`): every project in the browser has its own place (`tfc-variant:<id>`); a tab remembers which it has
-  open. **Deliveries** (`analysis/deliveries.js`, `rules/deliveries.yaml`): the shopping list by building stage and the weight of each
+  open. A project that cannot be read stays in the browser under `tfc-project-unread`, and a full browser is said on the page until it can save again. **Deliveries** (`analysis/deliveries.js`, `rules/deliveries.yaml`): the shopping list by building stage and the weight of each
   wall frame, under the shopping list. **Budget** (`analysis/budget.js`, `rules/budget.yaml`): `project.budget` holds only what the user filled in; a suggestion
   comes from the rules with its source, and a post without either is reported as empty, never counted as 0 in silence.
+- **Numbers from outside** (`core/numbers.js`): a project from a file, a link or Drive comes through `normalise…`, which keeps every number within what a
+  building can have, so a run always ends. A new number field needs its range there when the general one is too wide.
+- **Quantities** (`core/builder.js`): `quantity()` adds, `deduct()` takes off; the deductions are settled once, before the fasteners are counted.
 - **Purchase** (`analysis/purchase.js`, `ui/purchasetab.js`, `output/csv.js`): `project.purchase` holds the prices of the user (`prices[key]`: per pack, piece
   or metre of timber, with a note of the supplier) and boards the user has (`stock`), which the cutting plan fills first. The key is what is bought
   (article, pack size, section), so a price survives a change of the design; one that fits nothing now is kept and shown. CSV: semicolon and
