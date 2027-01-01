@@ -66,4 +66,8 @@ export const checks = [
     const m = model('storeyAndHalfTie', (p) => { p.building.roof.pitch = 43; }), L = m.fixings.filter((f) => /^gable rafter – top plate of the gable wall/.test(f.label)).map((f) => f.L); internal(m, fail, '43°');
     if (!L.length || L.some((x) => x !== 350)) fail(`screws of ${[...new Set(L)]} mm, 350 expected`);
   }],
+  ['a noggin under a sloping ceiling: its brackets checked against their capacity', (fail) => {
+    const s = model('storeyAndHalf', () => {}).strength.find((x) => x.member === 'Tops of the bracing interior walls, upper storey'), c = s?.checks.find((x) => /^angle bracket at the end of a noggin over/.test(x.check));
+    if (!c || c.limit !== rules.structure.anchors.angle_bracket_shear || !(c.u > 0 && c.u < 1)) fail(`bracket: ${JSON.stringify(c)}`);
+  }],
 ];
