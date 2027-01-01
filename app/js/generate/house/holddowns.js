@@ -29,7 +29,7 @@ function placesOf(h, lv, x, l, ref, f, dir) {
     return [-1, 1].map((s) => ({ f, dir, v: m + (s * apart) / 2 }));
   }
   const back = freeFace(ref.filter((q) => q.u1 - q.u0 < 100 && q.z0 < 60 && q.z1 - q.z0 > HEIGHT + 60), f, -dir), on = ref.some((m) => m.role === 'bottomPlate' && m.u0 <= back - 80 && m.u1 >= back + 80), clear = !ref.some((m) => !/Plate$/.test(m.role) && (dir > 0 ? m.u1 > back - 75 && m.u0 < back - 1 : m.u0 < back + 75 && m.u1 > back + 1) && m.z0 < HEIGHT + 60);
-  if (!on || !clear) h.b.message('error', `Wall ${x.wall} (studs of ${Math.round(depth)} mm): no room for two hold-downs at the end at ${Math.round(f)} mm; choose deeper studs in this wall, or more closed wall along it.`, 'strength.holdDown');
+  if (!on || !clear) h.b.message('error', `Wall ${x.wall} (studs of ${Math.round(depth)} mm): no room for two hold-downs at the end at ${Math.round(f)} mm; choose studs of at least ${apart + WIDTH} mm in this wall, or sheets that brace less in it, or more closed wall along it.`, 'strength.holdDown');
   return [{ f, dir, v }, { f: back, dir: -dir, v }];
 }
 

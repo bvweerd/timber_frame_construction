@@ -21,7 +21,7 @@ const suctionOf = (h) => { const S = h.rules.structure, W = S.wind; return S.saf
 export function kingsCramped(h, w, o, jacks, H) {
   if (!h.loads?.wind) return false;
   const S = h.rules.structure, l = refOf(w), [ts, depth] = l.stud.split('x').map(Number), cls = h.b.cat.calcClass(l.stud), k = (1 + jacks) * ts, s = l.spacing, off = l.stagger ?? 0;
-  const R = (depth >= DEPTH_FOR_FOUR ? 4 : 2) * screw(S, 'structural_screw_6', cls, ts, 55, h, S.wind.duration, true);
+  const R = (depth >= DEPTH_FOR_FOUR ? 5 : 2) * screw(S, 'structural_screw_6', cls, ts, 55, h, S.wind.duration, true);
   const mid = w.len / 2 + o.centre, left = mid - o.width / 2 - k - off - ts / 2, right = mid + o.width / 2 + k - off + ts / 2;
   const top = w.top ? Math.max(topAt(w, left), topAt(w, right + off)) : H;
   // the gap to the last stud of the grid before it (one nearer than 5 mm is left out, frame.js)
