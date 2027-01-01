@@ -509,7 +509,7 @@ const TESTS = [
     const frame = await open('stage:frame'), line = frame.locator('li').first(); await line.locator('[data-act=ordered]').click();
     await line.locator('[data-act=note]').click(); await line.locator('[data-act=note-text]').fill('Byggmax 4711'); await line.locator('[data-act=delivered]').click();
     equal(await line.locator('[data-act=delivered]').getAttribute('aria-pressed'), 'true', 'a tap that ends the typing of the note is lost');
-    await frame.locator('[data-act=stage-ordered]').click(); ok(await a.page.locator('#toast').getByRole('button').isVisible(), 'no Undo after a whole stage');
+    await frame.locator('[data-act=stage-ordered]').click(); ok(await a.page.locator('#toast').getByRole('button').waitFor({ timeout: 2000 }).then(() => true, () => false), 'no Undo after a whole stage'); // it slides in
     // timber: typed, and one more
     const saw = S.locator('details[data-fold^="saw:"]').first(); await saw.locator('summary').click(); const piece = saw.locator('li').first(); await piece.locator('[data-act=sawn]').fill('1'); await piece.locator('[data-act=more]').click();
     equal(await piece.locator('[data-act=sawn]').inputValue(), '2', 'sawn: 1 typed and one more');
