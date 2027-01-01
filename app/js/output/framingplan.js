@@ -8,7 +8,7 @@ import { esc, sec, template } from './svgkit.js';
 const ROOF_PLAN = new Set([ROLE.rafter, ROLE.tie, ROLE.collar, ROLE.ridgeBeam, ROLE.purlin, ROLE.ridgePost, ROLE.purlinPost,
   ROLE.postStud, ROLE.postPad, ROLE.trussTopChord, ROLE.trussBottomChord, ROLE.trussWeb, ROLE.trussWebBrace, ROLE.trussHeelPost,
   ROLE.trussHeelDiagonal, ROLE.gableTrussStud, ROLE.gusset, ROLE.dormerRafter, ROLE.shortRafter, ROLE.upperHeader,
-  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
+  ROLE.cheekStud, ROLE.dormerFloorHeader, ROLE.hipJack, ROLE.hipRafter, ROLE.plateNoggin, ROLE.hatchNoggin, ROLE.hatchTrimmer, ROLE.chimneyNoggin]);
 
 
 /** An end rafter of a roof strip: on a gable wall beside the first one on the joists, or against that of the next strip – not a trimmer. */
@@ -20,6 +20,33 @@ function atEnd(L, d) {
 }
 
 /**
+ * The members whose spacing the plan gives, a row for each direction (axis: 0 spread along x, 1 along y). The jack trusses
+ * of a hip roof have rows of their own on the other side of the plan: they do not count with the trusses.
+ * @returns {{ axis: number, jacks: boolean, pos: number[] }[]} at least two places in a row
+ */
+function spacingRows(items, floor, attic) {
+  const roles = floor ? [ROLE.joist, ...(attic ? [ROLE.trussBottomChord] : [])] : [ROLE.trussBottomChord, ROLE.rafter, ROLE.hipJack];
+  // a member runs along its longer side; its places are counted across it
+  const list = items.filter((x) => roles.includes(x.d.role) && !String(x.d.element ?? '').startsWith('lean/')).map((x) => { const [a, b, c, d] = bbox([x.poly]), axis = c - a > d - b ? 1 : 0; return { axis, jacks: x.d.role === ROLE.hipJack, at: Math.round(axis ? (b + d) / 2 : (a + c) / 2) }; });
+  return [false, true].flatMap((jacks) => [0, 1].map((axis) => ({ axis, jacks, pos: [...new Set(list.filter((x) => x.axis === axis && x.jacks === jacks).map((x) => x.at))].sort((a, b) => a - b) }))).filter((r) => r.pos.length > 1);
+}
+
+/** One row of spacings beside the plan; a figure that would touch the one before steps a level away from the row. */
+function spacingRow({ axis, jacks, pos }, { X, Y, at }) {
+  const px = pos.map((p) => (axis ? Y(p) : X(p))), out = [], ends = [-1e9, -1e9, -1e9];
+  const ln = (a, b, c, d, w) => { const q = axis ? [b, a, d, c] : [a, b, c, d]; out.push(`<line x1="${q[0].toFixed(1)}" y1="${q[1].toFixed(1)}" x2="${q[2].toFixed(1)}" y2="${q[3].toFixed(1)}" stroke="#333" stroke-width="${w}"/>`); };
+  ln(px[0], at, px[px.length - 1], at, 0.6);
+  px.forEach((p, i) => {
+    ln(p, at - 4, p, at + 4, 1);
+    if (!i) return;
+    const label = String(pos[i] - pos[i - 1]), mid = Math.abs((p + px[i - 1]) / 2 - px[0]), half = axis ? 5 : label.length * 2.6 + 1.5, k = Math.max(0, ends.findIndex((e) => mid - half >= e)), m = (p + px[i - 1]) / 2;
+    ends[k] = mid + half;
+    out.push(axis ? `<text x="${(jacks ? at - 6 - 22 * k : at + 6 + 22 * k).toFixed(1)}" y="${(m + 3).toFixed(1)}" font-size="9"${jacks ? ' text-anchor="end"' : ''}>${label}</text>` : `<text x="${m.toFixed(1)}" y="${(at - 5 - 9 * k).toFixed(1)}" text-anchor="middle" font-size="9">${label}</text>`);
+  });
+  return out;
+}
+
+/**
  * Roof framing plan: the trusses or rafters, ridge beam and posts seen from above over the outline of the walls.
  * @param {any} model @param {(s: string) => string} [t] @param {{ s?: number, floor?: boolean | string }} [o]
  */
@@ -27,7 +54,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const L = model.layout, F = viewFrame('top');
   const attic = (L.roofFrame ?? []).some((f) => f.attic);         // attic trusses: their bottom chords are the joists
   // floor: true the crawl space, 'storey' the intermediate floor under an upper storey
-  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ((ROOF_PLAN.has(d.role) && (d.role !== ROLE.postPad || d.name === 'Pad under a post')) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
+  const roofish = floor === 'storey' ? (d) => !d.hardware && !String(d.element ?? '').startsWith('lean/') && (String(d.origin ?? '').startsWith('rule:storey') || (attic && d.role === ROLE.trussBottomChord)) : floor ? (d) => !d.hardware && (String(d.origin ?? '').startsWith('rule:crawl') || d.role === ROLE.pier || d.role === ROLE.foundationWall) : (d) => ((ROOF_PLAN.has(d.role) && !(d.role === ROLE.plateNoggin && d.origin !== 'rule:wall.topNoggin') && (d.role !== ROLE.postPad || d.name === 'Pad under a post')) || /^lean\/(ledger|plate)\//.test(d.element ?? '')) && !d.hardware;
   const items = [...model.parts, ...(model.shapes ?? [])].filter(roofish).map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length).sort((a, b) => a.mid - b.mid);
   if (!items.length || !L?.outline) return '';
   const [x0, y0, x1, y1] = bbox([...items.map((x) => x.poly), L.outline]);
@@ -36,7 +63,7 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   const tv = (k, v) => template(t, k, v);
   const loft = !floor && L.loftHatch ? [...(L.loftFloor?.length ? [t('Blue dashed: the floor of the storage loft')] : []), t('Red with a cross: the loft hatch with its ladder'), ...(L.loftHatch.rails?.length ? [t('Green: the railing beside the hatch, open where one steps off the ladder')] : [])] : [];
   const legend = frame.flatMap((f) => (f.posts ?? []).map((p) => p.free ? tv('{no} · free-standing on the slab · limträ {post} on a post base', { no: p.no, post: sec(p.post) }) : tv('{no} · wall {wall} · {what}', { no: p.no, wall: p.wall, what: p.post ? tv('limträ {post} on {n} × {stud}', { post: sec(p.post), n: p.studs, stud: sec(p.stud) }) : tv('{n} × {stud} under the beam', { n: p.studs, stud: sec(p.stud) }) })));
-  // position numbers: one per kind of member (name and section), a rafter doubled beside an opening is a trimmer
+  // position numbers: per kind of member, a rafter doubled beside an opening is a trimmer
   const near = (x) => !atEnd(L, x.d) && items.some((y) => y !== x && y.d.role === x.d.role && !atEnd(L, y.d) && Math.hypot(y.d.mid[0] - x.d.mid[0], y.d.mid[1] - x.d.mid[1]) < 80 && Math.abs(y.d.mid[2] - x.d.mid[2]) < 80);
   const kindOf = (x) => (x.d.role === ROLE.rafter && near(x) ? t('Trimmer (doubled rafter)') : t(x.d.name));
   const positions = [];
@@ -49,12 +76,12 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
   positions.forEach((q, i) => { q.no = i + 1; });
   const posLines = positions.map((q) => `${q.no}  ${q.name}${q.section ? ` ${sec(q.section)}` : ''} (${q.of.length})`);
   const lw = legend.length || posLines.length ? Math.max(...[...legend, ...posLines].map((l) => l.length)) * 5.2 + 30 : 0;
-  // the rafter spacing runs down the right side when the ridge runs along y: the legend right of it
-  const sideDims = !floor && !!L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) <= 1, lgx = sideDims ? 75 : 40;
-  const leans = floor ? [] : L.leans ?? [], lean = leans[0], rows = (k) => leans.filter((x) => x.axis === k).length, pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : 0) + 24 * rows(1), wrapAt = Math.floor((W - 24) / 5.4);
+  // a row of spacings down the right side (rafters with their ridge along y): the legend right of it
+  const rows = spacingRows(items, floor, attic), sideDims = !floor && rows.some((r) => r.axis === 1 && !r.jacks), lgx = sideDims ? 100 : 40;
+  const leans = floor ? [] : L.leans ?? [], lean = leans[0], leanRows = (k) => leans.filter((x) => x.axis === k).length, pad = 50, W = (x1 - x0) * s + 2 * pad + lw + (legend.length || posLines.length ? lgx - 40 : sideDims ? 30 : 0) + 24 * leanRows(1), wrapAt = Math.floor((W - 24) / 5.4);
   const noteText = `${noteOf(t, frame, floor, attic, L)}${lean ? ` ${t('Lean-to roof: its rafters from the wall plate (hammarband) on the rim of the floor to the ledger (bärlina) on the upper wall; their spacing in the outer row.')}` : ''}`;
   const note = [...loft, ...noteText.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if ((l + ' ' + w).length > wrapAt) ls.push(w); else ls[ls.length - 1] = l ? `${l} ${w}` : w; return ls; }, [''])];
-  const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13 + 22 * rows(0);
+  const H = (y1 - y0) * s + 2 * pad + 30 + (note.length - 1) * 13 + 22 * leanRows(0);
   const X = (x) => pad + (x - x0) * s, Y = (y) => pad + 20 + (y1 - y) * s, P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="roof-plan" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t(floor === 'storey' ? 'Floor framing plan (upper storey)' : floor && L.slab?.basement ? 'Floor framing plan (over the basement)' : floor ? 'Floor framing plan (crawl space)' : 'Roof framing plan'))}</text>`);
@@ -72,24 +99,10 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
     const c = w.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
     out.push(`<polygon class="roof-window" points="${w.poly.map(P).join(' ')}" fill="#9fc4d8" fill-opacity="0.35" stroke="#2e6da4" stroke-width="1" stroke-dasharray="5 3"/>`, `<text x="${X(c[0]).toFixed(1)}" y="${(Y(c[1]) + 3).toFixed(1)}" text-anchor="middle" font-size="9" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(template(t, 'Roof window {id} {size}', { id: w.id, size: w.size }))}</text>`);
   }
-  // spacing: positions of the bottom chords / rafters along the ridge from the first one
-  const chords = items.filter((x) => (floor ? [ROLE.joist, ...(attic ? [ROLE.trussBottomChord] : [])] : [ROLE.trussBottomChord, ROLE.rafter]).includes(x.d.role) && !String(x.d.element ?? '').startsWith('lean/'));
-  const span = (x) => { const [a, b, c, d] = bbox([x.poly]); return c - a > d - b ? 1 : 0; };   // the joists run along their longer side
-  const along = floor === 'storey' ? (chords.length ? span(chords[0]) : 0) : floor ? (L.slab?.frame === 'y' ? 0 : 1) : (L.roofRects?.[0] && Math.abs(L.roofRects[0].ridge[1][0] - L.roofRects[0].ridge[0][0]) > 1) ? 0 : 1;
-  const pos = [...new Set(chords.map((x) => Math.round(x.poly.reduce((a, p) => a + p[along], 0) / x.poly.length)))].sort((a, b) => a - b);
-  if (pos.length > 1) {
-    const yy = along === 0 ? Y(y0) + 26 : null, xx = along === 1 ? X(x1) + 26 : null;
-    pos.forEach((p, i) => {
-      const label = i ? p - pos[i - 1] : '';
-      if (along === 0) out.push(`<line x1="${X(p)}" y1="${yy - 4}" x2="${X(p)}" y2="${yy + 4}" stroke="#333"/>${label ? `<text x="${(X(p) + X(pos[i - 1])) / 2}" y="${yy - 4}" text-anchor="middle" font-size="9">${label}</text>` : ''}`);
-      else out.push(`<line x1="${xx - 4}" y1="${Y(p)}" x2="${xx + 4}" y2="${Y(p)}" stroke="#333"/>${label ? `<text x="${xx + 6}" y="${(Y(p) + Y(pos[i - 1])) / 2 + 3}" font-size="9">${label}</text>` : ''}`);
-    });
-    if (along === 0) out.push(`<line x1="${X(pos[0])}" y1="${yy}" x2="${X(pos[pos.length - 1])}" y2="${yy}" stroke="#333" stroke-width="0.6"/>`);
-    else out.push(`<line x1="${xx}" y1="${Y(pos[0])}" x2="${xx}" y2="${Y(pos[pos.length - 1])}" stroke="#333" stroke-width="0.6"/>`);
-  }
+  for (const r of rows) out.push(...spacingRow(r, { X, Y, at: [r.jacks ? Y(y1) - 24 : Y(y0) + 26, r.jacks ? X(x0) - 18 : X(x1) + 26][r.axis] }));
   const tag = (x, y, text, anchor = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="10" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(text)}</text>`;
   for (const f of frame) {
-    const rect = L.roofRects?.[f.strip - 1], members = f.site ? tv('Site-built trusses c/c {s}, chords {sec}, webs {web}', { s: f.spacing, sec: sec(f.chord), web: sec(f.web) }) : f.attic ? tv('Attic trusses (vindsstolar) c/c {s}', { s: f.spacing }) : f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: f.spacing }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing });
+    const rect = L.roofRects?.[f.strip - 1], members = f.site ? tv('Site-built trusses c/c {s}, chords {sec}, webs {web}', { s: `≤ ${f.spacing}`, sec: sec(f.chord), web: sec(f.web) }) : f.attic ? tv('Attic trusses (vindsstolar) c/c {s}', { s: `≤ ${f.spacing}` }) : f.kind === 'trusses' ? tv('Trusses (takstolar) c/c {s}', { s: `≤ ${f.spacing}` }) : tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: `≤ ${f.spacing}` });
     // the rafters: their name between the ridge and the eaves (with purlins between the ridge and the purlin)
     if (rect) {
       const [[ax, ay], [bx, by]] = rect.ridge, along = Math.abs(bx - ax) > Math.abs(by - ay), k = f.purlins ? 3 / 8 : 1 / 4;

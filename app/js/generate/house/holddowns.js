@@ -3,6 +3,7 @@
 // (at: u along the wall per end) for the wall drawing, the construction details and the 3D view.
 
 import { ROLE } from '../../core/roles.js';
+import { floorStraps } from './floorstraps.js';
 
 const HEIGHT = 340, WIDTH = 60;
 
@@ -20,14 +21,19 @@ export function placeHoldDowns(h, axesOf, members) {
   for (const lv of h.levels ?? [h]) for (const x of lv.holdDowns ?? []) {
     const A = axesOf[x.wall], m = members.get(x.wall), l = m.refLayer;
     const studs = m.ref.filter((q) => q.u1 - q.u0 < 100 && q.z0 < 60 && q.z1 - q.z0 > HEIGHT + 60);     // standing on the bottom plate
-    x.at = [];
+    x.at = []; x.v = (l.p + l.q) / 2;
     for (const [u, dir] of [[x.u0, 1], [x.u1, -1]]) {
       const f = freeFace(studs, u, dir);
       if (f == null) continue;
       x.at.push(f);
-      h.b.hardware({ id: 'hold_down', count: x.n, pos: A.p(f + dir, (l.p + l.q) / 2, 50 + HEIGHT / 2), n: A.d(dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: x.note });
+      if (!lv.onFloor) h.b.hardware({ id: 'hold_down', count: x.n, pos: A.p(f + dir, (l.p + l.q) / 2, 50 + HEIGHT / 2), n: A.d(dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: x.note });
     }
   }
+  const up = (h.levels ?? []).find((lv) => lv.onFloor && lv.holdDowns?.length);
+  if (!up) return;
+  floorStraps(up, h, axesOf, members);
+  // no wall below: the fitting stays, with a rod through the floor (the message of floorstraps.js)
+  for (const x of up.holdDowns) for (const [i, f] of (x.at ?? []).entries()) if (!x.straps[i]) { const dir = i ? -1 : 1, l = members.get(x.wall).refLayer; h.b.hardware({ id: 'hold_down', count: x.n, pos: axesOf[x.wall].p(f + dir, (l.p + l.q) / 2, 50 + HEIGHT / 2), n: axesOf[x.wall].d(dir, 0, 0), axis: [0, 0, 1], size: [HEIGHT, WIDTH, 3], label: 'hold-down', note: 'on a rod through the floor' }); }
 }
 
 /**

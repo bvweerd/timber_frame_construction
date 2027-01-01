@@ -81,8 +81,9 @@ export const checks = [
     const p = project.extension(); p.site.snowLoad = 3.5; p.building.roof.existingAbove = 3000;
     const m = model(p), r = row(m, /^Truss on the top plate, wall east/), N = uls(0.65 / Math.cos((27 * Math.PI) / 180) + 0.5, 7.4) * 2.5 * 1.052;
     if (!near(N / chord(195), 1.29, 0.02)) fail(`by hand ${N / chord(195)}`);
+    // (c/c 600 on the plate of 145 mm of the crossed double wall)
     if (trusses(m) < 6 || !m.messages.some((x) => x.code === 'roof.trussSpacing')) fail(`${trusses(m)} trusses: not closer under the drifted snow`);
-    if (!near(r?.utilisation ?? 0, N / 2 / chord(195), 0.03)) fail(`c/c 600 the plate at ${r?.utilisation}, by hand ${N / 2 / chord(195)}`);
+    if (!near(r?.utilisation ?? 0, N / 2 / chord(145), 0.03)) fail(`c/c 600 the plate at ${r?.utilisation}, by hand ${N / 2 / chord(145)}`);
     // without the drift one c/c 1200 is enough, and the row is there: 23.2 kN on the reference house, 99 %
     const q = model(project.referenceHouse()), a = row(q, /^Truss on the top plate, wall south/);
     if (trusses(q) !== 11 || !near(a?.utilisation ?? 0, (uls(0.65 / Math.cos((27 * Math.PI) / 180) + 0.5, 1.6) * 5.5 * 1.196) / chord(195), 0.02)) fail(`reference house: ${trusses(q)} trusses, the plate at ${a?.utilisation}`);

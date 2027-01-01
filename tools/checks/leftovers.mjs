@@ -65,7 +65,7 @@ export const checks = [
     if (!q.length || L.wallAxes.i1 || L.slab.strips.some((x) => x.wall === 'i1')) fail(`beam: ${q.length} beams, or the wall is still there`);
     if (q.some((x) => x.clear < rules.structure.floor_beam.min_clear_mm)) fail('beam: too low to walk under');
     const posts = q.flatMap((x) => x.posts);
-    if (L.slab.pads.filter((x) => /of beam i1/.test(x.post)).length !== posts.length) fail('beam: not a pad under every post');
+    if (L.slab.pads.flatMap((x) => x.both ?? [x.post]).filter((x) => /of beam i1/.test(x)).length !== posts.length) fail('beam: not a pad under every post');
     // the joists meet over the beam and nowhere past it
     if (!m.strength.some((x) => /^Floor joists/.test(x.member) && /3600 \+ 3600/.test(x.section))) fail('beam: the joists do not lie on it');
     if (m.parts.filter((d) => /^storey\/beam\//.test(d.element ?? '')).length !== q.length) fail('beam: not in the model');
@@ -105,7 +105,7 @@ export const checks = [
       for (const t of errors(m)) fail(`${what}: ${t}`);
       if (m.layout.floorBeams.length !== 2) fail(`${what}: ${m.layout.floorBeams.length} beams`);
       if (m.messages.some((x) => /are not floored/.test(x.text))) fail(`${what}: joists without a floor`);
-      if (m.layout.slab.pads.filter((x) => /of beam b/.test(x.post)).length !== 4) fail(`${what}: not a pad under every post`);
+      if (m.layout.slab.pads.flatMap((x) => x.both ?? [x.post]).filter((x) => /of beam b/.test(x)).length !== 4) fail(`${what}: not a pad under every post`);
     }
     const m = build(project.bungalowTorsby, ({ building: B }) => { B.walls.push({ id: 'b1', a: [-3600, -4300], b: [-3600, 600], exterior: false, beam: true }); });
     if (!m.messages.some((x) => x.type === 'error' && /carries no ceiling joists/.test(x.text))) fail('a beam across the ridge is not refused');

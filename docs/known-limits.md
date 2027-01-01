@@ -24,6 +24,8 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
   not with every pattern of loaded spans (never less than the two-span coefficients). The chipboard under a wall is not checked in compression.
 - **Railings**: one bought per metre is checked as a handrail of 45 × 45, the rest is the maker's; the load on one baluster is assumed.
 - **Racking**: a wind barrier on an insulation frame (`wall_double_parallel`) does not brace; an error asks for OSB.
+- **Interior walls under a sloping ceiling of one storey** (ridge beam, purlins, mono-pitch rafters) stop at the wall height: nothing holds their top, so
+  they do not brace (a message names them); the outer walls need OSB. The same for a short outer wall under the jack trusses of a hip.
 - **Sheet edges**: over and under an opening, out to its king studs, a joint may hang free over at most 320 mm between the head and the plate; under
   the eaves of a gable the outer sheet runs up to 320 mm past the end stud. The outer sheets of two walls meet at the corner, they do not
   lap. The upright noggins in a service cavity are in the cut list and the 3D model, not in the wall drawing, which shows the bearing frame.
@@ -33,6 +35,7 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - **Automatic OSB** is 11 mm the clear widths in the plan editor do not know of: choose the OSB there for exact widths.
 - **Garden shed**: racking, the top plates, overturning, uplift and piers are calculated, its studs, boarding and shingles under wind are not.
   A shed deeper than about 3.4 m fails on its gable plate: ask the engineer.
+- **Post of a ridge beam or purlin beside a wall below**: where it comes down partly next to a wall, no post is made; the error says what to move.
 - **Carport**: free-standing with a mono-pitch roof only. No gable roof; against a house use the extension with a lean-to roof; no closed storage
   part. Not calculated: a car hitting a post, drifted or uneven snow, a limit on the sway (reported only). Wide roofs in open terrain
   ask more than the bolted braces carry: an error. Piers are worked out in friction soil only; clay, silt and rock ask an engineer. The wind
@@ -72,6 +75,9 @@ is in [open-work.md](open-work.md). What a variant refuses is named with that va
 - The way out through a window: the ground under it and the handle are not checked. Two ways out are asked on the ground storey too, more
   than BFS 2024:7 7 kap. 11 § asks of a dwelling. A wood stove in a sauna gets no message.
 - The electric heater of an exhaust air heat pump: no monthly temperatures per municipality; they are estimated from Fgeo.
+
+- Paint, floor finish, skirting and the filling of the joints inside are in the budget, not on the shopping list; the last steps say so.
+- The cover batten nails (35 per m², Svenskt Trä as quoted by a search result) look high for battens c/c 600; the source itself was not read.
 
 ## Climate impact of the materials
 

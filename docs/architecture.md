@@ -27,6 +27,14 @@ project JSON ──generate(project, cat, rules)──▶ builder (parts, shapes
   group are in `model.groups`. Nothing after `run()` adds to it; an edit goes into the project.
 - **Roles** (`core/roles.js`) say what a part is (`ROLE.rafter`) and in which layer it shows (`layerOf`). Drawings, checks and
   lists select by role, never by the English name. The list is closed: `check.role` reports a part without a known role.
+- **Building steps**: a generator adds a step with `b.step(id, text)`; `core/steporder.js` holds the one list of ids in the order
+  of the work, so a step lands in its place whatever generator runs first (an id outside the list throws). The steps every house
+  has are in `generate/house/steps.js`: each names only what the model holds (parts, sheets, purchased quantities), never what the
+  kind of building usually has. `tools/checks/buildsteps.mjs` guards the order and the words over all templates.
+- **Texts and dimensions on a sheet**: nothing under 1.8 mm on A3. A plan, wall or detail is drawn anew for each scale it may get
+  (`svgkit.js` `toScale`), so its texts keep their size on paper. `output/settingout.js` gives the running dimensions from the front
+  left corner of the framing (interior walls, pads, strips, bars of a heavy edge, columns of a basement). `tools/checks/drawings.mjs`
+  measures every sheet of every template.
 - **Types** (`app/js/types.d.ts`): the project, the model, a part, a resolved wall and the house context, used from JSDoc;
   `npm run types` checks them.
 - **Shared helpers**: `generate/common.js` (window heights, spacing, boards that fill a surface, header reports),
@@ -147,6 +155,13 @@ for the joint to the trusses, the ceiling or the floor above). `twist`: the part
 gives the larger of the two winds. `h.feet` (one per wall: `{ wall, dir, F, item, each, own, n }`, F the larger wind with the twist) and `h.holdDowns`
 follow from it and are used by the joints; `h.upliftStraps` has the straps against uplift per eaves wall.
 
+**The joints of the walls** follow from those forces, after the timber is there (`generate/house/index.js`: tops, hold-downs, straps, feet).
+`wallfix.js` reads the force (`wallForce`) and what is already in the model. `walltops.js`, `wallblocks.js` and `raketops.js`: toe screws, and noggins
+45 × 95 (`plateNoggin`) where a truss or joist runs along the wall. `wallfeet.js`: the bolts and plugs in a slab, the screws through a timber
+floor, the rim joist on the sill and its anchors. `floorstraps.js`: the pull of an upper storey on steel straps past the floor onto a stud
+below (one is added where its place is free), and the straps against uplift. Every fastener is in the model with its place, so it is
+counted once; `layout.wallJoints[wall]` lists the places for the drawings (`output/wallmarks.js`). Checks with hand numbers: `tools/checks/joints.mjs`.
+
 **The plate on the walls.** The shares above need a plate that is really there. `diaphragm.js` takes the wind through it as a
 beam between the walls (`shearFlow`, from `h.plate`) and checks the plasterboard ceiling of a heated building and the chipboard of an
 intermediate floor. A building without a ceiling gets a lying lattice of steel strap and runners under the bottom chords
@@ -157,7 +172,7 @@ calculation in `generate/shedwind.js`: straps in the walls and on the top plates
 `generate/house/landings.js` runs before the openings, the upper storey first: every truss, rafter, joist, stairs trimmer
 and stud of the storey above is a point load on its wall (`w.landings`), the rest a line load (`w.restSegs`), for the studs, the
 plate between them and the headers ([structural-review.md](structural-review.md)). `loadpath.js footOf` gives what a wall brings
-to what it stands on, with the reactions of its headers at the jack studs; the storey below, the slab (`slabbeams.js`), the
+to what it stands on, with the reactions of its headers at the jack studs; the storey below, the slab (`slabbeams.js`, its pads `slabpads.js`), the
 beams, piers and footing of a crawl space (`crawlload.js`), the edge under heavy posts (`edgeacross.js`), the top plates under roof beams (`seatplate.js`) and the blocks in the floors read that and nothing else.
 `loadbook.js` keeps the sums (`layout.loadBook`); `tools/checks/loadbooks.mjs` closes them for every template on a slab and
 over a crawl space and looks for the timber or concrete under every group of studs.

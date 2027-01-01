@@ -89,17 +89,17 @@ function barText(tv, r) {
 function barTable(rows, B, t) {
   const tv = (k, v = {}) => template(t, k, v);
   return (x, y) => {
-    const cols = [0, 34, 68, 116], out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(t('Bar list (armeringsförteckning)'))}</text>`];
+    const cols = [0, 34, 68, 116], wide = Math.max(440, cols[3] + 20 + 5.4 * Math.max(...rows.map((r) => barText(tv, r).length))), out = [`<text x="${x}" y="${y}" font-size="11" font-weight="bold">${esc(t('Bar list (armeringsförteckning)'))}</text>`];
     const head = [t('mark'), t('number'), t('length'), t('where')];
     head.forEach((h, i) => out.push(`<text x="${x + cols[i]}" y="${y + 16}" font-size="9" font-style="italic">${esc(h)}</text>`));
     rows.forEach((r, i) => {
       const yy = y + 32 + i * 15, len = r.length ? `${(r.length / 1000).toFixed(2)} m` : t('all round');
       [r.mark, String(r.n), len, barText(tv, r)].forEach((v, k) => out.push(`<text x="${x + cols[k]}" y="${yy}" font-size="10"${k ? '' : ' font-weight="bold"'}>${esc(v)}</text>`));
-      out.push(`<line x1="${x}" y1="${yy + 4}" x2="${x + 430}" y2="${yy + 4}" stroke="#bbb" stroke-width="0.4"/>`);
+      out.push(`<line x1="${x}" y1="${yy + 4}" x2="${x + wide - 10}" y2="${yy + 4}" stroke="#bbb" stroke-width="0.4"/>`);
     });
     const total = rows.reduce((a, r) => a + (r.total ?? 0), 0);
     out.push(`<text x="${x}" y="${y + 38 + rows.length * 15}" font-size="10">${esc(tv('ø{d} together {m} m with the laps, {kg} kg, and {n} corner bars', { d: B.d, m: Math.round(total), kg: Math.round(total * 0.888), n: rows.find((r) => r.kind === 'corner')?.n ?? 0 }))}</text>`);
-    return { svg: out.join(''), h: 60 + rows.length * 15, w: 440 };
+    return { svg: out.join(''), h: 60 + rows.length * 15, w: wide };
   };
 }
 

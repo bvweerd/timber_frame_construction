@@ -73,7 +73,7 @@ function warmLoft(h, R, out, cfg) {
   const n = on.filter(Boolean).length;
   if (!on[g] && !on[g + 1]) b.message('warning', `Storage attic: no floor beside the loft hatch – the joists on both sides of it (${g + 1}–${g + 2}) span too far to carry it. Move the hatch to a joist with a floor, or put a load-bearing wall under them.`, 'roof.loft');
   if (n < xs.length) b.message('info', `Storage attic: ${xs.length - n} of ${xs.length} ceiling joists span too far for the storage load (no wall or beam under them close enough) and are not floored.`, 'roof.loft');
-  b.step(`Storage attic: floor chipboard ${L.floor_mm} glued and screwed to the ceiling joists between the heel blocks at the eaves, notched round the gable studs (before the sloping ceiling), the hatch framed with noggins and a trimmer, the loft ladder.`);
+  b.step('loft', `Storage attic: floor chipboard ${L.floor_mm} glued and screwed to the ceiling joists between the heel blocks at the eaves, notched round the gable studs (before the sloping ceiling), the hatch framed with noggins and a trimmer, the loft ladder.`);
   out.loft = { hatch: null, floor: floorA, insulation: 0, free: null, riser: null, bays: n, warm: true };
 }
 
@@ -297,7 +297,7 @@ export function buildLoft(h, R, out) {
   if (ct) b.infoLine('Ceiling joists, storage loft', `joists ${k0 + 1}–${k1 + 1} carry the storage floor (${I.g} kN/m² + imposed qk ${I.q} kN/m², category A) on risers – in their design; the bay of the hatch (joists ${g + 1}–${g + 2}) is ${Math.round(xs[g + 1] - xs[g])} mm c/c, the joists (and the rafters on them) beside it moved apart: a joist is a tie and is never cut.`);
   else if (site) b.infoLine('Site-built trusses, storage loft', `trusses ${k0 + 1}–${k1 + 1} carry the storage floor (${I.g} kN/m² + imposed qk ${I.q} kN/m², category A) on the middle panel of the bottom chord – in the truss design; the bay of the hatch (trusses ${g + 1}–${g + 2}) is ${Math.round(xs[g + 1] - xs[g])} mm c/c, the trusses beside it moved apart instead of cut.`);
   else b.infoLine('Truss order, storage loft', `trusses ${k0 + 1}–${k1 + 1}: a storage floor on the bottom chords ${room ? 'in the storage room between the knee posts' : 'between the web feet'}, ${Math.round(lo - s.c0)}–${Math.round(hi - s.c0)} mm from the eaves wall: floor ${I.g} kN/m² + imposed qk ${I.q} kN/m², Qk ${I.Q} kN (storage loft, Boverket category A); trusses ${g + 1}–${g + 2}: the hatch between them. The truss maker designs the bottom chords for it.`);
-  b.step(`Storage loft: risers 45 × ${riser} on the ${ct ? 'ceiling joists' : 'bottom chords of trusses'} ${k0 + 1}–${k1 + 1} with nailing plates, joists ${L.joist.replace('x', ' × ')} along the ridge, floor chipboard; noggins, trimmer and the hatch well for the loft ladder – before the loose-fill is blown in.`);
+  b.step('loft', `Storage loft: risers 45 × ${riser} on the ${ct ? 'ceiling joists' : 'bottom chords of trusses'} ${k0 + 1}–${k1 + 1} with nailing plates, joists ${L.joist.replace('x', ' × ')} along the ridge, floor chipboard; noggins, trimmer and the hatch well for the loft ladder – before the loose-fill is blown in.`);
   if (room) out.chord = hb;
   out.loft = { hatch: { A: (W * Lh) / 1e6, U: L.hatch.U }, floor: floorA, insulation: Math.min(ins, zJ - H), free, riser, bays };
 }

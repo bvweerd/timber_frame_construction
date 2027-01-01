@@ -65,7 +65,7 @@ export function prepareRoof(h) {
   const ext = h.walls.find((w) => w.exterior);
   // – or, notched (rafternotch.js), as deep as the notch under the top of the plate, the cladding fitted round it
   const lift = (x) => (x.notch ? -seatOf(x, x.notch.t).dv : x.ridgeBeam && ext ? -Math.min(...ext.layers.map((l) => l.p)) * tan : 0);
-  const site = project.site ?? {}, W = rules.structure.wind, zr = h.H + (Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / 2) * tan + 600;
+  const site = project.site ?? {}, W = rules.structure.wind, zr = (h.z ?? 0) + h.H + (Math.max(0, ...h.strips.map((s) => s.c1 - s.c0)) / (R.mono ? 1 : 2)) * tan + 600;
   R.windK = roofWind(rules.structure, { g: h.loads.gRoof, s: h.loads.snow.s, psi0: h.loads.snow.psi0, pitch, qp: peakPressure(rules.structure, site.windSpeed ?? W.default_vb, site.terrain ?? W.default_terrain, zr / 1000).qp, serviceClass: h.loads.serviceClass }).k;
   const supports = (hx, Rx) => (Rx.mono ? monoSupports(hx, Rx) : ridgeSupports(hx, Rx));
   if (R.ridgeBeam) prepareNotch(h, R, (hx, Rx) => { Rx.lift = lift(Rx); supports(hx, Rx); });
@@ -227,7 +227,7 @@ function summaryParts(R, s) {
 export function buildRoof(h, R, members) {
   const { b, H } = h;
   if (!R.ok) return { rects: [], ridgeHeight: H };
-  const out = { rects: [], ridgeHeight: H, area: 0, eaves: 0, ridge: 0, barge: 0, gable: 0, eavesRuns: [] };
+  const out = { rects: [], ridgeHeight: H, area: 0, eaves: 0, ridge: 0, barge: 0, gable: 0, eavesRuns: [], slopes: [] };
   for (const s of h.strips) {
     const zU0 = underside(s, H, R.tan), zU = (c) => zU0(c) + R.lift, cm = s.mono ? highEdge(s, R) : (s.c0 + s.c1) / 2;
     const info = R.ridgeBeam ? R.strip.get(s.id) : null;

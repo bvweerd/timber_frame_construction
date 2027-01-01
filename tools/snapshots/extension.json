@@ -28,9 +28,11 @@
   "[info] strength.diaphragm: The ceiling carries the wind to the walls: screw the plasterboard to every batten on both sides of each joint and along all walls, every batten to every truss, joist or rafter, before you count on it. Until then the walls need temporary bracing. The connection of the ceiling round a stair, a hatch or an interior wall that cuts through it is not calculated.",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 71 % (header and top plate with the wind on the window (opening w2, wall west)).",
   "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 24 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 66 % (foot of a king stud beside opening d1, wind on 1234 mm: two screws ø6 and the edge fasteners of the sheathing).",
   "[info] strength.holdDown: Hold-downs of the sheathed panels: 8 hold-downs, the pull 6.3 kN at the ends of a panel of 1310 mm in wall west, utilisation 63 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.19 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall east)).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 39 % (wind into the top of wall west: 7 screws of the trusses, rafters or joists on it).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 22 % (suction on the roof boarding (råspont): nails in the rafters or trusses).",
   "[info] energy.ep: Energy: an extension is checked by its elements (BFS 2026:9 tabell 6): roof ≤ 0.13, wall ≤ 0.18, floor ≤ 0.15, windows and doors ≤ 1.1 W/m²K; the existing wall is not envelope. Highest: 91 % of the limit.",
   "[info] moisture.scope: Moisture: the app looks for condensation in the walls, floors and ceilings in January, and at where the vapour barrier lies. It does not check mould over the year: a material without a documented limit may not get damper than 75 % relative humidity (BFS 2024:8 7 kap. 1 §). A moisture safety design (fuktsäkerhetsprojektering) belongs to the project; ask who makes it.",
@@ -108,11 +110,15 @@
   ],
   [
    "structural_screw_6×120",
-   84
+   88
   ],
   [
    "structural_screw_6×140",
    174
+  ],
+  [
+   "structural_screw_6×80",
+   22
   ]
  ],
  "items": [
@@ -120,7 +126,6 @@
   "starter_corner_12 ×20",
   "mesh_spacer ×84",
   "cast_in_collar ×2",
-  "expansion_bolt_120 ×12",
   "truss_anchor ×8",
   "gable_truss:4200x1000 ×1",
   "roof_truss:4200x1000 ×3",
@@ -138,15 +143,16 @@
   "ladder_guard ×1",
   "osb_nail ×596",
   "hold_down ×8",
+  "expansion_bolt_120 ×13",
   "patio_door:1780x2080 ×1",
   "unit_packer ×3",
   "window_house:980x1280 ×2",
   "gypsum_screw ×889",
-  "staple ×363",
+  "staple ×502",
   "wire_nail_75 ×970",
   "batten_screw ×35",
   "tile_screw ×150",
-  "sheet_screw ×81",
+  "sheet_screw ×115",
   "panel_nail ×670",
   "trim_nail ×118",
   "panel_nail_70 ×1086",
@@ -162,11 +168,11 @@
  ],
  "costs": {
   "timber": 9609,
-  "fixings": 1380,
-  "items": 17808,
+  "fixings": 1405,
+  "items": 17861,
   "units": 59934,
-  "materials": 70100,
-  "total": 158831
+  "materials": 72104,
+  "total": 160913
  },
  "weight": 5149,
  "geometry": {
@@ -227,6 +233,7 @@
   "shape: Wind barrier (eaves)": "2 727f31d8d85a",
   "shape: Wind deflector (vindavledare)": "2 79a3a2212ac5",
   "shape: Wind deflector (vindavledare), folded down": "2 0fc7b2e4d1e0",
+  "shape: anchor bolt": "13 f426f1643e30",
   "shape: hold-down": "8 f7fae4a26c59",
   "shape: truss anchor": "8 d3680838c977"
  },

@@ -9,6 +9,7 @@ import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { groundOf, onGround, slabGround } from './groundwork.js';
 import { alongChecks, besideOpening, edgeBeams, heaviest, middle, onEps, postLoad, wallFoot, wallWeight } from './slabbeams.js';
+import { placePads } from './slabpads.js';
 import { percentOf } from '../../core/rounding.js';
 
 /** Orthogonal polygon → non-overlapping rectangles [x0, y0, x1, y1] (cells of its own coordinates, merged per row). */
@@ -63,15 +64,7 @@ export function slab(h) {
   const ground = slabGround(h, { area: A, perimeter: P, edge: T.edge, high: T.edgeHigh, heavy: T.across, strips: T.strips, runs: T.runs, pads: T.pads });
   b.end();
   b.infoLine('Slab', `${A.toFixed(1)} m², perimeter ${P.toFixed(1)} m, ${S.concrete_mm} mm concrete on ${S.eps_mm} mm EPS`);
-  // anchor bolts in the bottom plates of the exterior walls (counted with the walls, frame.js): ≤ the spacing c/c,
-  // 300 from the ends, on the middle of the load-bearing frame – placed for the foundation plan
-  const sp = h.rules.framing.house.anchor_spacing_mm, anchors = [];
-  for (const w of h.walls.filter((x) => x.exterior)) {
-    const f = w.layers.find((l) => l.kind === 'frame' && l.role === 'loadbearing') ?? w.layers.find((l) => l.kind === 'frame'), o = f ? (f.p + f.q) / 2 : 70;
-    const n = Math.max(2, Math.ceil(w.len / sp) + 1), L0 = Math.min(300, w.len / 4);
-    for (let i = 0; i < n; i++) { const u = L0 + ((w.len - 2 * L0) * i) / (n - 1); anchors.push([w.a[0] + w.u[0] * u + w.v[0] * o, w.a[1] + w.u[1] * u + w.v[1] * o]); }
-  }
-  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, edgeHigh: T.edgeHigh, across: T.across, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors, ground };
+  return { area: A, perimeter: P, edge: T.edge, edgeEps: T.edgeEps, edgeHigh: T.edgeHigh, across: T.across, strips: T.strips, runs: T.runs, pads: T.pads, thickening: T.depth, anchors: [], ground };
 }
 
 /**
@@ -151,6 +144,7 @@ export function thickenings(h) {
     out.edge = [r.B, S.edge_beam[1]]; out.edgeEps = r.e; out.edgeHigh = r.high ?? 2;
     b.strengthResult('foundation', 'Slab: thickened edge under the exterior walls', r, `${r.B} × ${S.edge_beam[1]} mm on EPS ${r.e} all round, wall ${w.id} ${G.toFixed(1)} + ${Q.toFixed(1)} kN/m (G + Q)${near(r.beams, r)}${out.runs.length ? `, run on ${reach} mm into the slab at the inward corner` : ''}${heavySays(rules, r)}`, FOOTING);
   }
+  const pads = /** @type {import('./slabpads.js').Pad[]} */ ([]);   // placed once all are known (slabpads.js)
   for (const w of h.walls.filter((x) => !x.exterior && x.loadBearing)) {
     const line = h.lineLoads?.(w) ?? roofLine(h, w), G = line.G + wallWeight(h), Q = line.Q, t = frameT(w);
     // the strip as a beam on the EPS; the studs beside a wide opening and the posts have a pad of their own (below)
@@ -169,12 +163,7 @@ export function thickenings(h) {
     // stretch of the strip counted as nothing (rules slab.opening_pad_from_mm)
     for (const o of (h.openings?.get(w.id) ?? []).filter((x) => x.width >= S.opening_pad_from_mm && x.header?.sums)) for (const [side, u, on1] of [['left', o.u0 - o.k / 2, 0], ['right', o.u1 + o.k / 2, 1]]) {
       const R = besideOpening(h, w, o)[on1];     // the stairs or a joist over one end: not half each
-      const pad = pick(S.pad_sizes_mm, (B) => { const m = B / 2000, Gp = R.G + G * m, Qp = R.Q + Q * m, A = (B / 1000) ** 2; return reinforced({ B, G: Gp, Q: Qp, checks: checks(Gp, Qp, A, (B - t) / 2, 'S100', B, true) }, (B - t) / 2, A); });
-      const c = [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], k = pad.B / 2;
-      box(['Pad beside a wide opening', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
-      out.volume += (pad.B / 1000) * (Math.max(0, pad.B - r.B) / 1000) * (depth / 1000);
-      out.pads.push({ wall: w.id, post: `opening ${o.id}, ${side} side`, at: c, size: pad.B, G: pad.G, Q: pad.Q, ok: pad.ok });
-      b.strengthResult('foundation', `Slab: pad under the studs beside opening ${o.id}, ${side}`, pad, `${pad.B} × ${pad.B} × ${depth} mm under the slab${pad.bars ? ' with its bars' : ''}, ${pad.G.toFixed(1)} + ${pad.Q.toFixed(1)} kN (G + Q)`, FOOTING);
+      pads.push({ wall: w.id, name: `the studs beside opening ${o.id}, ${side}`, post: `opening ${o.id}, ${side} side`, title: 'Pad beside a wide opening', t, strip: r.B, at: [w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u], load: (B) => ({ G: R.G + (G * B) / 2000, Q: R.Q + (Q * B) / 2000 }) });
     }
   }
   // a post on a header carries down beside the opening (its jack entries): no pad under the post itself. A post in an exterior
@@ -183,22 +172,11 @@ export function thickenings(h) {
     // the roof beside a girder truss of a hip roof is in its reaction
     const on = h.lineLoads?.(w) ?? roofLine(h, w), own = /^girder/.test(p.wall) ? roofLine(h, w) : { G: 0, Q: 0 }, line = { G: Math.max(0, on.G - own.G), Q: Math.max(0, on.Q - own.Q) }, lg = line.G + wallWeight(h);
     const { G: G0, Q: Q0 } = postLoad(h, p), t = frameT(w);
-    const r = pick(S.pad_sizes_mm, (B) => { const G = G0 + lg * B / 1000, Q = Q0 + line.Q * B / 1000; const a = (B - t) / 2, A = (B / 1000) ** 2; return reinforced({ B, G, Q, checks: checks(G, Q, A, a, 'S100', B, true) }, a, A); });
-    const c = [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u], k = r.B / 2;
-    box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
-    out.volume += (r.B / 1000) ** 2 * (depth / 1000);
-    out.pads.push({ wall: w.id, post: p.wall, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
-    b.strengthResult('foundation', `Slab: pad under ${p.wall}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab${r.bars ? ' with its bars' : ''}, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
+    pads.push({ wall: w.id, name: p.wall, post: p.wall, title: 'Pad under a post', t, at: [w.a[0] + w.u[0] * p.u, w.a[1] + w.u[1] * p.u], load: (B) => ({ G: G0 + (lg * B) / 1000, Q: Q0 + (line.Q * B) / 1000 }) });
   }
   // a free-standing post of a ridge beam or purlin (freeposts.js): a pad of its own in the middle of the slab
-  for (const p of h.freePosts ?? []) {
-    const r = pick(S.pad_sizes_mm, (B) => { const A = (B / 1000) ** 2, a = (B - p.pw) / 2; return reinforced({ B, G: p.G, Q: p.Q, checks: checks(p.G, p.Q, A, a, 'S100', B, true) }, a, A); });
-    const c = p.at, k = r.B / 2;
-    box(['Pad under a post', ROLE.postPad], [[c[0] - k, c[1] - k], [c[0] + k, c[1] - k], [c[0] + k, c[1] + k], [c[0] - k, c[1] + k]]);
-    out.volume += (r.B / 1000) ** 2 * (depth / 1000);
-    out.pads.push({ wall: null, post: p.name, at: c, size: r.B, G: r.G, Q: r.Q, ok: r.ok });
-    b.strengthResult('foundation', `Slab: pad under ${p.name}`, r, `${r.B} × ${r.B} × ${depth} mm under the slab${r.bars ? ' with its bars' : ''}, ${r.G.toFixed(1)} + ${r.Q.toFixed(1)} kN (G + Q)`, FOOTING);
-  }
+  for (const p of h.freePosts ?? []) pads.push({ wall: null, name: p.name, post: p.name, title: 'Pad under a post', t: p.pw, at: p.at, load: () => ({ G: p.G, Q: p.Q }) });
+  placePads(h, pads, { pick, checks, reinforced, uls, fctd, hF, depth, box, out, say: FOOTING });
   return out;
 }
 

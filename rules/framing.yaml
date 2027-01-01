@@ -837,7 +837,9 @@ paint:
   falu: {coats: 2, m2_per_l: 2.5, source: "2–3 m²/l per coat, jula.se; 3 m²/l and the thinning, sekelskifte.com (search summaries 2026-12-23)", verify: true}
 # The outside of the walls (generate/house/facade.js, nailers.js). Standing boards with cover battens: nailing battens level,
 # 28 × 70 or 34 × 70 c/c 600, a ventilated gap of at least 25 mm, the board ends nailed 100–150 mm from the end; about
-# 18 nails 2.8 × 48 per m² in the bottom boards and 35 of 2.8 × 70 in the cover battens. An extra row of upright battens
+# 18 nails 2.8 × 48 per m² in the bottom boards and 35 of 2.8 × 70 in the cover battens. (35 per m² is much for a batten c/c
+# 125 on nailing battens c/c 600: one nail per crossing is about 13 per m², two about 27. A search summary of the source of
+# 2026-12-31 repeats the 35, the document itself could not be opened; so the number stays, it only costs nails.) An extra row of upright battens
 # behind them only where the wall is very exposed. The gap between the bottom boards is practice: room to swell, the
 # batten 20 mm over both.
 facade:
@@ -858,7 +860,11 @@ facade:
   verify: true
 # Corner boards at the outer corners, over the cladding, one lapping the edge of the other
 corner_boards: {t: 22, width: 95, source: "practice (knutbrädor)"}
-opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, source: "practice", verify: true}
+# Roofing underlay (*underlagspapp*) in strips along the eaves: the width and length of a roll (catalog/fasteners_se.yaml), the
+# lap of a strip over the one below, the top strip of one side over the ridge (or hip) or up a wall, the lap of two ends in one strip and the cut at each verge.
+underlay: {width_mm: 670, roll_m: 15, lap_mm: 100, ridge_mm: 200, end_lap_mm: 150, cut_mm: 50, source: "practice; the laps as the details of the roof draw them", verify: true}
+
+opening_trim: {casing_mm: 95, casing_inside_mm: 56, flashing_past_mm: 40, board_past_mm: 50, sill_strip_up_mm: 150, source: "practice", verify: true}
 
 # What fixes the parts that are counted by area or length and not drawn screw by screw (generate/fixings.js): every
 # material and item of the catalogue has an entry here, either its fasteners or the reason why it needs none
@@ -954,6 +960,10 @@ fixings:
     corner_board:          {item: panel_nail_70, per: 4}     # through the cladding into the nailing batten
     casing_inside:         {item: trim_nail, per: 4}
     lining_board:          {item: trim_nail, per: 4}
+    cladding_mesh:         {item: staple, per: 10}
+    verge_flashing:        {item: sheet_screw, per: 4}
+    door_sill_strip:       {none: "bonded in sealant and clamped under the sill"}
+    door_sill_flashing:    {item: sheet_screw, per: 3}
     window_board:          {none: "glued on packers, held by the linings"}
     head_flashing:         {item: sheet_screw, per: 3}
     sill_flashing:         {item: sheet_screw, per: 4}
@@ -1002,6 +1012,7 @@ fixings:
     truss_anchor:          {none: "sold with anchor nails"}
     joist_hanger*:         {none: "sold with anchor nails"}
     tension_strap:         {none: "sold with anchor nails"}
+    floor_strap:           {none: "its anchor nails are counted with it (floorstraps.js)"}
     hold_down:             {none: "sold with its screws and anchor"}
     bearing_plate:         {none: "between beam and post, held by their brackets"}
     bearing_plate_cross_15: {none: "on the squash blocks under a post, held by the floor boards and the weight on it"}
@@ -1061,7 +1072,7 @@ fixings:
     stove_air_duct:        {none: "laid in the ground or hung with its own clips"}
     wood_glue_pu:          {none: "glue"}
     unit_packer:           {none: "clamped between the frame and the studs"}
-    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug, plate_screw]
+    fasteners: [roofing_nails, anchor_nail_40, anchor_nail_60, gypsum_screw, osb_nail, expansion_bolt, expansion_bolt_120, chemical_anchor, wire_nail_75, batten_screw, top_screw, panel_nail, panel_nail_70, trim_nail, tile_screw, sheet_screw, floor_screw, staple, frame_screw, hammer_plug]
   # tiles: every tile of the two outer rows along the eaves, the ridge and the verges is fixed (Benders); on a windy
   # site the maker asks for more
   tiles: {item: tile_screw, rows: 2, cover_mm: 300, row_mm: 350}
@@ -1070,9 +1081,9 @@ fixings:
   units: {item: frame_screw, from_corner_mm: 150, spacing_mm: 700, head_from_mm: 1300, none: {garage_door: "rails and brackets of the maker", roof_truss: "truss anchors", gable_truss: "truss anchors", hip_girder_truss: "truss anchors", girder_truss: "truss anchors", hip_truss: "truss anchors", jack_truss: "truss anchors and joist hangers", hip_rafter: "angle brackets", valley_truss: "truss anchors on the top chords"}}
   # interior walls: a wall that braces the house is bolted like the outer walls; another one gets hammer plugs in the
   # slab or screws in the timber floor
-  interior_plate: {spacing_mm: 600, slab: hammer_plug, floor: plate_screw}
+  interior_plate: {spacing_mm: 600, slab: hammer_plug}
   # the top plate of an interior wall into what is above it, practice; a bracing or load-bearing wall closer
-  interior_top: {item: top_screw, spacing_mm: 1200, bracing_mm: 600}
+  interior_top: {spacing_mm: 1200, bracing_mm: 600}
   # under a closed covering (sheet metal) the counter battens and the battens are screwed
   closed_covering: {batten: batten_screw}
   source: "Svenskt Trä, Lathunden 2021 (Spikåtgång, p. 88–92); Benders branschstandard tak (tiles); Essve and Ahlsell (frame screws: at least 2 per side, more in larger units); spacing of the frame screws, plugs and brackets is practice; read 2026-12-22"

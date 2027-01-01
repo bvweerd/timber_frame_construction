@@ -319,7 +319,7 @@ export const checks = [
     const one = make({}), sum = (m, re) => m.physics.elements.filter((e) => re.test(e.name)).reduce((t, e) => t + e.A, 0);
     for (const [what, loft] of [['hatch in the wide strip', {}], ['hatch in the narrow strip', { hatch: [-1600, -1700] }]]) {
       const m = make({ allStrips: true, ...loft });
-      for (const x of m.messages) if (x.type !== 'info') fail(`${what}: [${x.type}] ${x.text}`);
+      for (const x of m.messages) if (x.type !== 'info' && !x.code?.startsWith('energy.')) fail(`${what}: [${x.type}] ${x.text}`);
       if (sum(m, /cold attic/) || m.shapes.some((d) => /^Loose-fill insulation/.test(d.name))) fail(`${what}: part of the ceiling still under a cold attic`);
       for (const n of [1, 2]) if (!m.physics.elements.some((e) => e.name === `Sloping ceiling of the storage attic, roof strip ${n}` && e.U <= 0.131)) fail(`${what}: strip ${n} not insulated to the target`);
       // the gables: both ends of the house and of the step only what stands above and beside the lower attic

@@ -9,6 +9,7 @@
 // about both axes 6.1.6, the trimmer pair as a plane frame 6.3.2, the joist pair as tie 6.2.3). Snow on the dormer
 // roof for its own pitch (EN 1991-1-3 5.3.2); drift against the roof behind it is not counted (the engineer checks
 // it). Practice: Svenskt Trä Träguiden (takkupa), AMA Hus.
+import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { resolveLayers, wallBuildUp } from '../../core/buildups.js';
@@ -18,6 +19,7 @@ import { solveFrame } from '../../structure/frame.js';
 import { beamColumn } from '../../structure/timber.js';
 import { positions } from './floorgeom.js';
 import { refOf } from './plan.js';
+import { ceilingLine } from './ceilingline.js';
 import { add, mul, norm, rad } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { bothWays, dormerPacks, floorPacks, hangerUse, plyJoint, plyScrewsAt, strips } from './headerpack.js';
@@ -256,7 +258,9 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS, gab = null }) {
   // the short rafters as a line load (nS of them over L; at least one per spacing)
   const per = Math.max(nS / (L / 1000), 1000 / sp) / 1000;
   let best = null;
-  for (const p of dormerPacks(h.b.cat, dh, dh / R.ca)) {
+  // no deeper than the walls under it leave: their top plates stand right under the ceiling
+  const packs = dormerPacks(h.b.cat, dh, dh / R.ca), low = (p) => wallUnder(h, R, d, G, p.width), fit = packs.filter((p) => G.zTop - p.depth >= (low(p)?.z ?? -Infinity));
+  for (const p of fit.length ? fit : packs.slice(0, 1)) {
     const bw = p.width, d0 = p.depth, mp = T[p.cls], checks = [];
     let P = 0, Ph = 0, flow = [0, 0];
     for (const c of pair.byCase) {
@@ -280,7 +284,26 @@ function upperHeader(h, R, d, G, pair, { sD, gD, nS, gab = null }) {
     best = { pack: p, join, width: bw, depth: d0, L, checks, P, Ph, ok: top.u <= 1 && hangerUse(h, p, { F: P / 1000, H: Ph / 1000, duration: S.snow.duration }) <= 1 };
     if (best.ok) break;
   }
+  const w = fit.length ? null : low(best.pack);
+  if (w) h.b.message('error', `Dormer ${d.id}: its upper header (${best.pack.text}) hangs ${Math.ceil(w.z - G.zTop + best.depth)} mm into the top of wall ${w.id} of the upper storey; ${w.by > 1 ? `move that wall ${Math.ceil(w.by)} mm further from the dormer's header` : 'end that wall before the header'}, or make the dormer another height.`, 'roof.dormerWall');
   return best;
+}
+
+/** The highest top of an inner wall under the upper header (wide: across it), absolute z, and how far it has to move to be clear. */
+function wallUnder(h, R, d, G, wide) {
+  const [c0, c1] = [G.cOf(G.xh0), G.cOf(G.xh0 + wide)].sort((p, q) => p - q), a = [d.aL + 45, d.aR - 45]; let top = null;
+  for (const w of h.walls.filter((x) => !x.exterior && !x.cheek && !x.dormerFront)) {
+    const A = R.F.ac(w.a), B = R.F.ac(w.b), t = refOf(w).t / 2, along = Math.abs(A[1] - B[1]) < 1, [u0, u1] = [A[0], B[0]].sort((p, q) => p - q), [w0, w1] = [A[1], B[1]].sort((p, q) => p - q);
+    // (its frame ends at the face of the wall it meets)
+    const meets = (v) => { const x = h.walls.find((y) => y !== w && Math.abs(R.F.ac(y.a)[1] - v) < 1 && Math.abs(R.F.ac(y.b)[1] - v) < 1 && (R.F.ac(y.a)[0] - A[0]) * (R.F.ac(y.b)[0] - A[0]) <= 0); return along || !x ? 0 : refOf(x).t / 2; }, [v0, v1] = [w0 + meets(w0), w1 - meets(w1)];
+    const by = along ? Math.min(c1 + t - A[1], A[1] + t - c0) : 0; if (u1 + t < a[0] || u0 - t > a[1] || v1 + (along ? t : 0) < c0 + 1 || v0 - (along ? t : 0) > c1 - 1) continue;
+    const line = ceilingLine(h, { ...R, ok: true }, w, h.z); if (!line) continue;
+    // (a wall across the ridge: its sloping top where the header passes over it)
+    const uOf = (c) => Math.max(0, Math.min(w.len, Math.abs(c - A[1]))), zAt = (u) => { const i = Math.max(1, line.findIndex((p) => p[0] >= u)), [p, q] = [line[i - 1], line[i]]; return p[1] + ((q[1] - p[1]) * (u - p[0])) / Math.max(1, q[0] - p[0]); };
+    const z = h.z + (along ? Math.max(...line.map((p) => p[1])) : Math.max(...[c0, c1].map((c) => zAt(uOf(Math.max(v0, Math.min(v1, c)))))));
+    if (!top || z > top.z) top = { id: w.id, z, by };
+  }
+  return top;
 }
 
 /** The covering of dormer d: sheet metal on the low shed roof, the main roof's on a gable dormer. */
@@ -547,7 +570,7 @@ function dormerShapes(h, R, geo, d, studs) {
   // quantities of the dormer (the covering of the dormer roof is its own: sheet metal on the low pitch)
   const t = m2.toFixed(1), fl = cheek.toFixed(1);
   b.quantity('roof_boarding_23', m2, `dormer ${d.id} roof ${t} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `dormer ${d.id}: ${t} m² + overlap`);
+  b.item('roof_underlay', underlay(h.rules.framing.underlay, [{ m2, up: slope }]).rolls, `dormer ${d.id}: ${t} m² + overlap`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `dormer ${d.id}, over each rafter`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `dormer ${d.id}, c/c ${cov.batten_spacing_mm}`);
   if (HD.covering === 'sheet_metal') b.quantity('roof_sheet', m2, `dormer ${d.id} roof ${t} m², ${d.pitch}°`);
@@ -569,7 +592,7 @@ function dormerShapes(h, R, geo, d, studs) {
 export function dormerSteps(b, dormers) {
   const built = dormers.filter((d) => d.calc), front = built.filter((d) => !d.sb && !d.gable), back = built.filter((d) => d.sb && !d.gable), gab = built.filter((d) => d.gable);
   const ids = (xs) => xs.map((d) => d.id).join(', ');
-  if (front.length) b.step(`Dormer ${ids(front)} in the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists, the floor header (${[...new Set(front.map((d) => d.calc.tr.floor.pack.text))].join(', ')}) between the trimmer joists in the facade with the joists under the dormer in hangers and a nailing plate over and under each joint; the front wall on the floor header, the upper header in hangers between the trimmers, the short rafters on it up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
-  if (back.length) b.step(`Dormer ${ids(back)} set back from the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists; the joists under the dormer run on to the eaves like the others; the lower header between the trimmers in hangers, in front of where the front wall comes, and the rafters below the dormer from the eaves in hangers on it; then the front wall on the floor (its bottom plate screwed through the floor into each joist), the upper header, the short rafters up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; the apron flashing (nockplåt) turned up under the cladding of the front wall at least 150 mm, flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
-  if (gab.length) b.step(`Gable dormer ${ids(gab)} (sadelkupa): the trimmer pairs (2 × 45, bolted) on the doubled joists and the headers as for a dormer with a shed roof; the front wall with the two ridge posts over the window header, the cheek studs on the trimmers and their top plates level with the top plate of the front wall; the ridge beam on the posts and in its hanger on the upper header; the rafter pairs notched over the cheek plates, in hangers on the beam, an anchor on each foot; the valley rafters from the trimmers to the end of the beam in their hangers, the jack rafters of the dormer and of the roof on them; boarding with a valley board in each valley, the valley flashings (ränndalsplåt) before the covering, the gable clad.`);
+  if (front.length) b.step('dormers', `Dormer ${ids(front)} in the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists, the floor header (${[...new Set(front.map((d) => d.calc.tr.floor.pack.text))].join(', ')}) between the trimmer joists in the facade with the joists under the dormer in hangers and a nailing plate over and under each joint; the front wall on the floor header, the upper header in hangers between the trimmers, the short rafters on it up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
+  if (back.length) b.step('dormers', `Dormer ${ids(back)} set back from the facade: the trimmer pairs (2 × 45, bolted) on the doubled joists; the joists under the dormer run on to the eaves like the others; the lower header between the trimmers in hangers, in front of where the front wall comes, and the rafters below the dormer from the eaves in hangers on it; then the front wall on the floor (its bottom plate screwed through the floor into each joist), the upper header, the short rafters up to the ridge, the dormer rafters on the front wall and in hangers on the header, the cheek studs on the trimmers; the apron flashing (nockplåt) turned up under the cladding of the front wall at least 150 mm, flashings along the cheeks and where the dormer roof runs in under the roof covering.`);
+  if (gab.length) b.step('dormers', `Gable dormer ${ids(gab)} (sadelkupa): the trimmer pairs (2 × 45, bolted) on the doubled joists and the headers as for a dormer with a shed roof; the front wall with the two ridge posts over the window header, the cheek studs on the trimmers and their top plates level with the top plate of the front wall; the ridge beam on the posts and in its hanger on the upper header; the rafter pairs notched over the cheek plates, in hangers on the beam, an anchor on each foot; the valley rafters from the trimmers to the end of the beam in their hangers, the jack rafters of the dormer and of the roof on them; boarding with a valley board in each valley, the valley flashings (ränndalsplåt) before the covering, the gable clad.`);
 }

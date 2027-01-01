@@ -36,7 +36,7 @@ export const checks = [
     if (S.panel_nail.L > 22 + 28 || S.panel_nail_70.L > 44 + 28) fail('a cladding nail goes through the nailing batten');
   }],
   ['the vapour-open foil instead of the board', (fail) => {
-    const m = build({ windBarrier: 'foil', sheathing: 'osb' }), no = build({ windBarrier: 'foil' });
+    const m = build({ windBarrier: 'foil', sheathing: 'osb' }), no = build({ windBarrier: 'foil', sheathing: 'none' });
     if (m.quantities.get('wind_barrier_gypsum_9') || !(m.quantities.get('wind_barrier_foil')?.amount > 50)) fail('the board is still on the list, or no foil');
     if (m.messages.some((x) => x.code?.startsWith('moisture') && x.type !== 'info')) fail('the foil gives a moisture warning');
     if (!no.messages.some((x) => x.code === 'strength.racking' && x.type === 'error')) fail('a foil without OSB counts as bracing');

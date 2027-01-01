@@ -83,5 +83,5 @@ export function leanWarm(h, fl, xs, L) {
   L.warm = { bu: W, slope: A, gable: G };
   L.ceilingM2 = 0;
   b.infoLine('Warm lean-to', `inside the envelope: sloping ceiling ${A.toFixed(1)} m² (mineral wool ${W.th} between the rafters + ${D2} between cross battens, U ${W.U.toFixed(3)}), triangles ${G.toFixed(1)} m² (U ${W.Ug.toFixed(3)}); the ceiling under the strip is inside (plasterboard on battens, no loose-fill)`);
-  b.step(`Warm lean-to: mineral wool ${W.th} between the lean-to rafters (the ${C.vent_gap_mm} mm gap under the råspont open from the eaves to the abutment flashing, which is ventilated), cross battens 45 × ${D2} c/c 600 under the rafters with wool between, wool between the turned studs of the triangles, the vapour barrier taped to that of the upper wall and of the ground eaves wall, plasterboard.`);
+  b.step('inside', `Warm lean-to: mineral wool ${W.th} between the lean-to rafters (the ${C.vent_gap_mm} mm gap under the råspont open from the eaves to the abutment flashing, which is ventilated), cross battens 45 × ${D2} c/c 600 under the rafters with wool between, wool between the turned studs of the triangles, the vapour barrier taped to that of the upper wall and of the ground eaves wall; the plasterboard after the airtightness test.`);
 }

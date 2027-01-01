@@ -85,16 +85,21 @@ function landing(model, t) {
   return null;
 }
 
+/** What a hold-down can stand on: any stud, also the one that trims an opening. */
+const HOLDS = new Set([...STUDS, ROLE.trimmer]);
+
 /** The end of a braced panel with its hold-down. */
 function holdDownDetail(model, t) {
   const L = model.layout, tv = mapped(t), list = L.holdDowns ?? [];
   const slab = L.slab?.kind !== 'crawl', ground = list.filter((x) => L.wallAxes[x.wall]?.o[2] === 0).sort((a, b) => b.T - a.T)[0];
   if (!ground || !slab) return null;
   const A = L.wallAxes[ground.wall], F = frameAlong(A);
-  const studs = model.parts.filter((d) => STUDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`) && /\/(loadbearing|partition)\//.test(d.element)).map((d) => ({ d, q: boxOf(d, F), u: along(d, A) })).filter((x) => x.q[1] < 60);
+  const studs = model.parts.filter((d) => HOLDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`) && /\/(loadbearing|partition)\//.test(d.element)).map((d) => ({ d, q: boxOf(d, F), u: along(d, A) })).filter((x) => x.q[1] < 60);
   // the end at an opening shows the panel best
   const end = (L.openings[ground.wall] ?? []).some((x) => Math.abs(x.u1 - ground.u0) < 200) ? ground.u0 : ground.u1, dir = end === ground.u0 ? 1 : -1;
-  const st = studs.sort((a, b) => Math.abs((a.u[0] + a.u[1]) / 2 - end) - Math.abs((b.u[0] + b.u[1]) / 2 - end))[0]; if (!st) return null;
+  // the stud the fitting is on: its free face where holddowns.js put it
+  const on = dot(A.o, F.r) + (ground.at?.[end === ground.u0 ? 0 : 1] ?? end);
+  const st = studs.sort((a, b) => Math.abs((dir > 0 ? a.q[2] : a.q[0]) - on) - Math.abs((dir > 0 ? b.q[2] : b.q[0]) - on))[0]; if (!st) return null;
   const ds = [...st.d.bottom, ...st.d.top].map((p) => dot(p, F.n)), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1, x = (st.q[0] + st.q[2]) / 2, face = dir > 0 ? st.q[2] : st.q[0];
   const by = new Map(); for (const h of list) by.set(h.wall, [...(by.get(h.wall) ?? []), h]);
   const edge = L.slab.edge?.[1] ?? 300, ext = L.exterior[ground.wall];
@@ -122,7 +127,7 @@ function holdDownCrawl(model, t) {
   const outer = list.filter((x) => L.exterior[x.wall]), ground = (outer.length ? outer : list).sort((a, b) => b.T - a.T)[0], ext = L.exterior[ground.wall], A = L.wallAxes[ground.wall], F = frameAlong(A);
   const end = ground.at?.[0] ?? ground.u0, x = dot(A.o, F.r) + end;
   // the anchor stands in the middle of the wall's load-bearing frame, the cut through it
-  const st = model.parts.filter((d) => STUDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`)).map((d) => ({ d, q: boxOf(d, F) })).filter((s) => s.q[1] < 60 && Math.min(Math.abs(s.q[0] - x), Math.abs(s.q[2] - x)) < 4)[0]; if (!st) return null;
+  const st = model.parts.filter((d) => HOLDS.has(d.role) && d.element.startsWith(`wall/${ground.wall}/`)).map((d) => ({ d, q: boxOf(d, F) })).filter((s) => s.q[1] < 60 && Math.min(Math.abs(s.q[0] - x), Math.abs(s.q[2] - x)) < 4)[0]; if (!st) return null;
   const ds = [...st.d.bottom, ...st.d.top].map((p) => dot(p, F.n)), c = (Math.min(...ds) + Math.max(...ds)) / 2 + 1, k = Math.abs(st.q[2] - x) < 4 ? 1 : -1, rod = x + k * 42;
   const at = (r) => model.shapes.concat(model.parts).filter((d) => d.role === r).map((d) => cut(d, F, c)).filter((q) => q.length).map((q) => bbox([q])).filter((q) => q[0] < rod && q[2] > rod).sort((a, b) => b[3] - a[3])[0], fw = at(ROLE.foundationWall), ft = at(ROLE.footing), sill = at(ROLE.sillPlate), low = K && fw ? Math.max(fw[3] - 600, fw[1] + 60) : ft ? ft[1] + 70 : fw ? fw[1] + 100 : -600;
   return { structure: true, s: 0.25, scales: [20], title: t(K ? 'Hold-down over the basement (förankring)' : 'Hold-down over the crawl space (förankring)'), F, c, minW: 600, box: [x - 620, (ft && !K ? ft[1] : low) - 70, x + 620, 520], hide: (d) => SHEETS.has(d.role) || d.layer === 'insulation' || d.role === ROLE.groundInsulation,

@@ -45,7 +45,7 @@ export function check(b) {
   if (stairs.length) { const x = stairs.reduce((a, y) => (y.d > a.d ? y : a)); msg('error', `Check: the stairs stand in the timber of the house: ${stairs.length} pair(s) of parts overlap, at most ${x.text}. Move the stairs opening by at least that much away from the wall, or change the landing or the turn.`, 'check.stairs'); }
   // 2 + 3. fixings in timber; parts fixed
   // (the chords of a bought truss are timber too: a header or a blocking is screwed to them)
-  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord));
+  const truss = index(b.shapes.filter((d) => d.role === ROLE.trussBottomChord || d.role === ROLE.trussTopChord || d.role === ROLE.hipJack));
   const fixed = new Set(), badStart = [], badTip = [];
   for (const f of b.fixings) {
     const headP = add(f.pos, mul(f.dir, 1)), head = idx.at(headP, 0.6)[0] ?? truss.at(headP, 0.6)[0];
@@ -58,9 +58,11 @@ export function check(b) {
     else if (!tip && f.kind === 'screw' && !f.existing) badTip.push(f.label);
   }
   const ex = (l) => [...new Set(l)].slice(0, 3).join(', ');
+  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
+  // a refused roof is not there: the plates, joists and studs it would hold are loose because of that error, not of one of their own
+  if (b.roofless) { if (badStart.length + badTip.length + loose.length) msg('info', 'The roof is not built (see the error about it), so the fixings between the walls, the floor and the roof are not checked yet.', 'check.roofless'); badStart.length = badTip.length = loose.length = 0; }
   if (badStart.length) msg('error', `Check: ${badStart.length} fixing(s) do not start in timber: ${ex(badStart)}.`, 'check.fixingStart');
   if (badTip.length) msg('error', `Check: ${badTip.length} screw(s) do not reach a second part: ${ex(badTip)}.`, 'check.fixingTip');
-  const loose = b.parts.filter((d) => !d.of && !fixed.has(d));
   if (loose.length) msg('error', `Check: ${loose.length} part(s) are not fixed to anything: ${ex(loose.map((d) => d.name))}.`, 'check.fixed');
   // 4. catalogue
   for (const d of b.parts) if (!b.cat.findSection(d.section, [d.group])) msg('error', `Check: ${d.name} ${d.section} is not in the catalogue.`, 'check.catalogue');

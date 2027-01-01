@@ -438,7 +438,7 @@ export function joinPosts(h) {
       const N = q.N + p.N, n = postStuds(h, w, N, Math.round((2 * Math.max(p.half, q.half)) / 45), p.L);
       out[out.length - 1] = { ...q, u: (q.u * q.N + p.u * p.N) / (N || 1), half: (n * 45) / 2, N, G: q.G + p.G, Q: q.Q + p.Q, also: [...(q.also ?? []), p.wall] };
     }
-    w.posts = out;
+    if (out.length < w.posts.length) w.posts = out;
   }
 }
 

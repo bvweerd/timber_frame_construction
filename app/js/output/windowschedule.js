@@ -1,7 +1,7 @@
 // The window and door schedule (*fönster- och dörrförteckning*): what the window maker needs to give a price and what the
 // builder checks at delivery. Every opening of layout.windows (generate/house/windowrules.js) in a table, and above it
 // each size once, seen from outside, on the floor line. In pages of at most PER_PAGE rows.
-import { esc, template } from './svgkit.js';
+import { esc, template, wrapText } from './svgkit.js';
 
 const PER_PAGE = 16, W = 960;
 /** @type {[number, string][]} */
@@ -35,6 +35,12 @@ function sketch(r, x, base, s, t) {
   return out.join('');
 }
 
+/** The notes under the schedule. */
+const notes = (t, more) => [t('Seen from outside; the dashed lines meet at the hinges, the line is the finished floor. The unit is 20 mm smaller than the hole; sill: from the floor to the lower edge of the hole.'),
+  t('* large enough to climb out of (BFS 2024:7 26 §): order it to open without a key and to stay open. ** locks shut, and holds an opening of at most 100 mm (BFS 2024:9 4 §).'),
+  t('Darker glass: safety glass (BFS 2024:9). Measure the holes in the finished frame before you order.'),
+  ...(more ? [t('Two sets of dashed lines: a window that tilts and turns inwards. A dark bar over it: an external screen.')] : [])];
+
 const sizeKey = (r) => [r.kind, r.outer, r.width, r.height, r.sill, r.hinge, !!r.glass, !!r.tilt, !!r.screen].join();
 
 /** The pages of the schedule as SVG strings. @param {any} model @param {(s: string) => string} [t] @returns {string[]} */
@@ -47,7 +53,7 @@ export function windowSchedule(model, t = (x) => x, { s = 0.05 } = {}) {
     // the sketches in lines as wide as the sheet
     const lines = [[]]; let x = 14;
     for (const r of sizes.values()) { const w = Math.max(56, (r.width - 20) * s) + 18; if (x + w > W) { lines.push([]); x = 14; } lines.at(-1).push([r, x + (w - 18 - (r.width - 20) * s) / 2]); x += w; }
-    const tall = lines.map((l) => Math.max(...l.map(([r]) => ((r.sill ?? 1300) + r.height) * s)) + 40), top = 34 + tall.reduce((a, b) => a + b, 0) + 14, more = mine.some((r) => r.tilt || r.screen) ? 12 : 0, H = top + 20 + mine.length * 14 + 52 + more;
+    const tall = lines.map((l) => Math.max(...l.map(([r]) => ((r.sill ?? 1300) + r.height) * s)) + 40), top = 34 + tall.reduce((a, b) => a + b, 0) + 14, more = mine.some((r) => r.tilt || r.screen) ? 1 : 0, foot = notes(t, more).flatMap((l) => wrapText(l, Math.floor((W - 24) / 4.9))), H = top + 36 + mine.length * 14 + foot.length * 12;
     const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(0)}" class="window-schedule" data-s="${s}" font-family="sans-serif" font-size="9.5">`,
       `<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Window and door schedule (fönster- och dörrförteckning)'))}</text>`];
     let y = 34;
@@ -58,10 +64,7 @@ export function windowSchedule(model, t = (x) => x, { s = 0.05 } = {}) {
       if (j % 2) out.push(`<rect x="8" y="${top + 6 + j * 14}" width="${W - 16}" height="14" fill="#f4f4f0"/>`);
       cells.forEach((v, c) => out.push(`<text x="${12 + COLS[c][0]}" y="${top + 16 + j * 14}">${esc(v)}</text>`));
     });
-    [t('Seen from outside; the dashed lines meet at the hinges, the line is the finished floor. The unit is 20 mm smaller than the hole; sill: from the floor to the lower edge of the hole.'),
-      t('* large enough to climb out of (BFS 2024:7 26 §): order it to open without a key and to stay open. ** locks shut, and holds an opening of at most 100 mm (BFS 2024:9 4 §).'),
-      t('Darker glass: safety glass (BFS 2024:9). Measure the holes in the finished frame before you order.'),
-      ...(more ? [t('Two sets of dashed lines: a window that tilts and turns inwards. A dark bar over it: an external screen.')] : [])].forEach((l, k) => out.push(`<text x="12" y="${H - 32 - more + k * 12}" fill="#333">${esc(l)}</text>`));
+    foot.forEach((l, k) => out.push(`<text x="12" y="${top + 40 + mine.length * 14 + k * 12}" fill="#333">${esc(l)}</text>`));
     pages.push(`${out.join('')}</svg>`);
   }
   return pages;

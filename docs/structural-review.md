@@ -90,6 +90,9 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R63 | B | Studs of a post not fixed to each other; a free-standing post in front of a door | screws c/c 600; the post out of the way, or a warning; `npm run check -- loadseats` |
 | R64 | B | The end of a floor beam in the foundation wall not checked: 107 % and more in the blocks | checked, a cast block under it (`crawlload.js pockets`); `npm run check -- loadseats` |
 | R65 | C | The bed counted twice where two edges cross in a corner; strips bent up with 2 bars at the top (143 %) | half of it for each; as many bars as it needs; `npm run check -- loadseats` |
+| R66 | B | Pads beside two neighbouring wide openings lay in each other, each checked alone: together 102 % | one pad under both loads, its middle under theirs (`slabpads.js`); `npm run check -- clashes` |
+| R67 | B | Dormer header 38 mm into the top plate of a wall; posts of a beam beside a wall or in a door; studs missing under a refused opening; battens, backing studs and screws through or past a part | the header fits over the wall, or an error that says what to change; `npm run check -- clashes` |
+| R68 | B | Screws of a gable rafter on a 43° roof ended in the rafter (300 mm for 301 mm of timber) | the plate counted as thick as it is along the screw; `npm run check -- clashes` |
 
 ## Construction drawings
 
@@ -155,6 +158,15 @@ details of the garden shed. They are crops of the model; drawing them showed fou
 
 The detail of the exterior wall at the intermediate floor of a house with a smaller upper storey showed the wall under the lean-to roof; it now
 shows one with a wall on it. `tools/checks/detailset.mjs` checks which details each building must have, and these points.
+
+**Joints of the walls** (2026-12-31, second audit). The bracing was calculated in the walls, not in the joints that bring the wind in and out:
+
+- Gable trusses, eaves walls and rim joists on the top plates: no joint, or toe screws ø5 c/c 600 that held about half. Now sized for the force of
+  each wall (`walltops.js`), on the drawing of the wall.
+- Interior walls between two trusses or joists were screwed to noggins that did not exist; they are now parts with angle brackets.
+- Bolts, plugs, screws and straps were numbers on the list; they now have a place, clear of the studs, on the drawings (`wallfeet.js`).
+- Hold-downs of an upper storey ended in the floor; steel straps now go on to the studs below (`floorstraps.js`).
+- The detail of the hold-down was cut at the wrong stud where the panel ends beside a door.
 
 ## What the engineer still has to do
 

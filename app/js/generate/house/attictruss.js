@@ -62,7 +62,7 @@ export function atticTrusses(h, R, geo) {
   for (const a of [s.ends[0] ? null : s.a0, s.ends[1] ? null : s.a1 - 45].filter((x) => x != null)) {
     for (const sd of [-1, 1]) {
       top(a, sd, ['Gable rafter', ROLE.trussTopChord]);
-      for (let c = s.c0 + 300; c < cm - 100; c += 600) { const cc = sd < 0 ? c : s.c0 + s.c1 - c; A.screw([a + 22.5, cc, zU(cc) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 45, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }); }
+      for (let c = s.c0 + 300; c < cm - 100; c += 600) { const cc = sd < 0 ? c : s.c0 + s.c1 - c; A.screw([a + 22.5, cc, zU(cc) + hr / R.ca], [0, 0, -1], { through: hr / R.ca, receive: 45 / R.ca, penetration: 40, type: 'structural_screw_8', label: 'gable rafter – top plate of the gable wall' }); }
     }
     b.unit('attic_gable_rafters', span, 1000, `roof strip ${s.id + 1}: a pair of loose top chords 45 × ${hr} on the gable wall, delivered with the trusses`, `span ${span} mm, ${R.pitch}°`);
   }

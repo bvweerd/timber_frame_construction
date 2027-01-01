@@ -74,7 +74,7 @@ function roofOver(b, c, r, project) {
   const { g } = r, HR = c.rules.framing.house_roof, F = frameOf('y'), roof = { ...project.building.roof, structure: 'ridge_beam', shape: 'mono', eaves: 'open' }, zT = (x) => g.zU(x) + g.hr / g.ca;
   const s = { id: 0, a0: g.yE[0], a1: g.yE[1], c0: -g.X, c1: g.X, mono: 1, ends: [null, null] };
   const R = { F, A: axes(b, { u: F.along, v: F.across }), HR, roof, cov: c.cov, build: c.cov.build, tan: g.tan, ca: g.ca, pitch: g.pitch, ov: g.ov, ovG: 0, ridgeBeam: true, lift: 0 };
-  const h = { b, rules: c.rules, project, strips: [s], walls: [], outline: [[-g.X, -g.Y], [g.X, -g.Y], [g.X, g.Y], [-g.X, g.Y]], foundation: { zGround: 0 }, loads: c.loads }, out = { area: 0, eaves: 0, barge: 0, ridge: 0, gable: 0, eavesRuns: [] };
+  const h = { b, rules: c.rules, project, strips: [s], walls: [], outline: [[-g.X, -g.Y], [g.X, -g.Y], [g.X, g.Y], [-g.X, g.Y]], foundation: { zGround: 0 }, loads: c.loads }, out = { area: 0, eaves: 0, barge: 0, ridge: 0, gable: 0, eavesRuns: [], slopes: [] };
   b.begin('Roof: covering', roof.covering.replace(/_/g, ' '));
   covering(h, R, { s, zT, cm: g.X + g.ov, ext: [0, 0], hT: g.hr }, out);
   // barge boards on the end rafters
@@ -141,13 +141,13 @@ function words(b, c, r, m2, top) {
   b.infoLine('Roof', `${roof.covering.replace(/_/g, ' ')}, ${roof.pitch}°, ${top.out.area.toFixed(1)} m², mono-pitch, falls across the carport; rafters ${rafter.section} c/c at most ${rafter.spacing}`);
   b.dimension('front', [-g.X, 0, 0], [g.X, 0, 0], 'h', 'bottom', 0);
   b.dimension('front', [-g.X, 0, 0], [-g.X, 0, B.clearHeight], 'v', 'left', 0);
-  b.step(pier.engineer ? 'Piers: only after the design of the geotechnical engineer; the depth and the pads in the drawings are an example. Set out the posts and measure the diagonals.' : `Piers: set out the ${n} posts (measure the diagonals), dig to ${pier.depth + pier.t} mm, cast the pads with their bars, set the form tubes with four bars and cast them level at ${c.rules.framing.carport.pier_above_ground_mm} mm above the ground. Set the post bases in the wet concrete on a string line. Fill back with gravel in layers and compact it: the fill holds the carport down.`);
-  b.step('Posts: cut them to length (the high row is longer), seal the end grain, bolt them in the post bases and hold each one plumb with two temporary braces.');
-  b.step('Beams: lift each beam onto its row of posts with two people and a prop or a lift, plumb on the outer faces, nail the plates on both faces and an angle bracket under it on the front and the back of every post, its long leg on the post. Leave the temporary braces until the knee braces are bolted.');
-  b.step('Rafters: screw the seat blocks on the beams, lay the rafters over the posts first, then the others; screw them down from above and nail an anchor on each side.');
-  b.step(`Knee braces: clamp them in place, drill through both members and bolt them with M${g.brace.d} carriage bolts, a washer under every nut. Tighten the nuts again after a year: the timber shrinks.`);
-  b.step('Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), then battens and covering; fascia and barge boards.');
-  b.step('Gutter along the low side with its downpipe; lead the water away from the piers.');
+  b.step('piers', pier.engineer ? 'Piers: only after the design of the geotechnical engineer; the depth and the pads in the drawings are an example. Set out the posts and measure the diagonals.' : `Piers: set out the ${n} posts (measure the diagonals), dig to ${pier.depth + pier.t} mm, cast the pads with their bars, set the form tubes with four bars and cast them level at ${c.rules.framing.carport.pier_above_ground_mm} mm above the ground. Set the post bases in the wet concrete on a string line. Fill back with gravel in layers and compact it: the fill holds the carport down.`);
+  b.step('posts', 'Posts: cut them to length (the high row is longer), seal the end grain, bolt them in the post bases and hold each one plumb with two temporary braces.');
+  b.step('beams', 'Beams: lift each beam onto its row of posts with two people and a prop or a lift, plumb on the outer faces, nail the plates on both faces and an angle bracket under it on the front and the back of every post, its long leg on the post. Leave the temporary braces until the knee braces are bolted.');
+  b.step('roof', 'Rafters: screw the seat blocks on the beams, lay the rafters over the posts first, then the others; screw them down from above and nail an anchor on each side.');
+  b.step('knee_braces', `Knee braces: clamp them in place, drill through both members and bolt them with M${g.brace.d} carriage bolts, a washer under every nut. Tighten the nuts again after a year: the timber shrinks.`);
+  b.step('weathertight', 'Roof boarding on the rafters, underlay over it (bottom to top, 10 cm overlap), then battens and covering; fascia and barge boards.');
+  b.step('gutter', 'Gutter along the low side with its downpipe; lead the water away from the piers.');
 }
 
 /** The numbers the drawings need (output/carportdrawing.js). */
