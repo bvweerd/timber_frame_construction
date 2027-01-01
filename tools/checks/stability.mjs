@@ -1,6 +1,7 @@
 // Wind and stability with hand numbers: the twist on the walls across the wind, the plate that brings the wind to the walls,
 // mono-pitch wind, uplift per eaves wall, and the garden shed (docs/architecture.md, "The wind force per wall").
 import { cat, rules, project, run } from './shared.mjs';
+import { holdDown } from '../../app/js/generate/house/stability.js';
 
 const model = (p) => run(p, cat, rules).model;
 const row = (m, member, check) => m.strength.filter((s) => member.test(s.member)).flatMap((s) => s.checks).find((c) => check.test(c.check));
@@ -159,5 +160,25 @@ export const checks = [
     about(fail, 'reference house at 26/II, end of wall south (kN)', at(pulls(p), 'south'), 3.89);
     // the light roof of the garage is lifted whole: wall north pulls instead of pressing
     if (!(at(pulls(project.garage()), 'north') > 1)) fail('garage: no hold-downs in wall north');
+  }],
+  ['stability: the wind presses on the end studs of a braced panel', (fail) => {
+    // by hand, twoStorey, wall i2, 2.195 m: its racking 4.26 · 2.5 / 2.195 = 4.9 kN, the storey above and the weight: 9.5 kN on one stud
+    // 45 × 70 C14 of 2410 mm: λ 119, k_c 0.20, N_Rd 7.1 kN (kmod 0.9 · 16 / 1.3 · 3150 mm² · 0.20): a second stud at both ends
+    const m = model(project.twoStorey()), more = m.parts.filter((/** @type {any} */ x) => x.name === 'Stud at the end of a braced panel');
+    if (more.filter((/** @type {any} */ x) => /wall\/i2\//.test(x.element)).length !== 2) fail(`wall i2: ${more.length} studs added at the ends of the panels`);
+    const r = row(m, /^End studs of the braced panels, ground/, /end of a panel/); if (!(r?.u <= 1)) fail(`end studs: ${r?.check} ${r?.value}`);
+    if (!m.steps.some((/** @type {any} */ x) => /^Ends of the braced panels/.test(x.text ?? x))) fail('no step for the end studs');
+    for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code)) fail(x.text);
+    // the calculation itself: 10 kN on a panel of 2 m, 2.5 m high, 3 kN from the storey above: 12.5 + 3
+    const h = /** @type {any} */ ({ H: 2500, rules, project: {}, loads: {}, lineLoads: () => ({ G: 0 }) });
+    about(fail, 'pressure at the end of a panel (kN)', holdDown(h, [{ wall: { id: 'i', exterior: false }, p: 2000, r: 1 }], 10, () => null, 0, () => 3).C, 15.5);
+  }],
+  ['stability: two hold-downs at an end are two in the model', (fail) => {
+    const m = model(project.twoStorey()), n = (/** @type {any[]} */ l) => l.reduce((t, x) => t + (x.hardware.count ?? 1), 0), all = m.shapes.filter((/** @type {any} */ x) => x.hardware?.id === 'hold_down');
+    if (all.length !== n(all) || all.length !== items(m, 'hold_down')) fail(`${all.length} hold-downs drawn, ${items(m, 'hold_down')} on the list`);
+    for (const a of all) for (const c of all) if (a !== c) { const mid = (/** @type {any} */ x) => [0, 1, 2].map((k) => x.bottom.reduce((/** @type {number} */ t, /** @type {number[]} */ p) => t + p[k], 0) / x.bottom.length), d = Math.hypot(...mid(a).map((v, k) => v - mid(c)[k])); if (d < 59) fail(`two hold-downs ${Math.round(d)} mm apart`); }
+    // by hand: two anchors 62 mm apart, 97 from the edge, 150 deep in C25: 7.7 · √25 · 150^1.5 = 70.7 kN; area (97 + 225) · (450 + 62) /
+    // 450² = 0.814, edge 0.7 + 0.3 · 97 / 225 = 0.830: 47.8 / 1.5 = 31.8 kN
+    about(fail, 'concrete round two anchors (kN)', row(m, /^Hold-downs of the sheathed panels, ground/, /concrete/)?.limit, 31.8);
   }],
 ];

@@ -16,6 +16,7 @@ import { studEnds } from './studends.js';
 import { hangerChecks, plateAnchors, sillAnchors, upliftPath } from './connections.js';
 import { plates } from './diaphragm.js';
 import { freeTops } from './walltops.js';
+import { endStuds } from './endstuds.js';
 
 /** Net horizontal coefficient of the roof across the ridge by its pitch (rules/structure.yaml). */
 export const roofPush = (W, pitch) => { const [[p0, c0], [p1, c1]] = W.cpe_roof_horizontal; return c0 + (c1 - c0) * Math.min(1, Math.max(0, (pitch - p0) / (p1 - p0))); };
@@ -29,10 +30,10 @@ export function siteWind(h, ridge) {
 }
 
 /** Net wind pressure on a stud near a corner (kN/m²): zone A outside, the internal pressure with it. */
-const studWind = (S, q) => q.qp * (Math.abs(S.wind.cpe.A) + S.wind.cpi.pressure);
+export const studWind = (S, q) => q.qp * (Math.abs(S.wind.cpe.A) + S.wind.cpi.pressure);
 
 /** The combinations of a stud: N of G and Q (kN), wind q (kN/m) across it, the duration of the imposed load. */
-function studCombos(h, G, Q, qw, line) {
+export function studCombos(h, G, Q, qw, line) {
   const S = h.rules.structure, C = S.combination, W = S.wind, gd = S.safety.gamma_d[h.loads.safetyClass];
   const psi0 = line.floor ? Math.max(h.loads.snow.psi0, S.imposed.floor.psi0) : h.loads.snow.psi0;
   return [
@@ -79,7 +80,7 @@ export function stability(h, roof, members) {
     racking(lv, q, gd, zr, { face: zTop - (lv.z ?? 0), zTop, label: levels.length > 1 ? (i ? ', upper storey' : ', ground storey') : '' });
   }
   plates(h);
-  for (const lv of levels) { headerJoints(lv); studEnds(lv, members); }
+  for (const lv of levels) { headerJoints(lv); studEnds(lv, members); endStuds(lv, members); }
   holdDowns(h);
   hangerChecks(h);
   uplift(top, q, gd, zr);
@@ -136,8 +137,10 @@ function studs(h, q, members) {
  * @param {any} h storey @param {{ wall: any, a?: number, p: number, r: number }[]} list panels with their capacity (kN) @param {number} Fd kN
  * @param {(wall: any) => number | null} [above] the pull from the storey above (kN), null without a sheathed panel there
  * @param {number} [suction] of this wind on the roof (kN/m² of plan, design)
+ * @param {(wall: any) => number} [press] what the storey above presses on the end of a panel in this wind (kN); C of the result is
+ *   the pressure on the other end of the panel: F · h / b with that, without the weight
  */
-export function holdDown(h, list, Fd, above = () => null, suction = 0) {
+export function holdDown(h, list, Fd, above = () => null, suction = 0, press = () => 0) {
   const { project, rules, loads } = h, R = list.reduce((a, x) => a + x.r, 0);
   const all = list.map(({ wall, a, p, r }) => {
     // a raked wall (up to a sloping ceiling or roof): the lever at its highest over the panel, its weight by the mean
@@ -147,9 +150,16 @@ export function holdDown(h, list, Fd, above = () => null, suction = 0) {
     const roof = () => (loads.gRoof - loads.gSolar) * width, lean = suction && pull == null ? line?.lean ?? 0 : 0;
     const g = (h.lineLoads ? (line?.G ?? 0) - (pull == null ? line?.solar ?? 0 : line?.up ?? 0) - lean : roof()) + rules.structure.dead_loads[wall.exterior === false ? 'interior_wall' : 'wall'] * Hm, b = p / 1000;
     const net = 0.9 * g - suction * width, beside = net < 0 ? Math.max(0, ...(h.openings?.get(wall.id) ?? []).filter((o) => Math.abs(o.u1 + o.k - from) < 2 || Math.abs(o.u0 - o.k - from - p) < 2).map((o) => (o.u1 - o.u0) / 2000 + o.k / 1000)) : 0;
-    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - net * (b / 2 + beside) + (pull ?? 0) };
+    return { wall: wall.id, a, p, T: (Fd * r / R) * H / b - net * (b / 2 + beside) + (pull ?? 0), C: (Fd * r / R) * H / b + press(wall) };
   });
   return { ...all.reduce((a, x) => (x.T > a.T ? x : a), { wall: '', p: 0, T: -Infinity }), all };
+}
+
+/** The concrete round the anchors of the hold-downs of one end: the cone of one or two beside each other, near the edge of the slab under an outer wall (EN 1992-4 7.2.1.4). */
+function anchorCone(h, lv, x, n) {
+  const K = h.rules.structure.anchors.hold_down_anchor, wall = lv.walls.find((w) => w.id === x.wall), l = refOf(wall), ccr = 1.5 * K.hef_mm, c = wall.exterior ? (l.p + l.q) / 2 : h.rules.framing.house.slab.hold_down_pad_mm / 2;
+  const area = ((Math.min(c, ccr) + ccr) * (2 * ccr + (n - 1) * K.apart_mm)) / (2 * ccr) ** 2, edge = Math.min(1, 0.7 + (0.3 * c) / ccr), R = ((K.k * Math.sqrt(K.f_ck) * K.hef_mm ** 1.5) / 1000 / K.gamma_Mc) * area * edge;
+  return { check: `concrete round the ${n > 1 ? `${n} anchors` : 'anchor'} of a hold-down, ${K.hef_mm} mm deep`, ref: 'EN 1992-4 7.2.1.4', value: r2(x.T), limit: r2(R), u: x.T / R, unit: 'kN' };
 }
 
 /** Hold-downs at the ends of the panels that are pulled up, on the shopping list and against their capacity. */
@@ -163,7 +173,7 @@ function holdDowns(h) {
     lv.holdDowns = pulled.map((x) => ({ wall: x.wall, u0: x.a, u1: x.a + x.p, T: x.T, n: per(x), note: `at both ends of ${pulled.length} sheathed panels${at}: walls ${[...new Set(pulled.map((y) => y.wall))].join(', ')}` }));     // placed by holddowns.js
     if (lv.onFloor) continue;                      // past the floor: steel straps, floorstraps.js
     result(b, 'anchor', `Hold-downs of the sheathed panels${at}`, `${n} hold-downs, the pull ${w.T.toFixed(1)} kN at the ends of a panel of ${Math.round(w.p)} mm in wall ${w.wall}`,
-      [{ check: `pull at the end of a sheathed panel${per(w) > 1 ? `, ${per(w)} hold-downs` : ''}`, ref: 'EN 1995-1-1 9.2.4.2, product data', value: r2(w.T), limit: per(w) * A.hold_down, u: w.T / (per(w) * A.hold_down), unit: 'kN' }],
+      [{ check: `pull at the end of a sheathed panel${per(w) > 1 ? `, ${per(w)} hold-downs` : ''}`, ref: 'EN 1995-1-1 9.2.4.2, product data', value: r2(w.T), limit: per(w) * A.hold_down, u: w.T / (per(w) * A.hold_down), unit: 'kN' }, ...(h.foundation?.kind === 'crawl' ? [] : [anchorCone(h, lv, w, per(w))])],
       'longer closed walls along the wind or a stronger hold-down – ask the engineer.', 'strength.holdDown');
   }
 }
@@ -295,9 +305,10 @@ function windReport(h, w, { lines, feet, label, upper, pulls }) {
   // the pull of each panel in this wind, the storey above it in the same wind; the largest of the two winds is kept
   const over = h.levels?.[1] && !upper ? h.levels[1] : null, worstPull = { T: -Infinity };
   for (const s of shares) if (s.force > 0.01 && s.line.braced.length) {
-    const pull = holdDown(h, s.line.braced, s.force, (wall) => { const u = over && wallAbove(over, wall), T = u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x.by[dir] ?? 0) : []; return T.length ? Math.max(0, ...T) : null; }, w.suction);
+    const on2 = (/** @type {any} */ wall, /** @type {'by' | 'byC'} */ key) => { const u = over && wallAbove(over, wall); return u ? (over.pulls ?? []).filter((x) => x.wall === u.id).map((x) => x[key][dir] ?? 0) : []; };
+    const pull = holdDown(h, s.line.braced, s.force, (wall) => { const T = on2(wall, 'by'); return T.length ? Math.max(0, ...T) : null; }, w.suction, (wall) => Math.max(0, ...on2(wall, 'byC')));
     worstPull.T = Math.max(worstPull.T, pull.T);
-    for (const x of pull.all) { const k = `${x.wall}/${x.a}`, had = pulls.get(k); pulls.set(k, { ...(had && had.T > x.T ? had : x), by: { ...had?.by, [dir]: x.T } }); }
+    for (const x of pull.all) { const k = `${x.wall}/${x.a}`, had = pulls.get(k); pulls.set(k, { ...(had && had.T > x.T ? had : x), C: Math.max(x.C, had?.C ?? 0), by: { ...had?.by, [dir]: x.T }, byC: { ...had?.byC, [dir]: x.C } }); }
   }
   if (braced.length && worstPull.T <= S.anchors.hold_down_from_kn) b.message('info', `Hold-down, wind along ${dir}${label}: the pull at the ends of the sheathed panels less the weight on them is at most ${Math.max(0, worstPull.T).toFixed(1)} kN (EN 1995-1-1 9.2.4.2 (method A)); the edge fasteners of the sheathing and the anchor bolts hold it (practice).`, 'strength.holdDown');
 }

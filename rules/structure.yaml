@@ -351,6 +351,9 @@ anchors:
   hold_down: 10.0                # design capacity incl. its anchor in the slab or the screws into the storey below
   hold_down_from_kn: 1.0
   max_hold_downs: 2
+  # the anchor rod of a hold-down in the slab, bonded in, N_Rd,c = k √f_ck h_ef^1.5 / γ_Mc · A_c / A_c0 · ψ_s (EN 1992-4 7.2.1.4, cracked
+  # concrete): depth, factor, distance of two beside each other. From memory 2027-01-01: verify with the approval of the mortar bought
+  hold_down_anchor: {hef_mm: 150, k: 7.7, f_ck: 25, gamma_Mc: 1.5, apart_mm: 62, verify: true}
   floor_screw_shear: 1.0         # a 6 mm structural screw through a 45 bottom plate and the floor into a rim joist
   source: "indicative from product data (Simpson Strong-Tie, Essve, Hilti), 2026-12-19"
   verify: true

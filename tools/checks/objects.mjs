@@ -76,7 +76,8 @@ export const checks = [
       const { model } = run(p, cat, rules), list = model.layout.holdDowns ?? [], n = model.shapes.filter((d) => d.hardware?.id === 'hold_down').length;
       // at the floor between the storeys a steel strap to the stud below takes the place of one (floorstraps.js)
       const straps = list.flatMap((/** @type {Any} */ x) => x.straps ?? []).filter(Boolean).length;
-      if (list.some((x) => x.at?.length !== 2) || n + straps !== 2 * list.length) fail(`${name}: ${n} hold-downs and ${straps} straps placed for ${list.length} panels`);
+      const want = list.reduce((/** @type {number} */ t, /** @type {Any} */ x) => t + [0, 1].reduce((s, i) => s + (x.straps?.[i] ? 1 : x.n), 0), 0);
+      if (list.some((x) => x.at?.length !== 2) || n + straps !== want) fail(`${name}: ${n} hold-downs and ${straps} straps placed for ${list.length} panels`);
     }
   }],
   ['the distance to another building is checked against 8 m, a small outbuilding is free', (fail) => {
