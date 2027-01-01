@@ -73,7 +73,7 @@
   "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 95 % (end of a stud under the wind on two screws ø6 (wall south)).",
   "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 100 % (top of a king stud beside opening w6, wind on 631 mm: two screws ø6).",
   "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 64 % (buckling of the studs at the end of a panel of wall i4 (1 × 45 mm), 4.1 kN).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 32 hold-downs, the pull 4.2 kN at the ends of a panel of 1065 mm in wall east, utilisation 42 % (pull at the end of a sheathed panel).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 34 hold-downs, the pull 4.4 kN at the ends of a panel of 1065 mm in wall east, utilisation 44 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.42 kN/m², net -0.60 kN/m² (design, 0.9 × dead load), 0.23 kN/m² on the overhang, utilisation 0 % (uplift on a truss/rafter anchor).",
   "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.00 kN/m at the top plate of the eaves walls, net -0.60 kN/m² on the roof (design, 0.9 × dead load), utilisation 0 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
   "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 89 % (wind into the top of wall west: 16 screws of the trusses, rafters or joists on it).",
@@ -471,7 +471,7 @@
   "ladder_guard ×1",
   "snow_guard_tiles ×1",
   "gypsum_screw ×8570",
-  "hold_down ×32",
+  "hold_down ×34",
   "expansion_bolt_120 ×89",
   "heat_source_air_water_heat_pump ×1",
   "towel_radiator_water ×1",
@@ -527,10 +527,10 @@
  "costs": {
   "timber": 139928,
   "fixings": 14885,
-  "items": 89845,
+  "items": 90565,
   "units": 490177,
   "materials": 447479,
-  "total": 1182314
+  "total": 1183034
  },
  "weight": 47032,
  "geometry": {
@@ -616,7 +616,7 @@
   "shape: Wind deflector (vindavledare), folded down": "2 194f70adca09",
   "shape: anchor bolt": "89 8aafd1af1d42",
   "shape: angle bracket 70": "140 a8acbedf8561",
-  "shape: hold-down": "32 27e4abbd6e30",
+  "shape: hold-down": "34 55e3aad29945",
   "shape: joist anchor": "46 323a908466bf",
   "shape: nailing plate": "836 6da38acffe72"
  },

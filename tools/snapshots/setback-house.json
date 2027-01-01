@@ -105,7 +105,7 @@
   "[info] strength.racking: Tops of the bracing interior walls, upper storey: screws from the trusses, joists or noggins above, utilisation 33 % (wind into the top of wall j6: 5 noggins over it, 10 screws).",
   "[info] strength.stud: Bracing walls: the wind presses on the ends of their panels; the end studs get more studs tight beside them in the walls i2, i6, i7 (EN 1995-1-1 6.3.2), drawn in the wall drawings and on the list.",
   "[info] strength.holdDown: Hold-downs of the sheathed panels, upper storey: 13 steel straps 40 × 2 past the floor, up to 6 anchor nails 4.0 × 40 in each end, utilisation 74 % (pull of a panel of wall west2 on 6 anchor nails at each end of the strap).",
-  "[info] strength.holdDown: Hold-downs of the upper storey with no stud of a wall under them: wall j1 at 1840 mm (2.8 kN), wall j1 at 4245 mm (2.7 kN), wall j1 at 6866 mm (2.7 kN), wall j3 at 4245 mm (2.7 kN), wall j3 at 6866 mm (2.7 kN), wall j5 at 93 mm (1.0 kN), wall j5 at 2148 mm (1.0 kN), wall j5 at 3138 mm (1.1 kN), wall j5 at 4298 mm (1.1 kN), wall j6 at 93 mm (2.9 kN), wall j6 at 2466 mm (2.9 kN). The fitting on the end stud goes with a rod through the floor; the structural engineer designs what holds it there (a doubled joist tied down at its supports, or closed wall elsewhere).",
+  "[info] strength.holdDown: Hold-downs of the upper storey with no stud of a wall under them: wall j1 at 1840 mm (2.8 kN); wall j1 at 4245 mm (2.7 kN); wall j1 at 6866 mm (2.7 kN); wall j3 at 4245 mm (2.7 kN); wall j3 at 6866 mm (2.7 kN); wall j5 at 93 mm (1.0 kN); wall j5 at 2148 mm (1.0 kN); wall j5 at 3138 mm (1.1 kN); wall j5 at 4298 mm (1.1 kN); wall j6 at 93 mm (2.9 kN); wall j6 at 2466 mm (2.9 kN). The fitting on the end stud goes with a rod through the floor; the structural engineer designs what holds it there (a doubled joist tied down at its supports, or closed wall elsewhere).",
   "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west, south2, east2, north2, west2; they are on the shopping list.",
   "[info] strength.racking: Feet of the walls on the timber floor, upper storey: screws through the floor into the rim joists, the joists or noggins, utilisation 57 % (bottom plate of wall j3 on the floor: 9 screws ø6).",
   "[info] slab.holdDownPads: Slab: 12 × a thickening of 500 × 500 × 200 mm under the hold-downs of the interior walls i2, i4, i6, i7, i3, i5: the anchor of a hold-down does not fit in 100 mm of concrete. Mark the places before the pour (foundation plan); the mesh runs through over them, the engineer decides the anchor.",
@@ -133,7 +133,7 @@
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
   "[info] windows.glass: Glass lower than 600 mm above the floor: safety glass (toughened or laminated) in d2 – BFS 2024:9 30 and 31 §§; order the window with it.",
   "[info] windows.child: Child safety catches on the windows and doors w12, w13, w19, w16, w15, w14, w17, w18: they can be opened where a fall is more than 2 m and start less than 1.8 m above the floor (BFS 2024:9 4 §); below 600 mm a catch that locks shut and holds an opening of at most 100 mm.",
-  "[info] windows.daylight: Daylight: less glass than 10 % of the floor in Dining room 0.97 of 0.98 m², Kitchen 1.32 of 1.58 m². BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice).",
+  "[info] windows.daylight: Daylight: less glass than 10 % of the floor in Dining room: 0.97 of 0.98 m²; Kitchen: 1.32 of 1.58 m². BFS 2024:8 4 kap. 1 § counts the whole home (half of the area), and that passes by this simplified method (SS 91 42 01, practice).",
   "[info] windows.summer: Summer: the sun through the windows of Bedroom 1 (58 W/m²), Office (53 W/m²) gives more than 38 W per m² of floor, the bronze level for homes in Miljöbyggnad 3.1 (a voluntary label, simplified method). What helps: a blind between the panes, or a screen outside. A light timber house warms up fast: plan the shading with the windows."
  ],
  "parts": [
@@ -661,8 +661,8 @@
   "shape: Wind deflector (vindavledare)": "2 18993b18b3ab",
   "shape: Wind deflector (vindavledare), folded down": "2 9946a443a75f",
   "shape: anchor bolt": "88 9403928814b1",
-  "shape: angle bracket 70": "276 31c0e23d3b1e",
-  "shape: hold-down": "49 fd9303cbeb15",
+  "shape: angle bracket 70": "276 cc8b9ae00d1a",
+  "shape: hold-down": "49 c6152aea4abe",
   "shape: joist hanger": "11 f8cb3af78f7b",
   "shape: nailing plate": "102 95dd5a6d82b3",
   "shape: rafter anchor": "40 05fb8a0b72f6",

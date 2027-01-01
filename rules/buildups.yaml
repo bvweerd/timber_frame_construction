@@ -107,6 +107,19 @@ wall_unheated_95:
     - {kind: frame, role: loadbearing, stud: 45x95, spacing: 600, direction: vertical}
     - {kind: sheet, material: osb, thickness: 11}
 
+wall_unheated_145:
+  name: "Unheated wall 45 × 145 with OSB inside (wide garage door, much wind)"
+  heated: false
+  # as wall_unheated_95 with deeper studs: beside a wide garage door they have room for the brackets and hold-downs the wind
+  # asks for (practice: garages with doors of 3 to 5 m are commonly built with studs of 120 or 145; from memory 2027-01-01)
+  verify: true
+  layers:
+    - {kind: cladding, board: 22x120}
+    - {kind: cavity, battens: 28x70, spacing: 600, ventilated: true}
+    - {kind: sheet, material: wind_barrier_gypsum, thickness: 9}
+    - {kind: frame, role: loadbearing, stud: 45x145, spacing: 600, direction: vertical}
+    - {kind: sheet, material: osb, thickness: 11}
+
 interior_70:
   name: "Interior wall 45 × 70 with plasterboard both sides"
   heated: true
