@@ -101,4 +101,22 @@ export const checks = [
     if (!row(c, /^Stud ends/, /angle bracket 70/) || n < 60) fail(`studs of 170 on the open coast: ${n} brackets`);
     for (const m of [a, c]) for (const x of m.messages) if (/^(check|material)\./.test(x.code)) fail(x.text);
   }],
+  ['stability: the runners of the wind bracing in an insulated wall, beside an inner wall and in garages', (fail) => {
+    const box = (/** @type {any} */ d) => { const V = [...d.bottom, ...d.top]; return [0, 1, 2].map((i) => [Math.min(...V.map((v) => v[i])), Math.max(...V.map((v) => v[i]))]); };
+    const look = (/** @type {string} */ name, /** @type {any} */ p) => {
+      const m = model(p), all = m.parts.map(box), runs = m.parts.filter((/** @type {any} */ d) => d.name === 'Wind bracing runner');
+      if (!runs.length) fail(`${name}: no runner`);
+      for (const x of m.messages) if (/^(check|material|generate)\./.test(x.code) && x.type !== 'info') fail(`${name}: ${x.text}`);
+      // every end stands against timber: a plate, a batten on it or the next runner
+      for (const r of runs.map(box)) {
+        const k = r[0][1] - r[0][0] > r[1][1] - r[1][0] ? 0 : 1, c = 1 - k;
+        for (const e of [0, 1]) if (!all.some((/** @type {number[][]} */ q) => Math.abs(q[k][1 - e] - r[k][e]) < 1 && q[c][0] < r[c][1] - 5 && q[c][1] > r[c][0] + 5 && q[2][0] < r[2][1] - 5 && q[2][1] > r[2][0] + 5)) fail(`${name}: a runner ends at ${Math.round(r[k][e])} against nothing`);
+      }
+    };
+    for (const k of /** @type {const} */ (['annex', 'referenceHouse', 'monoHouse', 'bungalowTorsby', 'twoStorey'])) { const p = project[k](); p.heated = false; look(`${k}, unheated`, p); }
+    for (const [x, y] of [[0.7, 0.7], [1, 1.4], [2, 1.2]]) for (const shape of ['gable', 'mono']) {
+      const p = project.garage(); for (const w of p.building.walls) for (const e of ['a', 'b']) w[e] = [w[e][0] * x, w[e][1] * y];
+      p.building.openings = []; Object.assign(p.building.roof, { shape, pitch: shape === 'mono' ? 8 : 18 }); look(`garage ${x} × ${y}, ${shape}`, p);
+    }
+  }],
 ];
