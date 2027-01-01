@@ -75,8 +75,9 @@ function makeRoom(b, A, m, l, a, e, side) {
 /** The studs set beside them, with their screws. @param {any} h ground storey @param {Record<string, any>} axesOf @param {Map<string, any>} members */
 export function placeEndStuds(h, axesOf, members) {
   const { b } = h, S = h.rules.structure, dur = S.wind.duration, done = [];
-  for (const lv of h.levels ?? [h]) for (const x of [...(lv.moreStuds ?? [])].sort((p, q) => q.more - p.more)) {
+  for (const lv of h.levels ?? [h]) for (const x of [...(lv.moreStuds ?? [])].sort((p, q) => (q.king ? 1 : 0) - (p.king ? 1 : 0) || q.more - p.more)) {
     const w = lv.walls.find((/** @type {any} */ y) => y.id === x.wall), A = axesOf[w.id], m = members.get(w.id), l = m.refLayer, [ts] = l.stud.split('x').map(Number), vm = (l.p + l.q) / 2, cls = b.cat.calcClass(l.stud);
+    // (those beside a king stud first: the others stand beside them)
     // the two ends of a short panel, or of two panels at a stud between them: once
     if (done.some((y) => y.wall === x.wall && y.side === x.side && Math.abs(y.u0 - x.u0) < 2 && y.more >= x.more)) continue;
     done.push(x);

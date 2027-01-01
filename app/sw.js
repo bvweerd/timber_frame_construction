@@ -82,7 +82,7 @@ const FILES = {
   'app/js/generate/house/eavesfinish.js': '7a1119a9a45a4dd8333c',
   'app/js/generate/house/edgeacross.js': '0cae66f1dc277d75cac7',
   'app/js/generate/house/electrical.js': 'f20a4427c55fbc3f8222',
-  'app/js/generate/house/endstuds.js': 'c7bcded4b9ca7b1145cb',
+  'app/js/generate/house/endstuds.js': 'bcd506dfe674188ed863',
   'app/js/generate/house/escape.js': '17928099677b195df3af',
   'app/js/generate/house/exhaustpump.js': '60e6975a1871f61e2537',
   'app/js/generate/house/facade.js': '2a39049979971ea09f2e',
