@@ -92,6 +92,9 @@ functions over 150 lines.
 | `npm run reference` | the garden shed equals Buildplans' garden house part for part (fails when the design is not found; needs a Buildplans checkout, `BUILDPLANS=` or `../Buildplans`) |
 | `npm run layers` | the "may import" column of the table above for static `import`, `export … from` and `import()` (a computed `import()` only in `ui`), cycles, and the size of every function: at most 150 lines and 15 000 characters; the 10 largest are printed as a warning list, so the limits can come down as the code is split |
 | `npm run preload [-- --check]` | the `modulepreload` links in `app/index.html`, one for every module `main.js` needs, so the browser fetches them at once; run it after adding, removing or renaming a module (`--check` in CI) |
+| `npm run offline [-- --check]` | runs `preload`, then writes in `app/sw.js` every file the app needs with a hash of its content; the last step after any change in `app/`, `rules/` or `catalog/` (`--check` in CI). After a merge conflict in that list: take either side and run it |
+| `npm run ui:offline` | Playwright, in CI, on a copy of the site under a subpath: the first visit, a reload with the site down, a new version with an open page, a deploy that is half there, a change without `npm run offline`. `CHROMIUM=<path>` takes another browser |
+| `node tools/icons.mjs` | the icons of the installed app in `app/icons/`, from the house of the tab icon |
 | `npm run types` | TypeScript over the JSDoc (no build, nothing emitted): wrong fields, wrong arguments, unused imports and names (`tsconfig.types.json`) |
 | `npm run ui:panel` | Playwright, in CI: select an object in the plan, 3D, the list or a message and change it; drag, keyboard, invalid input, undo, save / open / share; en, sv and nl on a desktop and a phone, without overflow or serious axe-core faults |
 | `npm run ui` | Playwright: open the app, change settings, all tabs filled, no console errors; a plan image with room names imported with OCR (`NO_OCR=1` skips it offline); the landing page and its gallery links; the app in Swedish and Dutch; screenshots in `tools/out/` |
@@ -101,7 +104,7 @@ functions over 150 lines.
 | `node tools/one.mjs [project.json]` | run one project and print messages, counts and costs |
 
 GitHub Actions, on Node 22: `.github/workflows/check.yml` runs `check` and `ui:panel` (each in two halves side by side, `--shard 1/2`),
-`types`, `preload --check`, `snapshot`, `i18n`, `reference` (with
+`ui:offline`, `types`, `offline --check` (with `preload`), `snapshot`, `i18n`, `reference` (with
 a checkout of Buildplans; skipped with a notice if it cannot be checked out), `detect`, `pins` and `ui:nextcloud` on every
 pull request and every push to main. `review.yml`, started by hand, runs `ui`, `sheets` and `gallery` and keeps their pictures
 for a week as artifacts.
@@ -245,6 +248,33 @@ every room of every template and up the stairs in every shape.
   line per topic; both unfold, and stay unfolded when a change draws the tab again. The printed report has everything open.
 - Placing: a door or window can be dragged from the tools; a ghost shows where it comes. Walls and openings line up with others (Alt: free); the bar at what is selected
   centres, duplicates and deletes.
+
+## Offline
+
+On its own site the app works without internet after the first visit, and a phone can install it (`app/app.webmanifest`).
+`ui/offline.js` registers the service worker `app/sw.js`. Its scope is `app/`; requests of a page in that scope for `rules/` and `catalog/`
+go through it too.
+
+- **What is kept**: every file of the list in `app/sw.js`, made by `npm run offline`. Google, jsDelivr and everything else outside
+  `app/`, `rules/` and `catalog/` is never answered or kept. Reading a PDF and the room names of a picture (pdf.js, Tesseract) need internet; the app says so.
+  The projects are in localStorage, which the worker cannot reach.
+- **Versions**: a version is the whole list. It is fetched beside the one there is (only what changed) and used only when every file has
+  the hash of the list, so a deploy that is half there changes nothing. A page, with the workers it starts, keeps the version it started
+  with until it is closed; the next load has the new one. So after a deploy the first load still shows the old version, with a message and a *Reload* button.
+- **When `npm run offline` was forgotten** `npm run check` and CI fail. On the site no update would come, so every six hours the worker compares
+  its list with the site (it starts this itself, so a page that crashes at its start is repaired too). After a difference that is still there a
+  quarter of an hour later, new pages take everything from the site and what is kept serves only without internet, until list and site agree
+  again. When the site itself does not answer (also a 404 for everything) nothing changes.
+- **Links** with `?template=` or `#p=` can come from a newer version than the one that is kept. Such a load takes everything from the
+  site, as without a worker; without an answer within five seconds it opens with what is kept.
+- **Known**: at the very first visit with the worker the page itself may come from the HTTP cache (ten minutes on GitHub Pages) and be one
+  deploy older than what is kept. A file it asks for later is then of the newer version; the next load is right.
+- **Switch it off for everybody**: `cp tools/sw-off.js app/sw.js`, commit, deploy; `npm run offline -- --check` accepts it. A browser takes it at the next visit,
+  which can still show the old version; the load after that comes from the site. It removes only the caches of this app; projects stay. Only deleting
+  `app/sw.js` does not work. Back on: put the old `app/sw.js` back (`git log -- app/sw.js`) and run `npm run offline`.
+- **Off** inside Nextcloud (`tools/nextcloud.mjs` leaves the worker, the manifest and the icons out) and on localhost, where a page
+  without `?offline=1` also removes a worker that is there.
+- The content security policy needs nothing extra: `default-src 'self'` covers the manifest, `worker-src 'self'` the worker.
 
 ## Shared with the other two apps
 

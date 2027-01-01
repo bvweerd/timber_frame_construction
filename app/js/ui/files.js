@@ -52,7 +52,7 @@ export function files(o) {
     $('#status').textContent = t('Reading the plan …');
     try {
       const bu = o.project().kind === 'house' ? o.project().building.buildUps : { exterior: 'wall_standard_195', interior: 'interior_70' };
-      const ocr = confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
+      const ocr = !navigator.onLine || confirm(t('Read the room names in the image (OCR)? The first time this downloads about 20 MB.'));
       const r = await importImage(f, rules, { ...bu, ask: (q, d) => prompt(t(q), d), ocr, onProgress: (s, p) => { $('#status').textContent = `${t('Reading the text (OCR)')} ${Math.round(p * 100)} %`; } });
       if (!r.project) throw new Error(r.messages.map(tm).join(' '));
       o.draw(r.project, /** @type {any} */ (r).background);

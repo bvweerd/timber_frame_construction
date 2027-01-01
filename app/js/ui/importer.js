@@ -4,6 +4,7 @@
 // when needed. The words read inside a room name it (import/rooms.js nameRooms); without OCR it is "Room n".
 import { detectPlan } from '../import/detect.js';
 import { nameRooms } from '../import/rooms.js';
+import { t } from './i18n.js';
 import { fromFloor, scaleFloor, outsideSize } from '../import/electrical.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
@@ -14,7 +15,7 @@ const MAX_SIDE = 2400;
 /** File → canvas (images directly, PDFs: first page at ~200 dpi). */
 export async function fileToCanvas(file, { page = 1 } = {}) {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-    const pdfjs = await import(PDFJS);
+    const pdfjs = await import(PDFJS).catch(() => { throw new Error(t('reading a PDF needs internet. Without it, import a picture of the plan (PNG or JPEG).')); });
     pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
     const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
     const pg = await doc.getPage(Math.min(page, doc.numPages));
@@ -38,12 +39,12 @@ export async function fileToCanvas(file, { page = 1 } = {}) {
   return c;
 }
 
-/** OCR words with their centre and height in pixels. Returns [] if Tesseract cannot be loaded.
+/** OCR words with their centre and height in pixels. Returns null if Tesseract cannot be loaded.
  * @param {HTMLCanvasElement} canvas @param {(status: string, progress: number) => void} [onProgress] */
 export async function ocrLabels(canvas, onProgress = () => {}) {
-  let T;
-  try { T = (await import(TESSERACT)).default; } catch { return []; }
-  const worker = await T.createWorker(['swe', 'eng'], 1, { logger: (m) => m.progress != null && onProgress(m.status, m.progress) });
+  if (!navigator.onLine) return null;
+  let worker;
+  try { worker = await (await import(TESSERACT)).default.createWorker(['swe', 'eng'], 1, { logger: (m) => m.progress != null && onProgress(m.status, m.progress) }); } catch { return null; }
   try {
     // sparse text: a plan has loose words between lines, not a page of text
     await worker.setParameters({ tessedit_pageseg_mode: '11' });
@@ -83,15 +84,18 @@ export async function importImage(file, rules, { exterior, interior, ask, ocr = 
   const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
   let det = detectPlan(img);
   if (!det.walls.length) return { project: null, messages: ['No walls were found in the image.'] };
+  let unread = false;
   // room names: the text read in the image, in metres like the rooms (before the calibration scales both)
   if (ocr && det.rooms.length) {
     const labels = await ocrLabels(withoutWalls(canvas, det), onProgress);
-    nameRooms(det.rooms, labels.map((l) => ({ text: l.text, x: l.x / det.scale, y: l.y / det.scale, h: l.h / det.scale })));
+    unread = !labels;
+    nameRooms(det.rooms, (labels ?? []).map((l) => ({ text: l.text, x: l.x / det.scale, y: l.y / det.scale, h: l.h / det.scale })));
   }
   // calibration: the detected scale assumes 0.85 m doors; the user gives the real width of the building
   const [W] = outsideSize(det);
   const given = Number(ask('Width of the building from outside to outside (mm), as written on the plan:', String(Math.round(W * 100) * 10)));
   if (given > 0 && W > 0) det = scaleFloor(det, given / 1000 / W);
   const res = fromFloor(det, { buildUps: rules.buildUps, exterior, interior, name: file.name.replace(/\.[^.]+$/, '') });
+  if (unread) res.messages.push(t('The room names in the picture were not read: that needs internet.'));
   return { ...res, background: { src: canvasToDataUrl(canvas), w: canvas.width, h: canvas.height, scale: det.scale * (given > 0 && W > 0 ? W / (given / 1000) : 1) } };
 }

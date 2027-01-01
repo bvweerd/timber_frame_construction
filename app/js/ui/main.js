@@ -35,6 +35,7 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
+import { offline } from './offline.js';
 import { Walk } from './walk.js';
 import { PurchaseTabs } from './purchasetab.js';
 import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
@@ -131,10 +132,11 @@ function leave(id) {
 /** Another project beside the ones there are. */
 function newVariant(p) { leave(null); openProject(p); }
 function openVariant(id) { const d = store.get(id); if (!d) return; const p = normalise(d.project); leave(id); openProject(p); }
-/** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed */
+let unsaved = false;   // the last save failed
+/** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed @returns {boolean} false: there is no room */
 function keep(quiet = false) {
-  if (shared) return;
-  try { store.save(project); if (!quiet) cloud?.changed(); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
+  if (shared) return true;   // it is in the link
+  try { store.save(project); if (!quiet) cloud?.changed(); unsaved = false; return true; } catch (e) { unsaved = true; console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); return false; }
 }
 const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare') });
 /** The page around the parts: menus, the parts of the page on a phone, messages. */
@@ -361,6 +363,8 @@ if (host) await startCloud();
 form();
 update();
 cloud?.begin();
+// every change is saved already: saving again could replace what another tab saved since
+offline(page, { keep: () => (timer || unsaved ? keep(true) : true), picture: () => !!editor.background }).catch((e) => console.warn('Offline', e));
 
 /** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
 async function startCloud() {
