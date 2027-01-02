@@ -165,3 +165,8 @@ Swedish terms stay in the UI and lists where a buyer needs them in the store or 
 | frame of a wall-hung toilet | WC-fixtur | inbouwreservoir met frame |
 | rain shower | takdusch | regendouche, stortdouche |
 | wall cupboard (kitchen) | överskåp | bovenkastje |
+| sauna | bastu | sauna |
+| sauna heater | bastuaggregat | saunakachel |
+| sauna bench | lave, bastulave | saunabank |
+| sauna foil | bastufolie, aluminiumpapper | saunafolie |
+| sauna panel | bastupanel | saunaschroten |

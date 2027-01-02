@@ -42,7 +42,9 @@ function plane(P) {
  */
 export function plotOf(outline, prj) {
   const S = prj.building?.services ?? {}, own = S.sewage === 'own' || S.water === 'well', site = prj.site?.plot ?? {};
-  const p = { ...DEFAULT_PLOT, ...(own ? RURAL_PLOT : {}), ...site }, xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
+  const usual = { ...DEFAULT_PLOT, ...(own ? RURAL_PLOT : {}) }, p = { ...usual, ...site }, xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
+  // what is not a number (a damaged link) counts as not given
+  for (const k of ['width', 'depth', 'x', 'y']) p[k] = Number.isFinite(Number(p[k])) && (k === 'x' || k === 'y' || Number(p[k]) > 0) ? Number(p[k]) : usual[k] ?? 0;
   const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, cx = mx + p.x, cy = my + p.y;
   const M = mapPoints(site.points), typed = String(site.points ?? '').trim() !== '', problem = !typed ? undefined : M.length < 3 ? 'few' : tangled(M) || Math.abs(signed(M)) < 1 ? 'tangled' : undefined;
   if (typed && !problem) {

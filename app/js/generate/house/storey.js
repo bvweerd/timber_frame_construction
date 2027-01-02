@@ -7,12 +7,15 @@
 // the stairs opening with trimmers and headers (*växlar*) by calculation in joist hangers. The floor's load goes into
 // the walls below: their headers and studs are checked with it (lineLoads).
 import { sizeMember } from '../../structure/members.js';
-import { struct } from '../common.js';
+import { struct, plateOn } from '../common.js';
 import { crawlFrame, bands, vibration } from './crawl.js';
+import { valleyLine } from './hiproof.js';
 import { tributary as roofTributary } from './roofplan.js';
 import { flight } from './stairs.js';
-import { refOf } from './plan.js';
+import { extent, refOf } from './plan.js';
 import { floorWidth, wallAbove, FLOOR } from './floorgeom.js';
+import { tiledRooms } from './floorload.js';
+import { floorDead } from './loadpath.js';
 import { cantilevers } from './overhang.js';
 import { leanLoads } from './setback.js';
 import { prepareLookouts } from './lookout.js';
@@ -43,6 +46,7 @@ export function sizeFloor(h, hU) {
   lines.push(...beams);
   const extBearing = Math.min(...h.walls.filter((x) => x.exterior).map((w) => refOf(w).t)) - 45;
   const common = { S, cat, snow: h.loads.snow, serviceClass: h.loads.serviceClass, safetyClass: h.loads.safetyClass, duration: I.duration, psi2: I.psi2 };
+  const tiled = tiledRooms(h, F);     // the joists under a tiled room carry its tiles too (the floor of joists has one size)
   const over = hU.overhang?.over ?? null;
   // an overhang whose tip no single joist carries: doubled, then tripled joists (plies screwed together) are tried last
   const options = [1, ...(over && !hU.tie ? [2, 3] : [])].flatMap((plies) => C.joist_spacings_mm.flatMap((s) => C.joist_depths.map((d) => ({ s, d, plies }))));
@@ -51,8 +55,8 @@ export function sizeFloor(h, hU) {
     const spans = sup.slice(1).map((c, i) => c - sup[i]), L = Math.max(...spans);
     const inner = sup.slice(1, -1).map((c) => Math.min(...lines.filter((l) => Math.abs(l.c - c) < 1 && l.a0 < g.a1 && l.a1 > g.a0).map((l) => l.tw), Infinity)).map((t) => (Number.isFinite(t) ? t : 70));
     const bearing = Math.min(extBearing, ...inner.map((t) => t / 2 - 2));
-    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0, q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
-    const vib = vibration(S, d, L, s, cat.density('structural'), g0);
+    const j = sizeMember({ ...common, candidates: [struct(d)], L, load: { g: g0 + (tiled.some((T) => Math.min(...T.map((p) => p[0])) < g.a1 && Math.max(...T.map((p) => p[0])) > g.a0) ? S.dead_loads.tiles_on_timber : 0), q: I.q + I.partitions, width: s }, limit: S.deflection.joist, bearing, onto: plateOn(h, F.ac, sup), support: sup.length > 2 ? 'the top plate (butt joint over the wall)' : 'the top plate' });
+    const vib = vibration(S, d, j.cls, L, s, cat.density('structural'), g0);
     j.result.checks.push(...vib);
     const fits = L + 90 + (g.over ? g.over[0] + g.over[1] : 0) <= cat.maxLengthOf('structural', `45x${d}`);
     // an overhang (overhang.js): the joists cantilever past the wall below on that side (under a tie roof the rafter feet
@@ -96,7 +100,7 @@ export function sizeFloor(h, hU) {
     const how = pick.plies > 2 ? 'tripled – three plies' : 'doubled – two plies';
     b.message('warning', `Floor of the upper storey: no single joist up to 45 × ${last.d} c/c ${last.s} carries the overhang${c ? ` over wall ${c.below} (${c.result.governs})` : ''}; the joists are ${how} 45 × ${pick.d} c/c ${pick.s}, screwed together, checked as one member of ${45 * pick.plies} (EN 1995-1-1 6.1, 7.2). The structural engineer confirms them; a shorter overhang needs single joists.`, 'strength.floor');
   }
-  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, over: g.over, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null }));
+  const out = groups.map((g, i) => ({ a0: g.a0, a1: g.a1, c0: g.c0, c1: g.c1, over: g.over, sup: pick.res[i].sup, joist: pick.res[i].joist, L: pick.res[i].L, fits: pick.res[i].fits, cant: pick.res[i].cant ?? null, offPlate: offPlates(h, F, { ...g, sup: pick.res[i].sup }, lines) }));
   // the walls that carry the floor are load-bearing from now on (their headers and studs are checked with it)
   const carrying = new Set();
   for (const g of out) for (const c of g.sup.slice(1, -1)) for (const l of lines.filter((x) => Math.abs(x.c - c) < 1 && x.a0 < g.a1 && x.a1 > g.a0)) carrying.add(l.w);
@@ -114,6 +118,38 @@ export function sizeFloor(h, hU) {
   if (fl.look) fl.Pout = hU.outline.map(F.ac);
   return fl;
 }
+
+/**
+ * Beside an exterior wall along the joists: the strip between its load-bearing frame and the top plate of an interior wall
+ * that carries the joists, which stops at the inner face of that exterior wall. In a thick wall (a crossed layer and a
+ * service layer inside the frame) it is wide enough for a joist that would lie on neither. [from, to] in a at the start and
+ * the end of band g, or null.
+ */
+function offPlates(h, F, g, lines) {
+  return [0, 1].map((e) => {
+    const edge = e ? g.a1 : g.a0, sg = e ? -1 : 1; let from = -Infinity, to = -Infinity;   // from the edge inwards
+    for (const c of g.sup.slice(1, -1)) {
+      const along = h.walls.find((w) => { const A = F.ac(w.a), B = F.ac(w.b); return w.exterior && Math.abs(A[0] - edge) < 1 && Math.abs(B[0] - edge) < 1 && Math.min(A[1], B[1]) < c && Math.max(A[1], B[1]) > c; });
+      const on = lines.filter((l) => Math.abs(l.c - c) < 1 && l.a0 < g.a1 && l.a1 > g.a0);
+      if (!along || !on.length || on.some((l) => l.w.beam)) continue;   // a beam on posts (floorbeam.js) has no plate that stops there
+      const starts = on.flatMap(({ w }) => { const [u0, u1] = extent(w, refOf(w)); return [u0, u1].map((u) => (F.ac([w.a[0] + w.u[0] * u, w.a[1] + w.u[1] * u])[0] - edge) * sg); });
+      from = Math.max(from, refOf(along).q); to = Math.max(to, Math.min(...starts));
+    }
+    return to > from ? (e ? [edge - to, edge - from] : [edge + from, edge + to]) : null;
+  });
+}
+
+/**
+ * The rectangle of an opening with its two edges across the joists moved in.
+ * @param {(p: number[]) => number[]} ac  plan to [along, across] of the floor
+ * @param {{x0: number, x1: number, y0: number, y1: number}} s
+ * @param {number[]} give  mm at the low and the high side, in the direction across
+ */
+const shrunk = (ac, s, give) => {
+  const o = ac([0, 0])[1], dx = ac([1, 0])[1] - o, dy = ac([0, 1])[1] - o, [u, v] = Math.abs(dx) > 0.5 ? ['x0', 'x1'] : ['y0', 'y1'];
+  const [lo, hi] = [Math.min(s[u], s[v]), Math.max(s[u], s[v])], [a, z] = dx + dy > 0 ? give : [give[1], give[0]];
+  return { [u]: lo + a, [v]: hi - z };
+};
 
 /** The stairs opening of the upper storey in the floor frame, checked for size; its trimmers and headers sized. */
 function stairsOf(h, hU, fl) {
@@ -137,6 +173,15 @@ function stairsOf(h, hU, fl) {
     b.message('error', `Stairs opening: ${Math.round(L)} mm to the wall under the joists – keep at least 300 mm for the header and the tail joists${w ? `, or put its edge at the face of wall ${w.id} (${Math.round(faceOf(w))} mm from its centre line)` : ''}, or move it.`, 'storey.stairs');
     return null;
   }
+  // an edge in the boards of the wall only (another board on it, chosen later): the opening gives way, the studs stay free
+  const give = [L0, L1].map((L, i) => (onWall[i] && !onWall[i].beam && L < faceOf(onWall[i]) - 5 && faceOf(onWall[i]) - L <= 30 ? faceOf(onWall[i]) - L : 0));
+  if (give.some(Boolean)) {
+    for (const [i, d] of give.entries()) if (d) b.message('info', `Stairs opening: its edge lay ${Math.round(d)} mm inside the boards of wall ${onWall[i].id}; drawn at the face of the wall, so the opening is that much smaller than drawn in the plan.`, 'storey.stairs');
+    hU.src = { ...hU.src, stairs: { ...s, ...shrunk(fl.F.ac, s, give) } };
+    return stairsOf(h, hU, fl);
+  }
+  // an edge inside the wall: the stairs and the header would stand in its studs
+  for (const [i, w] of onWall.entries()) { const L = [L0, L1][i]; if (w && !w.beam && L < faceOf(w) - 5) { b.message('error', `Stairs opening: its edge lies ${Math.round(faceOf(w) - L)} mm inside wall ${w.id}, where the stairs and the header would stand in the studs; move the opening by that much, to the face of the wall (${Math.round(faceOf(w))} mm from its centre line).`, 'storey.stairs'); return null; } }
   for (const w of onWall.filter(Boolean)) if (w.beam) b.message('info', `Stairs opening: its edge lies beside beam ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers.`, 'storey.stairs');
   else b.message('info', `Stairs opening: its edge lies at the face of wall ${w.id}, which carries the joists – no tail joists on that side, a 45 × ${fl.depth} edge header in joist hangers on the trimmers, the stringer screwed to the wall (practice).`, 'storey.stairs');
   // the free width and the length the headroom asks for (straight stair at the rise/going of the rules)
@@ -170,27 +215,29 @@ function stairsOf(h, hU, fl) {
   const u0 = [L0, Lt - L1 - Wf].reduce((p, x) => (Math.abs(x + Wf / 2 - Lt / 2) < Math.abs(p + Wf / 2 - Lt / 2) ? x : p));
   const tp = along ? [{ u: near, ...Rs }] : [u0 + ex, u0 + Wf - ex].map((u) => ({ u, ...Rs }));
   const points = [...[[L0, L0], [Lt - L1, L1]].map(([u, L]) => ({ u, G: kN(q.g, (span / 2) * (L / 2)), Q: kN(q.q, (span / 2) * (L / 2)) })), ...tp];
-  const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, support: 'the top plate' });
+  const trimmer = sizeMember({ ...common, candidates: [2, 3, 4].map((n) => struct(fl.depth, n)), L: Lt, points, load: { ...q, width: fl.spacing / 2 }, limit: S.deflection.joist, bearing: 45, onto: plateOn(h, fl.F.ac, [cs, ce]), support: 'the top plate' });
   const nt = fl.attic ? 2 : trimmer.width / 45;                  // attic trusses: a doubled truss each side, by the truss maker
-  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} C24, span ${Math.round(span)} mm, in joist hangers${!along ? '' : split ? `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, one of them near mid-span)` : `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, ${Math.round(ex)} mm from the trimmers)`}`, FLOOR);
+  b.strengthResult('beam', 'Stairs opening: headers (växlar)', header, `${nh} × 45 × ${fl.depth} ${header.cls}, span ${Math.round(span)} mm, in joist hangers${!along ? '' : split ? `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, one of them near mid-span)` : `, the stringers of a stair along the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN, ${Math.round(ex)} mm from the trimmers)`}`, FLOOR);
   let tails;
   if (fl.attic) {
     // as many tail joists side by side as pass
-    const least = Math.ceil((span + 45) / fl.spacing) - 1, size = (n) => sizeMember({ ...common, candidates: [struct(fl.depth)], L: Math.max(L0, L1), load: { ...q, width: (span + 45) / (n + 1) }, limit: S.deflection.joist, bearing: 45, support: 'the top plate and joist hangers' });
+    const least = Math.ceil((span + 45) / fl.spacing) - 1, size = (n) => sizeMember({ ...common, candidates: [struct(fl.depth)], L: Math.max(L0, L1), load: { ...q, width: (span + 45) / (n + 1) }, limit: S.deflection.joist, bearing: 45, onto: plateOn(h, fl.F.ac, [cs, ce]), support: 'the top plate and joist hangers' });
     tails = [least, least + 1, least + 2].find((n) => size(n).ok) ?? least + 2;
     const tail = size(tails);
-    b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} C24 side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
-  } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} C24, span ${Math.round(Lt)} mm, ${along ? 'the headers on it' : `the stringers of a stair across the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN)`}`, FLOOR);
-  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
+    b.strengthResult('beam', 'Stairs opening: tail joists between the attic trusses', tail, `${tails} × 45 × ${fl.depth} ${tail.cls} side by side, span ${Math.round(Math.max(L0, L1))} mm`, FLOOR);
+  } else b.strengthResult('beam', 'Stairs opening: trimmers', trimmer, `${nt} × 45 × ${fl.depth} ${trimmer.cls}, span ${Math.round(Lt)} mm, ${along ? 'the headers on it' : `the stringers of a stair across the joists hung on it (2 × ${(Rs.G + Rs.Q).toFixed(2)} kN)`}`, FLOOR);
+  return { g, k, cs, ce, sa0, sa1, sc0, sc1, nh, nt, tails, header, trimmer, onWall: onWall.map((w) => w?.id ?? null), stringers: { ...Rs, across: !along, at: along ? hp.map((x) => x.u) : [ex, Wf - ex], span: span + 45 }, length: Lg, width: W, rect: [Math.min(s.x0, s.x1), Math.min(s.y0, s.y1), Math.max(s.x0, s.x1), Math.max(s.y0, s.y1)] };
 }
 
 /**
  * Line loads (kN/m) from above on a wall of the lower storey: the floor, the walls of the upper storey on its line
  * and the roof they carry. G permanent, Q variable (snow and imposed floor load together, on the safe side); up: the part
- * of G that stands on the wall of the upper storey.
+ * of G that stands on the wall of the upper storey; parts: what it is made of, for landings.js.
  */
 export function lineLoads(h, hU, fl) {
-  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor;
+  const { rules, project, loads } = h, S = rules.structure, I = S.imposed.floor, known = new Map();
+  // the drifted snow in the valleys of a roof with wings, by wall
+  const drifted = (x) => { if (!known.has(x)) known.set(x, valleyLine(h, x)); return known.get(x); };
   return (w) => {
     // under an overhang (overhang.js) the wall carries the cantilevers: the floor on them and the upper wall at their tips,
     // levered up by (1 + a / L) over the back span (the lift at the far wall is not taken off there: on the safe side)
@@ -209,13 +256,13 @@ export function lineLoads(h, hU, fl) {
     // an interior support of attic trusses: the knee posts and collars bring a part of the roof to it too (estimate)
     const mid = fl.attic && !w.exterior && wf > 0 ? rules.framing.house_roof.attic_truss.roof_on_support * (h.strips[0].c1 - h.strips[0].c0) / 1000 : 0;
     const onWall = carrier ? (k * roofTributary(cant?.edge ?? carrier, h.strips, project.building.roof, rules.framing.roof)) / 1000 : 0, roofW = onWall || mid;
-    const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = S.dead_loads.floor_intermediate * wf + over + loads.gRoof * (roofW - onWall);
+    const over = (up ? (k * S.dead_loads.wall * hU.H) / 1000 : 0) + loads.gRoof * onWall, G = floorDead(h, fl) * wf + over + loads.gRoof * (roofW - onWall);
     // and the lean-to roof in front of it: its low side on the ground eaves wall, its high side through the upper wall
     const lean = leanLoads(h, w);
     // the ceiling joists of a tie roof on the upper storey (ceilingtie.js): an interior wall above that carries them
     const ceil = up && !up.exterior && up.carriesCeiling && hU.lineLoads ? hU.lineLoads(up) : { G: 0, Q: 0 };
-    const Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q;
-    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0) };
+    const valley = carrier ? k * drifted(cant?.edge ?? carrier) : 0, Q = (I.q + I.partitions) * wf + loads.snow.s * roofW + lean.Q + ceil.Q + valley;
+    return { G: G + lean.G + k * ceil.G, Q, floor: wf > 0, roof: roofW, lean: lean.G, own: roofW - onWall, solar: loads.gSolar * roofW, up: over + (sbk ? lean.G : 0), parts: { wf, onWall, mid, k, cant: !!cant, ceil, valley, carrier: carrier && carrier !== w ? carrier.id : null } };
   };
 }
 
@@ -229,7 +276,7 @@ function lookLoads(h, hU, fl, z, k) {
   const S = h.rules.structure, I = S.imposed.floor, loads = h.loads, wf = ((z.d + z.L) ** 2) / (2 * z.L) / 1000;
   const over = (k * z.P.G * 1000) / fl.spacing;   // the upper gable wall and the verge on it, per lookout → per metre
   const roofW = (k * (h.project.building.roof.overhang ?? 0)) / 1000;
-  return { G: S.dead_loads.floor_intermediate * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, up: over };
+  return { G: floorDead(h, fl) * wf + over, Q: (I.q + I.partitions) * wf + loads.snow.s * roofW, floor: true, roof: roofW, own: 0, up: over };
 }
 
 /**

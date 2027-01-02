@@ -4,7 +4,8 @@
 // its cladding; studs and cladding in the triangles over the gable walls; the cold attic over the ceiling of the strip
 // (loose-fill on the joists, ventilated in at the eaves and out through grilles in the triangles). Svenskt Trä, "Tak över
 // uterum": the roof beams bear on a bärlina at the house wall, a flashing behind the wall's cladding.
-import { spacedPositions } from '../common.js';
+import { rafterScrew } from './toescrews.js';
+import { spacedPositions, clsOf, underlay } from '../common.js';
 import { materialId } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { windBarrier } from './facade.js';
@@ -57,7 +58,7 @@ export function buildLean(h, hU, fl, members, L) {
     const draw = (poly, x) => b.part({ name: 'Rafter of the lean-to roof', role: ROLE.rafter, section: `45x${L.hr}`, poly: poly.map(([c, z]) => P(a, c, z)), n: F.xy(1, 0, 0), axis: F.xy(0, sg * L.ca, Math.sin(Math.atan(L.tan))), ...STRUCT, ...x });
     const whole = draw(bodyP, { length: (L.xh + L.ov) / L.ca, element: `lean/rafter/${i}`, note: `bird's mouth on the wall plate (${Math.round(L.pw * L.tan)} mm deep), notched onto the ledger, plumb cut 10 mm from the wind barrier of wall ${L.upper}` });
     for (const [k, poly] of [[[-L.ov, U(-L.ov)], [0, U(0)], [0, top(0)], [-L.ov, top(-L.ov)]], [[0, L.zP], [L.pw, L.zP], [L.pw, top(L.pw)], [0, top(0)]], [[xl, L.zL], [L.xh, L.zL], [L.xh, top(L.xh)], [xl, top(xl)]]].entries()) draw(poly, { of: whole, element: `lean/rafter/${i}/piece/${k}` });
-    b.screw({ pos: P(a + 22.5, L.pw / 2, top(L.pw / 2) - 1), dir: [0, 0, -1], through: top(L.pw / 2) - L.zP, receive: L.tp, penetration: 35, type: 'structural_screw_8', label: 'lean-to rafter – wall plate (from above, + rafter anchor)' });
+    rafterScrew(b, { foot: P(a + 22.5, L.pw / 2, L.zP), top: P(a + 22.5, L.pw / 2, top(L.pw / 2) - 1), receive: L.tp, penetration: 35, type: 'structural_screw_8', label: 'lean-to rafter – wall plate (from above, + rafter anchor)' }, { side: F.xy(1, 0, 0), along: F.xy(0, 1, 0) });
     b.screw({ pos: P(a + 22.5, xl + 22.5, top(xl + 22.5) - 1), dir: [0, 0, -1], through: top(xl + 22.5) - L.zL, receive: L.dl, penetration: 60, type: 'structural_screw_8', label: 'lean-to rafter – ledger (from above, + rafter anchor)' });
     const side = i === xs.length - 1 ? -1 : 1, aa = side > 0 ? a + 46 : a - 1;
     b.hardware({ id: 'truss_anchor', pos: F.xy(aa, X(L.pw / 2), L.zP + 40), n: F.xy(1, 0, 0), axis: [0, 0, 1], size: [170, 40, 2], label: 'rafter anchor', note: 'each lean-to rafter to the wall plate' });
@@ -71,7 +72,7 @@ export function buildLean(h, hU, fl, members, L) {
   else leanAttic(h, hU, fl, xs, L);
   L.plan = leanPlan(h, xs, L);
   b.message('info', `Lean-to roof: the ledger ${C.ledger} on wall ${L.upper} carries the high side, ${V.toFixed(1)} kN/m (ULS); ${per} screws ${b.cat.fasteners.screws[C.screw]?.diameter ?? 8} mm into every stud (${C.fv_rd_kN} kN each, EN 1995-1-1 8.2.2 by hand); the studs of wall ${L.upper} carry it down to the floor and wall ${L.below} – the structural engineer checks the connection.`, 'roof.lean');
-  b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} C24 c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s0.toFixed(2)}–${L.s.toFixed(2)} kN/m² from the wall plate to the upper wall (the drift as a triangle); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
+  b.infoLine('Lean-to roof', `${xs.length} rafters 45 × ${L.hr} ${clsOf(h, L.hr)} c/c ${C.rafter_spacing_mm}, ${L.pitch}°, from the wall plate over wall ${L.wall} to the ledger ${C.ledger} on wall ${L.upper}; snow ${L.s0.toFixed(2)}–${L.s.toFixed(2)} kN/m² from the wall plate to the upper wall (the drift as a triangle); the roof meets the wall ${Math.round(L.zRoof - hU.z)} mm above the upper floor, the abutment flashing ${C.flashing_up_mm} mm up behind the cladding`);
   return run;
 }
 
@@ -85,7 +86,7 @@ function leanPlan(h, xs, L) {
   return {
     poly: [P(L.a0 - verge, -L.ov), P(L.a1 + verge, -L.ov), P(L.a1 + verge, L.xw), P(L.a0 - verge, L.xw)],
     abutment: line(L.xw, L.a0 - verge, L.a1 + verge), eaves: line(-L.ov, L.a0 - verge, L.a1 + verge), plate: line(L.pw / 2), ledger: line(L.xw - 22.5),
-    down: F.xy(0, -L.sg, 0).slice(0, 2), axis: F.alongY ? 0 : 1, rafters: xs.map((a) => a + 22.5), pitch: L.pitch, rafter: `45x${L.hr}`, spacing: C.rafter_spacing_mm,
+    down: F.xy(0, -L.sg, 0).slice(0, 2), axis: F.alongY ? 0 : 1, rafters: xs.map((a) => a + 22.5), pitch: L.pitch, rafter: `45x${L.hr}`, cls: clsOf(h, L.hr), spacing: C.rafter_spacing_mm,
     ledgerSection: C.ledger, plateSection: C.wall_plate, wall: L.upper, eavesWall: L.wall, across: !!L.across,
   };
 }
@@ -141,7 +142,7 @@ function leanCovering(h, hU, fl, L) {
   b.shape({ name: 'Fascia of the lean-to roof', role: ROLE.fascia, poly: [[aL, zf - 10], [aR, zf - 10], [aR, zf - 10 + fh], [aL, zf - 10 + fh]].map(([a, z]) => F.xy(a, X(-L.ov - 22), z)), n: F.xy(0, sg, 0), axis: F.xy(1, 0, 0), t: 22, colour: '#e8e4da', layer: 'cladding' });
   const len = (aR - aL) / 1000, m2 = (len * (L.xh + L.ov)) / L.ca / 1000;
   if (boarding) b.quantity('roof_boarding_23', m2, `lean-to roof ${m2.toFixed(1)} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `lean-to roof ${m2.toFixed(1)} m² + overlap, turned up the upper wall behind the flashing`);
+  b.item('roof_underlay', underlay(rules.framing.underlay, [{ m2, up: (L.xh + L.ov) / L.ca }]).rolls, `lean-to roof ${m2.toFixed(1)} m² + overlap, turned up the upper wall behind the flashing`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, 'lean-to roof, along the slope over each rafter');
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `lean-to roof, c/c ${cov.batten_spacing_mm}`);
   const c = h.project.building.roof.covering;
@@ -150,6 +151,7 @@ function leanCovering(h, hU, fl, L) {
   if (c === 'shingles') { b.item('shingles', Math.ceil((m2 * 1.1) / 2), `lean-to roof ${m2.toFixed(1)} m² + 10 %`); b.item('drip_edge', Math.ceil((len + 2 * (L.xh + L.ov) / L.ca / 1000) / 1.9), 'lean-to roof: eaves and verges'); }
   const verges = (2 * (L.xh + L.ov)) / L.ca / 1000;
   b.quantity('fascia_board', len + verges, 'lean-to roof: fascia along the eaves, barge boards on the triangles');
+  if (c !== 'shingles') b.quantity('verge_flashing', verges, 'lean-to roof: along the verges');
   b.quantity('abutment_flashing', len, `where the lean-to roof meets wall ${L.upper} (vägganslutning), ${C.flashing_up_mm} mm up behind its cladding`);
   b.quantity('eaves_flashing', len, 'lean-to roof: on the boarding along the eaves, down into the gutter');
   L.m2 = m2;

@@ -64,7 +64,7 @@ export function wallTee(model, t) {
         marks: (g) => (y == null ? '' : pl(g, [[-520, y], [520, y]], BLUE, 2.4)) + pl(g, [[(st[0] + st[2]) / 2, st[3] - 5], [(st[0] + st[2]) / 2, lin[0] - 45]], RED, 1.8),
         notes: [
           { at: [(st[0] + st[2]) / 2 + 15, (st[1] + st[3]) / 2], to: [270, 480], text: t('end stud of the interior wall against the lining, screwed (red) into the noggins or battens of the exterior wall behind it, top, middle and bottom at least') },
-          ...(y == null ? [] : [{ at: [-200, y], to: [-330, 400], text: t('vapour barrier (ångspärr, blue) unbroken behind the interior wall: the exterior wall is closed and tested for air leaks before the interior walls go up') },
+          ...(y == null ? [] : [{ at: [-200, y], to: [-330, 400], text: t(load ? 'vapour barrier (ångspärr, blue) unbroken behind the interior wall: this wall stands before the roof, so the barrier, the battens and the board of the exterior wall go through the gap at its end, before the air leak test' : 'vapour barrier (ångspärr, blue) unbroken behind the interior wall: the exterior wall is closed and tested for air leaks before the interior walls go up') },
             { at: [220, (y + lin[0]) / 2], to: [400, 360], text: t('service cavity runs on behind the interior wall: cables pass here without a hole in the vapour barrier; the screws of the interior wall stop in it') }]),
           { at: [-60, lin[1] + 40], to: [-300, 560], text: t('plasterboard of the interior wall against that of the exterior wall, the inner corner with paper tape; mineral wool in the interior wall for the sound') },
           { at: [-300, 90], to: [-400, 250], text: t('wool of the exterior wall whole behind the joint: no extra studs through it, no thermal bridge') },

@@ -46,15 +46,19 @@ function lineUnder(h, R, w, zBase, off, one = null) {
   // deflect), a stud wider on each side with a backing stud under each end of the low part.
   const across = Math.abs(A[1] - B[1]) >= 1;
   const beams = info.lines.flatMap((l) => {
-    const names = new Set(l.posts.map((p) => p.name)), pack = Math.max(0, ...(w.posts ?? []).filter((p) => names.has(p.wall)).map((p) => 2 * p.half));
+    const names = new Set(l.posts.map((p) => p.name)), mine = (w.posts ?? []).filter((p) => names.has(p.wall)), pack = Math.max(0, ...mine.map((p) => 2 * p.half)), steel = Math.max(0, ...mine.map((p) => p.steel ?? 0));   // the steel plate between (seatplate.js)
     if (info.collar && !pack) return [];
     const free = across && !pack, bw = free ? l.beam.width + 90 : Math.max(l.beam.width, pack), name = `${l.kind === 'ridge' ? 'the ridge beam' : `purlin ${l.letter}`} (passes over)`;
     if (free && !w.backing.some((j) => j.wall === name)) w.backing.push({ u: Math.abs(l.c - A[1]), half: bw / 2, wall: name });
-    return [{ c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : 0), vertex: !free }];
+    return [{ c: l.c, bw, zb: beamTop(s, h, R, l.c, l.beam.width) - l.beam.depth - (free ? 20 : steel), vertex: !free }];
   });
   const under = (c) => beams.find((x) => Math.abs(c - x.c) < x.bw / 2 - 0.5);
   const z = (c, at = c) => { const m = under(c); return (m ? m.zb : zU(at) - 41) - zBase; };
-  if (!across) return [[-500, z(A[1])], [w.len + 500, z(A[1])]];
+  if (!across) {
+    // flat over the whole thickness of the wall: clear of the rafters over its lower face too (a thick wall under a steep roof)
+    const t = refOf(w).t / 2, flat = Math.min(z(A[1]), ...[-t, t].map((d) => (under(A[1] + d)?.zb ?? zU(A[1] + d)) - zBase - 2));
+    return [[-500, flat], [w.len + 500, flat]];
+  }
   const flat = cap < Infinity ? [s.c0 + (cap - zU(s.c0)) / R.tan, s.c1 - (cap - zU(s.c0)) / R.tan] : [];
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg, cOf = (u) => A[1] + sg * u;
   const cs = [A[1] - sg * 500, B[1] + sg * 500, ...flat, ...beams.flatMap((x) => [...(x.vertex ? [x.c] : []), x.c - x.bw / 2, x.c + x.bw / 2])].map(uOf).sort((p, q) => p - q);
@@ -89,7 +93,8 @@ function tieLine(h, R, w, zBase, off, one = null) {
   // (its level top plate stays clear of the rafters over its lower face)
   if (Math.abs(A[1] - B[1]) < 1) {
     const t = refOf(w).t / 2, flat = off ? Math.min(z(A[1]), Math.max(min, Math.min(...[-t, t].flatMap((d) => tops.map((x) => x.zU(A[1] + d)))) - zBase - 2)) : z(A[1]);
-    return Math.abs(z(A[1]) - h.levels.at(-1).H) < 10 ? null : [[-500, flat], [w.len + 500, flat]];
+    const H = h.levels.at(-1).H;
+    return Math.abs(z(A[1]) - H) < 10 || Math.abs(flat - H) < 5 ? null : [[-500, flat], [w.len + 500, flat]];
   }
   const sg = Math.sign(B[1] - A[1]), uOf = (c) => (c - A[1]) * sg;
   // (where the lower roof comes down from its ridge the two lines part: a corner there too)

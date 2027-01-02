@@ -30,7 +30,7 @@ export function planDxf(model) {
   };
   const text = (layer, p, h, s) => { g(0, 'TEXT'); g(8, layer); g(10, num(p[0])); g(20, num(p[1])); g(30, 0); g(40, h); g(1, String(s).replace(/[\r\n]/g, ' ')); };
   // header and the layer table
-  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252'); g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LAYER'); g(70, Object.keys(LAYERS).length);
   for (const [name, colour] of Object.entries(LAYERS)) { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, colour); g(6, 'CONTINUOUS'); }
   g(0, 'ENDTAB'); g(0, 'ENDSEC');
@@ -39,7 +39,9 @@ export function planDxf(model) {
     const p = cut(d, F, z);
     if (p.length) poly(layerOf(d), p);
   }
+  const ground = L?.storeys?.length ? new Set(L.storeys[0].walls) : null;   // the cut goes through the ground storey
   for (const [wall, list] of Object.entries(L?.openings ?? {})) {
+    if (ground && !ground.has(wall)) continue;
     const A = L.wallAxes[wall], [lo, hi] = L.spans?.[wall] ?? [0, 200];
     const w = (u, v) => [A.o[0] + u * A.u[0] + v * A.v[0], A.o[1] + u * A.u[1] + v * A.v[1]];
     for (const o of list) {
@@ -55,6 +57,13 @@ export function planDxf(model) {
   }
   g(0, 'ENDSEC'); g(0, 'EOF');
   return out.join('\r\n') + '\r\n';
+}
+
+/** The characters of Windows-1252 that Latin-1 has elsewhere (80–9F). */
+const CP1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+/** A DXF of R12 as bytes in the code page its header names: å, ä and ö in a room name are read as they are. @param {string} dxf */
+export function dxfBytes(dxf) {
+  return Uint8Array.from(dxf, (c) => { const n = c.charCodeAt(0), k = CP1252.indexOf(c); return k >= 0 ? 0x80 + k : n < 0x80 || (n >= 0xa0 && n <= 0xff) ? n : 0x3f; });
 }
 
 /** A minimal reader for the check: entity counts per type and layer. @param {string} dxf */

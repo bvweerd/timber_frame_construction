@@ -29,13 +29,13 @@ const word = (lang, key) => (lang === 'en' ? key : JSON.parse(fs.readFileSync(pa
 
 /** The page with what the tests do on it. */
 class App {
-  constructor(page, lang) { this.page = page; this.lang = lang; this.t = (k) => word(lang, k); }
+  constructor(page, lang) { this.page = page; this.lang = lang; /** @type {string[]} */ this.errors = []; this.t = (k) => word(lang, k); }
   idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
   /** The search for fixes has ended. */
-  // the search for fixes runs dozens of trial generations: with four tests at once it can take well over 30 s
-  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 90000 }); }
+  // the search for fixes runs dozens of trial generations: with several tests at once on a machine of CI it took more than 90 s
+  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 180000 }); }
   title() { return this.page.locator('#form h2').textContent(); }
   field(label) { return this.page.locator('#form').getByLabel(this.t(label), { exact: true }); }
   async fill(label, value) { const f = this.field(label); await f.fill(String(value)); await f.press('Tab'); await this.idle(); }
@@ -52,6 +52,8 @@ class App {
   async noOverflow() { const w = await this.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(w <= 0, `the page is ${w} px wider than the window`); }
   async axe() {
     await this.page.evaluate(fs.readFileSync(AXE, "utf8"));
+    // (a message that is still fading in has too little contrast for a moment)
+    await this.page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().endTime !== Infinity).map((x) => x.finished.catch(() => null))));
     const bad = await this.page.evaluate(async () => (await /** @type {any} */ (window).axe.run(document, { resultTypes: ['violations'] })).violations.filter((v) => /serious|critical/.test(v.impact)).map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
     ok(!bad.length, `accessibility: ${bad.join('; ')}`);
   }
@@ -338,13 +340,33 @@ const TESTS = [
     await a.page.locator('.views').screenshot({ path: path.join(out, 'show-inside.png') });
     await a.page.getByRole('button', { name: 'Show the whole house' }).click(); ok(!(await eye()).cut, 'the cut stays');
   }, { template: 'house' }],
+  ['a worker that never loads: the page calculates itself', async (a) => {
+    await a.page.route('**/js/ui/worker.js', () => {});   // no answer and no error
+    await a.page.goto(`${url}?template=garage`); await a.idle();
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'no result');
+  }, { template: 'garage' }],
+  ['a project that cannot be read is kept, and a full browser says so until there is room', async (a) => {
+    // a variant of a newer version: said, and not saved over
+    const id = await a.page.evaluate(() => { const k = String(sessionStorage.getItem('tfc-open')), d = JSON.parse(String(localStorage.getItem(`tfc-variant:${k}`))); d.project.version = 99; localStorage.setItem(`tfc-variant:${k}`, JSON.stringify(d)); return k; });
+    await a.page.reload(); await a.idle();
+    ok(/newer version/.test(await a.page.locator('#unread').innerText()), 'nothing is said about the project that cannot be read');
+    await a.pick('opening', 'w1'); await a.fill('Width', 1400);
+    equal(await a.page.evaluate((k) => JSON.parse(String(localStorage.getItem(`tfc-variant:${k}`))).project.version, id), 99, 'the version of the unread variant');
+    await a.page.locator('#unread-close').click();
+    // no room: the message stays after the result of the change, and goes with the next save that works
+    await a.page.evaluate(() => { const w = /** @type {any} */ (window), set = Storage.prototype.setItem; w.room = false; Storage.prototype.setItem = function (k, v) { if (!w.room && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); set.call(this, k, v); }; });
+    await a.fill('Width', 1300); await a.idle(); ok(await a.page.locator('#no-room').isVisible(), 'the message is gone after the run');
+    await a.page.evaluate(() => { /** @type {any} */ (window).room = true; }); await a.fill('Width', 1200); await a.idle();
+    ok(!await a.page.locator('#no-room').isVisible(), 'the message stays'); equal(opening(await a.project(), 'w1').width, 1200, 'saved again');
+  }, { template: 'house' }],
   ['save, reload, share link and open keep the project', async (a) => {
     await a.pick('opening', 'w1'); await a.fill('Width', 1400);
     const p = JSON.stringify(await a.project());
     await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
     const [dl] = await Promise.all([a.page.waitForEvent('download'), a.menu('#save')]), file = await dl.path();
-    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => location.hash.startsWith('#p='));
-    await a.idle(); const link = a.page.url();
+    await a.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (/** @type {string} */ x) => { /** @type {any} */ (window).copied = x; } } }); });
+    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => /** @type {any} */ (window).copied?.includes('#p='));
+    const link = await a.page.evaluate(() => /** @type {any} */ (window).copied); equal(await a.page.evaluate(() => location.hash), '', 'the address stays that of the variant');
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
     await a.page.setInputFiles('#open', file);
     await a.page.waitForFunction(() => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').kind === 'house'); await a.idle(); equal(opening(await a.project(), 'w1').width, 1400, 'opened file');
@@ -405,7 +427,7 @@ const TESTS = [
     const fixed = (await a.project()).building; ok(fixed.walls.some((w) => w.beam), 'the fix is not in the project');   // the first error: a floor that spans too far
     await a.page.locator('.fixbar .done').waitFor();
     await a.page.locator('#undo').click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
-    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 90000 }); await a.idle(); await a.solved();
+    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 180000 }); await a.idle(); await a.solved();
     ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
     await a.axe(); await a.noOverflow();
   }, { template: 'house' }],
@@ -449,6 +471,39 @@ const TESTS = [
     ok(await S.nth(1).locator('tbody tr').count() > 10 && await S.last().locator('tbody tr').count() >= 4, 'rows');
     await a.axe(); await a.noOverflow(); await S.nth(0).scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `deliveries-${size.width}.png`) });
   }, { lang: 'nl', size }])),
+  ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`purchase, ${lang}, ${size.width} px: own price, own boards, CSV, kept after a reload`, async (a) => {
+    await a.results('shopping');
+    const kr = async () => Number(((await a.page.locator('.costs .total td.n').textContent()) ?? '').replace(/\D/g, '')), was = await kr(), f = a.page.locator('[data-price="gypsum_13"]');
+    await f.fill('1000'); await f.press('Tab'); await a.idle(); const now = await kr(); ok(now > was + 50000, `the total: ${was}, ${now}`);
+    ok(await a.page.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'the focus is lost after Tab');
+    // a result that comes while the next price is typed leaves the figures alone
+    const next = a.page.locator('.goods:has([data-price="gypsum_13"]) [data-price]:not([data-price="gypsum_13"])').first(), key = await next.getAttribute('data-price'), field = a.page.locator(`[data-price="${key}"]`);
+    await f.fill('1001'); await f.press('Tab'); await field.focus(); await field.press('1'); await field.press('2'); await a.idle(); await field.press('5'); equal(await field.inputValue(), '125', 'the figures while a result comes');
+    await field.press('Tab'); await a.idle(); equal((await a.project()).purchase.prices[key].price, 125, 'the second price'); equal((await a.project()).purchase.prices.gypsum_13.price, 1001, 'the first price');
+    await f.fill('1000'); await f.press('Tab'); await a.idle();
+    await a.page.locator('[data-supplier="gypsum_13"]').fill('Bygghandel'); await a.page.locator('[data-supplier="gypsum_13"]').press('Tab'); await a.idle();
+    const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.locator('#tab-shopping [data-csv]').click()]), text = fs.readFileSync(await file.path(), 'utf8');
+    ok(/-shopping\.csv$/.test(file.suggestedFilename()) && text.includes('Bygghandel') && text.includes(lang === 'nl' ? ';1000;' : ',1000,'), 'the CSV');
+    await a.axe(); await a.noOverflow(); await f.scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `purchase-${lang}-${size.width}.png`) });
+    await a.results('cutting'); await a.page.locator('[data-add-stock]').click(); await a.idle(); equal(await a.page.locator('.stock tbody tr').count(), 1, 'a row of boards');
+    await a.page.locator('[data-stock="s1.length"]').fill('5400'); await a.page.locator('[data-stock="s1.length"]').press('Tab'); await a.idle();
+    ok(await a.page.locator('.board[data-stock]').count() === 1, 'the own board in the cutting plan'); await a.axe(); await a.noOverflow();
+    ok(await a.page.locator('.stock').evaluate((x) => x.scrollWidth <= x.parentElement.clientWidth + 1), 'the boards are wider than the screen');
+    await a.page.locator('.stock').scrollIntoViewIfNeeded(); await a.page.screenshot({ path: path.join(out, `stock-${lang}-${size.width}.png`) });
+    await a.page.reload(); await a.idle(); await a.results('shopping'); equal(await a.page.locator('[data-price="gypsum_13"]').inputValue(), '1000', 'after a reload');
+  }, { lang, size }]))),
+  ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`climate impact, ${lang}, ${size.width} px: under the energy and in the comparison`, async (a) => {
+    await a.results('energy');
+    const box = a.page.locator('.carbon'), kg = (s) => Number((/^\D*([\d\s]+)/.exec(s ?? '')?.[1] ?? '').replace(/\s/g, ''));
+    const total = kg(await box.locator('dd strong').textContent());
+    ok(total > 5000 && total < 50000, `total ${total}`); ok(await box.locator('summary').count() >= 3, 'what is missing and the sources');
+    for (const s of await box.locator('summary').all()) await s.click();
+    await a.axe(); await a.noOverflow(); await box.scrollIntoViewIfNeeded(); await box.screenshot({ path: path.join(out, `carbon-${lang}-${size.width}.png`) });
+    await a.page.locator('[data-tab=compare]').click();
+    const row = a.page.locator('.compare tr').filter({ hasText: a.t('Climate impact of the materials (CO₂e)') });
+    await row.waitFor(); equal(kg(await row.locator('td').first().textContent()), total, 'the comparison'); await a.noOverflow();
+    await a.page.screenshot({ path: path.join(out, `carbon-compare-${lang}-${size.width}.png`) });
+  }, { lang, size }]))),
   ...['en', 'nl'].flatMap((lang) => [DESKTOP, PHONE].map((size) => /** @type {any} */ ([`budget, ${lang}, ${size.width} px: amounts, own posts, kept after a reload`, async (a) => {
     await a.results('budget');
     const total = async () => Number((await a.page.locator('.budget-total strong').textContent() ?? '').replace(/\D/g, '')), was = await total();
@@ -461,6 +516,58 @@ const TESTS = [
     await a.axe(); await a.noOverflow(); await a.page.screenshot({ path: path.join(out, `budget-${lang}-${size.width}.png`) });
     await a.page.reload(); await a.idle(); await a.results('budget'); equal(await total(), was + 220700, 'after a reload');
   }, { lang, size }]))),
+  ...[['en', PHONE], ['nl', PHONE], ['sv', PHONE], ['nl', DESKTOP]].map(([lang, size]) => /** @type {any} */ ([`building site, ${lang}, ${size.width} px: ticked, kept after a reload, and what the design changed is said`, async (a) => {
+    const S = a.page.locator('#tab-site'), saved = async () => (await a.project()).progress, tr = (k, v = {}) => Object.entries(v).reduce((x, [n, y]) => x.replace(`{${n}}`, String(y)), a.t(k));
+    const open = async (id) => { const d = S.locator(`details[data-fold="${id}"]`); if (!(await d.evaluate((x) => /** @type {any} */ (x).open))) { await d.locator('summary').first().click(); await d.locator('li').first().waitFor(); } return d; };
+    const phone = size === PHONE;
+    if (phone) await a.menu('#menu [data-tab-of=site]'); else await a.results('site');
+    // a step: with the date of today, and another one
+    await a.page.evaluate(() => { /** @type {any} */ (window).runs = 0; new MutationObserver(() => { if (document.body.dataset.busy) /** @type {any} */ (window).runs++; }).observe(document.body, { attributes: true, attributeFilter: ['data-busy'] }); });
+    const step = (await open('steps')).locator('li').first(); await step.locator('label').click();
+    ok(await step.locator('input[type=checkbox]').isChecked(), 'the step is not ticked');
+    await step.locator('[data-act=when]').click(); await step.locator('[data-act=date]').fill('2026-05-03'); await step.locator('[data-act=date]').blur();
+    equal(await step.locator('[data-act=when]').textContent(), { en: '3 May 2026', nl: '3 mei 2026', sv: '3 maj 2026' }[lang], 'the date');
+    // goods: one line with a note, then the stage at once and Undo's message
+    const frame = await open('stage:frame'), line = frame.locator('li').first(); await line.locator('[data-act=ordered]').click();
+    await line.locator('[data-act=note]').click(); await line.locator('[data-act=note-text]').fill('Byggmax 4711'); await line.locator('[data-act=delivered]').click();
+    equal(await line.locator('[data-act=delivered]').getAttribute('aria-pressed'), 'true', 'a tap that ends the typing of the note is lost');
+    await frame.locator('[data-act=stage-ordered]').click(); ok(await a.page.locator('#toast').getByRole('button').waitFor({ timeout: 2000 }).then(() => true, () => false), 'no Undo after a whole stage'); // it slides in
+    // timber: typed, and one more
+    const saw = S.locator('details[data-fold^="saw:"]').first(); await saw.locator('summary').click(); const piece = saw.locator('li').first(); await piece.locator('[data-act=sawn]').fill('1'); await piece.locator('[data-act=more]').click();
+    equal(await piece.locator('[data-act=sawn]').inputValue(), '2', 'sawn: 1 typed and one more');
+    await (await open('walls')).locator('li').filter({ hasText: /i1/ }).locator('label').click();
+    equal(await a.page.evaluate(() => /** @type {any} */ (window).runs), 0, 'runs of the pipeline for the ticks');
+    const small = await S.evaluate((x) => [...x.querySelectorAll('button, summary, label, input:not([type=checkbox])')].filter((b) => { const r = b.getBoundingClientRect(); return r.height && (r.height < 43.5 || r.width < 43.5); }).map((b) => `${b.outerHTML.slice(0, 90)} ${Math.round(b.getBoundingClientRect().width)} × ${Math.round(b.getBoundingClientRect().height)}`));
+    ok(!small.length, `smaller than 44 px: ${small.slice(0, 3).join(' | ')}`);
+    const fits = async () => { await a.noOverflow(); ok(await S.evaluate((x) => x.scrollWidth <= x.clientWidth + 1), 'the tab is wider than the screen'); };
+    await fits(); await a.axe(); const shot = (n) => a.page.screenshot({ path: path.join(out, `site-${lang}-${size.width}-${n}.png`), fullPage: phone }); await shot('ticked');
+    const before = JSON.stringify(await saved());
+    await a.page.reload(); await a.idle(); await a.results('site'); equal(JSON.stringify(await saved()), before, 'after a reload');
+    ok(await (await open('steps')).locator('li').first().locator('input').isChecked(), 'the step after a reload'); equal(await (await open('stage:frame')).locator('li').first().locator('[data-act=note-text]').inputValue(), 'Byggmax 4711', 'the note');
+    const rows = S.locator('details[data-fold="stage:frame"] li'), all = await rows.count(); await S.locator('label.only').click(); equal(await rows.count(), all - 1, 'lines that are still open'); await S.locator('label.only').click();
+    // another design: one interior wall less
+    if (phone) await a.page.locator('.parts [data-part=views]').click(); else await a.page.evaluate(() => window.scrollTo(0, 0));
+    await a.pick('wall', 'i1'); await a.page.locator('.ed-bar [data-act=delete]').click(); await a.idle();
+    ok(!(await a.project()).building.walls.some((w) => w.id === 'i1'), 'the wall is still there');
+    await a.results('site'); equal(JSON.stringify(await saved()), before, 'the change of the design touched what was ticked');
+    const lost = S.locator('.lost li'); ok(await lost.filter({ hasText: /i1/ }).count() === 1, 'the wall that is gone is not said');
+    const changed = (await open('stage:frame')).locator('li', { has: a.page.locator('.msg') }).first(), text = await changed.locator('.msg span').textContent() ?? '', [was, need] = (text.match(/\d+/g) ?? []).map(Number);
+    ok(was !== need && [tr('Changed since you ticked it: {a} ordered, now {b} needed.', { a: was, b: need }), tr('Changed since you ticked it: {a} delivered, now {b} needed.', { a: was, b: need })].includes(text), `what changed: ${text}`);
+    await fits(); await a.axe(); await shot('changed');
+    const n = await S.locator('.msg [data-act=accept]').count(); await changed.locator('[data-act=accept]').click(); equal(await S.locator('.msg [data-act=accept]').count(), n - 1, 'changes left after one was seen');
+    const m = await lost.count(); await lost.first().locator('[data-act=drop]').click(); equal(await lost.count(), m - 1, 'left after one was taken off');
+    await a.page.locator('#undo').click(); await a.idle(); equal(await lost.count(), m, 'after Undo');
+  }, { template: 'house', lang, size }])),
+  ['building site: a tick leaves the solutions of the checks, and a building that could not be calculated cannot be ticked', async (a) => {
+    await a.page.locator('input[data-storeys][value=two]').check({ force: true }); await a.idle(); await a.solved();
+    const solve = a.page.locator('.msg.error button.solve'), n = await solve.count(), step = a.page.locator('#tab-site details[data-fold=steps] li label'); ok(n > 0, 'no solution to begin with');
+    await a.results('site'); await step.first().click(); await a.results('checks'); await solve.first().waitFor({ timeout: 90000 }); await a.solved(); equal(await solve.count(), n, 'solutions after a tick');
+    await a.results('site'); const before = JSON.stringify((await a.project()).progress);
+    await a.page.evaluate(() => { /** @type {any} */ (window).was = Object.freeze; Object.freeze = () => { throw new Error('a run that fails'); }; }); await a.page.locator('#undo').click(); await a.idle();
+    equal(await a.page.locator('#tab-site :is(button, input)').count(), 0, 'to tick after a failed run'); ok(/There is no list/.test(await a.page.locator('#tab-site').textContent() ?? ''), 'the failed run is not said'); ok(before !== JSON.stringify((await a.project()).progress), 'Undo');
+    await a.page.evaluate(() => { Object.freeze = /** @type {any} */ (window).was; }); await a.page.locator('#redo').click(); await a.idle(); ok(await step.first().isVisible(), 'the list does not come back'); equal(JSON.stringify((await a.project()).progress), before, 'the ticks after Redo');
+    ok(a.errors.length && a.errors.every((x) => /a run that fails/.test(x)), `console: ${a.errors.join('; ')}`); a.errors.length = 0;
+  }, { template: 'house&worker=0' }],   // on the page: a run there can be made to fail
   ['a window dragged from the tools onto a wall; the bar at it centres, copies and deletes; Undo in the message', async (a) => {
     const n = async () => (await a.project()).building.openings.length, was = await n(), wall = await a.at('opening', 'w1');
     const b = await a.page.locator('.ed-tools [data-mode=window]').boundingBox();
@@ -479,12 +586,117 @@ const TESTS = [
     await a.page.locator('.layers summary').click(); await a.page.locator('#facade').selectOption({ index: 1 }); await a.page.locator('[data-layer=ground]').uncheck();
     await a.page.locator('#view3d').screenshot({ path: path.join(out, 'panel-paint.png') });
   }, { template: 'house' }],
+  ['the IFC file: the user hears of open errors, keeps the name of the project, and gets no file of nothing', async (a) => {
+    const said = []; a.page.on('dialog', (d) => said.push(d.message()));
+    const export_ = async () => { await a.page.getByRole('button', { name: 'Print and export' }).click(); await a.page.locator('#export-ifc').click(); };
+    const set = async (change) => { const p = await a.project(); change(p); await a.page.setInputFiles('#open', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) }); await a.page.waitForFunction((n) => JSON.parse(localStorage.getItem('tfc-project') ?? '{}').name === n, p.name); await a.idle(); };
+    await set((p) => { p.name = 'My house (2)'; Object.assign(p.building.roof, { structure: 'site_truss', trussSupport: 'interior' }); });
+    const [dl] = await Promise.all([a.page.waitForEvent('download'), export_()]);
+    equal(dl.suggestedFilename(), 'My house (2).ifc', 'the file name');
+    const n = Number(/Open errors in the checks of the app: (\d+)/.exec(fs.readFileSync(await dl.path(), 'utf8'))?.[1]);
+    ok(n > 0 && said.length === 1 && said[0].includes(String(n)), `${n} errors in the file, said: ${said}`);
+    await set((p) => { p.name = 'Nothing'; Object.assign(p.building, { walls: [], openings: [], rooms: [] }); });
+    let files = 0; a.page.on('download', () => files++);
+    await export_(); await a.page.waitForTimeout(500);
+    ok(!files && said.length === 2 && said[1].startsWith('There is nothing to export'), `${files} files of nothing, said: ${said[1]}`);
+  }, { template: 'house' }],
   ['the shed has the same plan', async (a) => {
     await a.pick('opening', 'w1'); equal(await a.title(), 'Window, Front facade', 'name');
     await a.fill('Distance to the left corner', 400); equal(opening(await a.project(), 'w1').centre, -1050, 'centre');
     await a.button('Duplicate').click(); await a.idle(); equal((await a.project()).building.openings.length, 4, 'openings');
     ok(!(await a.page.getByRole('button', { name: 'Interior wall' }).isVisible()), 'a shed offers inner walls');
   }, { template: 'shed' }],
+  ['walk, desktop: the keys after a room is chosen, a key held under Cmd, another building, Esc from the form', async (a) => {
+    const { page } = a, box = page.locator('#walk'), list = box.locator('select'), room = () => box.getAttribute('data-room'), at = () => box.getAttribute('data-at');
+    const focus = () => page.evaluate(() => document.activeElement?.className), walks = async (k) => { const p = await at(); await page.keyboard.down(k); for (let i = 0; i < 40 && (await at()) === p; i++) await page.waitForTimeout(100); await page.keyboard.up(k); return (await at()) !== p; };
+    await page.locator('[data-view="3d"]').click(); await page.locator('#walk-in').click({ timeout: 40000 }); await box.waitFor();
+    // with a pointer: the keys walk at once
+    await list.focus(); await list.dispatchEvent('pointerdown'); await list.selectOption('0:r5');
+    equal(await room(), '0:r5', 'the room'); equal(await focus(), 'walk-stage', 'the focus after a choice'); ok(await walks('KeyW'), 'W does not walk after choosing a room');
+    // with the keys in the closed list: nothing happens until Enter
+    await list.focus(); const from = await room(), stood = await at(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    if ((await list.inputValue()) !== from) { equal(await at(), stood, 'moved before Enter'); const to = await list.inputValue(); await page.keyboard.press('Enter'); equal(await room(), to, 'the room after Enter'); equal(await focus(), 'walk-stage', 'the focus after Enter'); }
+    else throw new Error('the closed list does not follow the arrow keys here: this test needs another way');
+    ok(await walks('ArrowUp') || await walks('ArrowDown'), 'the arrow keys do not walk after Enter');
+    // a Mac sends no keyup for a key let go under Cmd
+    await list.dispatchEvent('pointerdown'); await list.selectOption('start'); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.down('Meta'); await page.waitForTimeout(500);
+    const yaw = await box.getAttribute('data-yaw'); await page.waitForTimeout(500); equal(await box.getAttribute('data-yaw'), yaw, 'still turns under Cmd'); await page.keyboard.up('Meta'); await page.keyboard.up('ArrowLeft');
+    // another building during the walk: the button is named after it
+    const kind = page.locator('#form select').filter({ has: page.locator('option[value=garage]') }).first(); await kind.selectOption('garage'); await page.waitForTimeout(600); await a.idle(); ok(await box.isVisible(), 'the walk ends with another building');
+    // Esc first closes what is open over it, and stops a line being drawn
+    const menu = page.locator('[popovertarget]').first(), id = await menu.getAttribute('popovertarget'), open = () => page.evaluate((x) => document.getElementById(x)?.matches(':popover-open'), id);
+    await menu.click(); ok(await open(), 'no menu'); await page.keyboard.press('Escape'); ok(!(await open()), 'Esc does not close the menu'); ok(await box.isVisible(), 'Esc closes the walk instead of the menu');
+    await page.locator('[data-view=both]').click(); await page.locator('.ed-tools [data-mode]:not([data-mode=select])').first().click(); await page.keyboard.press('Escape'); ok(await box.isVisible(), 'Esc stops a tool of the plan and the walk'); equal(await page.locator('.ed-tools [data-mode=select]').getAttribute('aria-pressed'), 'true', 'the tool');
+    const field = page.locator('#form input[type=number], #form input[type=text]').first(); await field.focus(); await page.keyboard.press('Escape'); ok(!(await box.isVisible()), 'Esc in the form does not leave the walk');
+    equal(await page.locator('#walk-in').textContent(), 'Walk through the building', 'the button');
+  }, { template: 'house' }],
+  ['walk, phone: nothing behind it can be reached, the page is where it was, and fingers fit the buttons', async (a) => {
+    const { page } = a, box = page.locator('#walk');
+    await page.locator('[data-view=both]').click(); await page.locator('#walk-in').waitFor(); await page.evaluate(() => window.scrollTo(0, 200)); const y = await page.evaluate(() => window.scrollY); ok(y > 50, 'the page does not scroll');
+    await page.locator('#walk-in').evaluate((b) => /** @type {HTMLElement} */ (b).click()); await box.waitFor({ timeout: 40000 });
+    // the message with Undo lies over the walk: it works, and stays clear of the pad
+    ok(await page.evaluate(() => { const e = /** @type {any} */ (document.getElementById('toast')); return !e.inert && !e.closest('[inert]'); }), 'the message over the walk cannot be used');
+    const bottom = await page.evaluate(() => parseFloat(getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('toast'))).bottom)), pad = await box.locator('.walk-pad').boundingBox(); ok(pad && PHONE.height - bottom <= pad.y, `the message lies over the pad: ${bottom}`);
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body || !!e.closest('#walk'); }), `Tab ${i + 1} goes behind the walk: ${await page.evaluate(() => document.activeElement?.textContent?.slice(0, 40))}`); }
+    for (const x of await box.locator('.walk-out, select, summary').all()) { const r = await x.boundingBox(); ok(r && r.height >= 44 && r.width >= 44, `a target of ${r?.width} × ${r?.height}`); }
+    await box.locator('.walk-more summary').click(); equal(await box.locator('output').textContent(), '1,60 m', 'eye height');
+    await box.locator('.walk-out').click(); ok(!(await box.isVisible()), 'the walk goes on'); await page.waitForTimeout(300);
+    equal(await page.evaluate(() => window.scrollY), y, 'the place on the page'); equal(await page.evaluate(() => document.querySelectorAll('header[inert], main > [inert], nav[inert], footer[inert]').length), 0, 'still inert');
+  }, { template: 'house', size: PHONE, lang: 'nl' }],
+  ...[['desktop', DESKTOP, 'en'], ['phone', PHONE, 'nl']].map(([name, size, lang]) => /** @type {any} */ ([`walk through the house, ${name}: a wall stops, a room is chosen, the design changes, and the view is as it was`, async (a) => {
+    const { page } = a, box = page.locator('#walk'), view = page.locator('#view3d');
+    const at = async () => String(await box.getAttribute('data-at')).split(' ').map(Number), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    // a key held until something is so: how fast the picture comes differs per machine
+    const hold = async (k, done) => { await page.keyboard.down(k); for (let i = 0; i < 60 && !(await done()); i++) await page.waitForTimeout(250); await page.keyboard.up(k); await page.waitForTimeout(300); };
+    const stopped = () => { let last = [1e9, 0], n = 0; return async () => { const p = await at(); n = far(p, last) < 1 ? n + 1 : 0; last = p; return n >= 5; }; };
+    const settled = async () => { await page.evaluate(() => /** @type {any} */ (document.activeElement)?.blur()); await page.mouse.move(2, 2); await page.waitForTimeout(700); return view.screenshot(); };   // (without the ring round a focused button)
+    await page.locator('[data-view="3d"]').click();
+    await page.locator('.layers summary').click(); await page.locator('[data-layer=cladding]').uncheck(); await page.locator('.layers summary').click();
+    const before = await settled(), parts = await page.locator('#status').textContent();
+    await page.locator('#walk-in').click({ timeout: 40000 }); await box.waitFor();   // (the first picture without a graphics card takes a while)
+    ok(await page.evaluate(() => document.activeElement?.className === 'walk-stage'), 'the keys do not reach the walk');
+    ok(!(await page.locator('.layers').isVisible()), 'the layers stand over the walk');
+    const start = await at(); await a.noOverflow(); await a.axe();
+    if (size === PHONE) equal(Math.round((await box.boundingBox())?.height ?? 0), PHONE.height, 'the walk fills the phone');
+    await page.screenshot({ path: path.join(out, `panel-walk-${name}.png`) });
+    // in at the door, and on until a wall stops
+    await hold('ArrowUp', async () => (await box.getAttribute('data-room')) !== ''); ok(far(await at(), start) > 500 && (await box.getAttribute('data-room')) !== '', `did not walk in: ${start} to ${await at()}`);
+    await box.locator('select').selectOption('0:r3'); equal(await box.getAttribute('data-room'), '0:r3', 'the room');
+    const free = await at(); await hold('KeyW', stopped()); const wall = await at(); ok(far(wall, free) > 100, 'did not walk to the wall');
+    await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW'); await page.waitForTimeout(300);
+    ok(far(await at(), wall) < 100, `through the wall: ${wall} to ${await at()}`);   // (free it is 2.5 m; along the wall one may still slide a little)
+    equal(await box.getAttribute('data-room'), '0:r3', 'the room after walking into the wall');
+    // looking and walking with two pointers at once
+    await box.locator('select').selectOption('0:r4');
+    const pad = await box.locator('.walk-pad').boundingBox(), stage = await box.locator('.walk-stage').boundingBox(), yaw = await box.getAttribute('data-yaw'), from = await at();
+    if (!pad || !stage) throw new Error('no pad');
+    const cdp = await page.context().newCDPSession(page), one = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2, id: 1 }, two = { x: stage.x + stage.width * 0.7, y: stage.y + stage.height * 0.5, id: 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [one, two] });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...one, y: one.y - 6 * i }, { ...two, x: two.x + 8 * i }] }); await page.waitForTimeout(80); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(150);
+    const to = await at(); ok(far(to, from) > 50, `the pad does not walk: ${from} to ${to}`);
+    ok((await box.getAttribute('data-yaw')) !== yaw, 'dragging does not turn');
+    await page.waitForTimeout(400); equal(String(await at()), String(to), 'goes on after the thumb is lifted');
+    // upstairs, without furniture
+    await box.locator('select').selectOption('1:r24'); ok((await at())[2] > 2000, 'not on the upper storey');
+    await box.locator('.walk-more summary').click(); await box.locator('[type=checkbox]').uncheck(); equal(await box.getAttribute('data-furniture'), '0', 'furniture');
+    const more = await box.locator('.walk-more > div').boundingBox(); ok(more && more.x >= 0 && more.x + more.width <= size.width, `the settings fall off the screen: ${JSON.stringify(more)}`);
+    await a.noOverflow(); await a.axe(); await page.screenshot({ path: path.join(out, `panel-walk-${name}-up.png`) });
+    // the design changes under the walker (on a phone the walk covers the page)
+    if (size === DESKTOP) {
+      await box.locator('.walk-more summary').click();
+      const steepness = page.locator('#form [data-path="building.roof.pitch"]').first(), old = await steepness.inputValue();
+      await steepness.evaluate((el) => { const i = /** @type {HTMLInputElement} */ (el); i.value = '42'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(600); await a.idle();
+      equal((await a.project()).building.roof.pitch, 42, 'the pitch'); ok(await box.isVisible() && (await at())[2] > 2000, 'the walk ends with a change');
+      await page.locator('#undo').click(); await page.waitForTimeout(600); await a.idle(); equal((await a.project()).building.roof.pitch, Number(old), 'undone');
+      ok(await box.isVisible(), 'the walk ends with undo'); await box.locator('.walk-stage').focus();
+    }
+    if (size === PHONE) await box.locator('.walk-out').click(); else await page.keyboard.press('Escape');
+    ok(!(await box.isVisible()), 'the walk goes on');
+    ok(await page.evaluate(() => document.activeElement?.id === 'walk-in'), 'the focus is not back on the button');
+    ok(!(await page.locator('[data-layer=cladding]').isChecked()), 'the layer'); equal(await page.locator('#status').textContent(), parts, 'the design');
+    ok(before.equals(await settled()), 'the 3D view is not as it was');
+  }, { template: 'storeyhalftie', size, lang }])),
   ...['en', 'sv', 'nl'].flatMap((lang) => [['desktop', DESKTOP], ['phone', PHONE]].map(([name, size]) => /** @type {any} */ ([`${lang}, ${name}: no overflow, accessible, the object panel works`, async (a) => {
     await a.noOverflow(); await a.axe();
     await a.pick('opening', 'd1');
@@ -503,7 +715,7 @@ const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts
 if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
 const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch(), failed = [];
 async function runTest([name, test, o = {}]) {
-  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), errors = [], a = new App(page, o.lang ?? 'en');
+  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
   page.setDefaultTimeout(10000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -516,6 +728,7 @@ async function runTest([name, test, o = {}]) {
     console.log(`ok   ${name}`);
   } catch (e) {
     failed.push(name); console.log(`FAIL ${name}\n     ${/** @type {Error} */ (e).message.slice(0, 600)}${errors.length ? `\n     console: ${errors.join('; ').slice(0, 400)}` : ''}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=ui:panel::${name}: ${/** @type {Error} */ (e).message.slice(0, 300).replace(/\s+/g, ' ')}`);   // on the page of the run
     await page.screenshot({ path: path.join(out, `fail-${failed.length}.png`) }).catch(() => {});
   } finally { await context.close(); }
 }

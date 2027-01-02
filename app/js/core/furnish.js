@@ -5,6 +5,7 @@
 
 import { corners } from './geometry.js';
 import { hungWc, showerOf } from './finishes.js';
+import { saunaPlan } from './saunaplan.js';
 
 /** @type {Record<string, { n: string, w: number, d: number, tall?: boolean, mark?: string, front?: number, sides?: number }>} w along the wall, d from it, front and sides: free floor before and beside it */
 const PIECE = {
@@ -23,6 +24,8 @@ const SETS = {
   hall: () => ['coats'], entrance: () => ['coats'], office: () => ['desk'], storage: () => ['shelf'], meter: () => ['panel'],
 };
 
+/** A piece that stands higher than a worktop; the kitchen for its wall cupboards. @param {string} kind */
+export const isTall = (kind) => kind === 'kitchen' || !!PIECE[kind]?.tall;
 /** Rooms with a place to wash: a shower, or the bathtub the user chose (room.bath). @param {any} room */
 export const hasBath = (room) => /^bathroom/.test(room.type ?? '');
 /** Rooms whose furnishing holds a kitchen. @param {any} room */
@@ -60,10 +63,11 @@ export function netRoom(poly, walls) {
 
 /**
  * Pieces for one room. @param {any} room { type, name } @param {number[][]} poly its free floor (orthogonal)
- * @param {{ keep: number[][], low: number[][], stand?: number[][] | null, dining?: boolean }} zones boxes kept free: doors for everything, windows for tall pieces; stand: the boxes with headroom under a sloping ceiling
+ * @param {{ keep: number[][], low: number[][], stand?: number[][] | null, dining?: boolean, sauna?: any }} zones boxes kept free: doors for everything, windows for tall pieces; stand: the boxes with headroom under a sloping ceiling
  * @returns {{ kind: string, name: string, mark?: string, box: number[], dir: number[], circle?: any, drain?: string, screen?: string }[]} dir: from the wall into the room; a shower: its drain and screen (core/finishes.js)
  */
 export function furnish(room, poly, zones) {
+  if (room.type === 'sauna') return zones.sauna ? saunaPlan(room, poly, zones, zones.sauna).pieces : [];
   const list = (SETS[room.type]?.(areaOf(poly), room) ?? []).flatMap((k) => (k !== 'shower' ? [k] : room.bath === 'tub' ? ['tub'] : room.bath === 'both' ? ['tub', 'shower'] : [k])), all = /^bathroom/.test(room.type) ? bathroom(list, poly, zones, room) : place(list, poly, zones, room);
   // a double bed that leaves no place for a wardrobe: a single bed and a wardrobe instead
   if (!list.includes('bed2') || all.some((x) => x.kind === 'wardrobe')) return all;

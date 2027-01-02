@@ -7,6 +7,7 @@ import { viewFrame, project, cut, bbox, seams } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
+import { groundAt } from '../core/ground.js';
 import { esc, sec, template, leader } from './svgkit.js';
 
 const NAMES = { N: 'north', E: 'east', S: 'south', W: 'west' };
@@ -60,6 +61,9 @@ const lv = (z) => (Math.round(z) === 0 ? '±0' : `+${Math.round(z).toLocaleStrin
 /** Level marks of the upper storeys: the top of each intermediate floor. */
 const storeyMarks = (L, t) => (L.storeys ?? []).slice(1).map((st) => [L.zF + st.z, `${lv(st.z)} ${t('floor')}`]);
 
+/** The finished ground of a sloping plot along a line in the view at depth n0: [x, z] points. */
+const groundLine = (L, F, n0, x0, x1) => Array.from({ length: 49 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / 48; return [x, groundAt(L, [x * F.r[0] + n0 * F.n[0], x * F.r[1] + n0 * F.n[1]])]; });
+
 /** The depth to sort a part by: what lies on a roof slope that faces the view comes in front of the whole slope. */
 export const depthOf = (x, F) => x.near + ([ROLE.roofLadder, ROLE.snowGuard, ROLE.window].includes(x.d.role) && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 1e5 : 0)
   + (x.d.role === ROLE.screen && x.d.n[0] * F.n[0] + x.d.n[1] * F.n[1] > 0.05 ? 80 : 0)               // in front of its window
@@ -85,11 +89,12 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
   const L = model.layout;
   if (!L?.wallAxes) return '';
   const F = viewFrame(dir, north);
-  const items = behindRoof([...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length), F);
+  const items = behindRoof([...model.parts, ...(model.shapes ?? []).filter((d) => !SKIP(d) && !(L.ground && d.role === ROLE.groundInsulation))].map((d) => ({ d, ...project(d, F) })).filter((x) => x.poly.length), F);
   const opens = openingQuads(model, F).map((q) => ({ q, mid: Math.max(...q.corners.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 40 }));
   if (!items.length) return '';
   const [x0, , x1, z1] = bbox(items.map((x) => x.poly));
-  const pad = 70, zg = L.groundZ, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
+  const slope = L.ground ? groundLine(L, F, Math.max(...L.outline.map((p) => p[0] * F.n[0] + p[1] * F.n[1])) + 150, x0 - 500, x1 + 500) : null;
+  const pad = 70, zg = slope ? Math.min(...slope.map((p) => p[1])) : L.groundZ, W = (x1 - x0) * s + 2 * pad + 90, Hh = (z1 - zg) * s + 2 * pad + 40;
   const X = (x) => pad + (x - x0) * s, Z = (z) => pad + 20 + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="elevation" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Elevation'))} ${esc(t(NAMES[dir]))}</text>`);
@@ -97,8 +102,9 @@ export function elevationDrawing(model, dir, t = (x) => x, { s = 0.06, north = 0
     ...opens.map((x) => ({ mid: x.mid, svg: openingSvg(x.q, F, P) }))].sort((a, b) => a.mid - b.mid);
   for (const a of all) out.push(a.svg);
   // ground: what lies under it is not seen
-  out.push(`<rect x="0" y="${Z(zg)}" width="${W}" height="${Math.max(0, Hh - Z(zg))}" fill="#fff"/>`);
-  out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
+  if (slope) out.push(`<polygon points="0,${Z(slope[0][1])} ${slope.map(P).join(' ')} ${W},${Z(slope.at(-1)[1])} ${W},${Hh} 0,${Hh}" fill="#fff"/><polyline points="${slope.map(P).join(' ')}" fill="none" stroke="#222" stroke-width="2"/>`);
+  else out.push(`<rect x="0" y="${Z(zg)}" width="${W}" height="${Math.max(0, Hh - Z(zg))}" fill="#fff"/>`);
+  if (!slope) out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
   levels(out, [[L.zF, lv(0)], ...storeyMarks(L, t), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   // overall width under the ground line
   const yd = Z(zg) + 22, own = items.filter((x) => x.d.layer !== 'existing' && ![ROLE.gutter, ROLE.downpipe, ROLE.roofLadder, ROLE.snowGuard].includes(x.d.role)), [w0, , w1] = own.length ? bbox(own.map((x) => x.poly)) : [x0, 0, x1];
@@ -156,7 +162,7 @@ function roofLabels(out, L, items, X, Z, t) {
   // a rafter of the left slope: from its middle up and out over the roof
   const rafters = items.filter((x) => x.d.role === ROLE.rafter).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0];
-  if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} C24 c/c {s}', { sec: sec(f.rafter), s: f.spacing }), 'end'); }
+  if (r) { const mx = (r.b[0] + r.b[2]) / 2, mz = (r.b[1] + r.b[3]) / 2; label(X(mx), Z(mz), X(mx) - 40, Z(r.b[3]) - 18, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing }), 'end'); }
   // a purlin of the left slope: its name to the left (when the purlins share one section)
   const pq = (f.purlins ?? []).every((q) => q.section === f.purlins[0].section) ? f.purlins?.[0] : null, purlin = items.filter((x) => x.d.role === ROLE.purlin).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];
   if (pq && purlin) label(X(purlin.b[0]), Z((purlin.b[1] + purlin.b[3]) / 2), X(purlin.b[0]) - 30, Z(purlin.b[1]) + 60, pq.plies ? tv('Purlin {n} × {sec} {cls}, planks screwed together', { n: pq.plies, sec: sec(pq.section), cls: pq.cls }) : tv('Purlin limträ {sec} {cls}', { sec: sec(pq.section), cls: pq.cls }), 'end');
@@ -200,7 +206,10 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
     boltsAt(out, model, F, c, X, Z);
     out.push(`<line x1="${X(x0) - 20}" y1="${Z(zFrom)}" x2="${X(x1) + 20}" y2="${Z(zFrom)}" stroke="#222" stroke-width="0.6" stroke-dasharray="10 3 2 3"/>`);
   }
-  if (!detail) {
+  if (!detail && L.ground) {
+    const v = L.outline.map((p) => p[0] * F.r[0] + p[1] * F.r[1]), a = Math.min(...v), b = Math.max(...v);
+    for (const q of [groundLine(L, F, c, x0 - 500, a), groundLine(L, F, c, b, x1 + 500)]) out.push(`<polygon points="${[...q, ...q.map(([x, z]) => [x, z - 8 / s]).reverse()].map(P).join(' ')}" fill="url(#ground)"/><polyline points="${q.map(P).join(' ')}" fill="none" stroke="#222" stroke-width="2"/>`);
+  } else if (!detail) {
     out.push(`<line x1="${X(x0) - 30}" y1="${Z(zg)}" x2="${X(x1) + 30}" y2="${Z(zg)}" stroke="#222" stroke-width="2"/>`);
     out.push(`<rect x="${X(x0) - 30}" y="${Z(zg)}" width="${(x1 - x0) * s + 60}" height="8" fill="url(#ground)"/>`);
   }
@@ -251,7 +260,7 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const of = (...roles) => cuts.filter((x) => roles.includes(x.d.role)).map((x) => ({ x, b: box(x) }));
   const rafters = of(ROLE.rafter).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0], r2 = rafters.at(-1);
-  if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls ?? 'C24', s: f.spacing }), 'end'); }
+  if (r) { const mx = r.b[0] + (r.b[2] - r.b[0]) * 0.35, mz = r.b[1] + (r.b[3] - r.b[1]) * 0.35; label(X(mx), Z(mz), X(mx) - 40, Z(mz) - 40, tv('Rafters {sec} {cls} c/c {s}', { sec: sec(f.rafter), cls: f.cls, s: f.spacing }), 'end'); }
   const col = of(ROLE.collar)[0];
   if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) - 60, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];

@@ -3,7 +3,9 @@
   "[info] strength.header: Header g1 (south, opening 2500 mm): 2 × 45x195 C24 on 1 jack stud each side, utilisation 76 % (final deflection; line load 0.10 kN/m ULS).",
   "[info] strength.header: Header d1 (east, opening 900 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 13 % (bending (medium); line load 2.52 kN/m ULS).",
   "[info] strength.header: Header w1 (west, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 16 % (bending (medium); line load 2.52 kN/m ULS).",
-  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 200 × 300 mm on EPS S100 all round, wall south 1.9 + 4.6 kN/m (G + Q), utilisation 81 %.",
+  "[info] strength.trussBearing: Truss on the top plate, wall south: 45 × 95 mm, 8.1 kN (ULS), utilisation 62 % (bearing of the truss across the grain, 95 mm wide (snow)).",
+  "[info] strength.trussBearing: Truss on the top plate, wall north: 45 × 95 mm, 8.1 kN (ULS), utilisation 62 % (bearing of the truss across the grain, 95 mm wide (snow)).",
+  "[info] strength.foundation: Slab: thickened edge under the exterior walls: 200 × 300 mm on EPS S100 all round, wall south 1.9 + 4.6 kN/m (G + Q), with 0.4 + 2.6 kN on a stud at the heaviest spot, utilisation 85 %.",
   "[info] foundation.ground: Ground: not known, 100 kPa assumed (rules/structure.yaml foundation.ground); choose the kind of ground under Foundation when you know it – a geotechnical survey says what the ground really is.",
   "[info] foundation.frost: Frost: for ground that heaves (silt, clay, silty till) with frost to 1.6 m, 100 mm insulation lies around the house, 800 mm wide and 1200 mm at the outward corners over 1600 mm, falling away from it; checked against the rule in Grundboken (EPS-bygg, after SS-EN ISO 13793). On gravel, sand or rock it is not needed: the geotechnical survey says which ground you have.",
   "[info] foundation.frostCold: Frost: the rule for the frost insulation counts on at least 17 °C in the building; this one is not heated – on ground that heaves dig it out to 1.6 m and fill with crushed stone, or let the engineer design insulation under and around it.",
@@ -15,15 +17,22 @@
   "[info] strength.stud: King and jack studs, wall south: 2 × 45 × 95 C24 beside opening g1, wind on 1550 mm, utilisation 45 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: King and jack studs, wall east: 2 × 45 × 95 C24 beside opening d1, wind on 750 mm, utilisation 18 % (stud: compression with buckling + wind bending (wind leading, snow)).",
   "[info] strength.stud: King and jack studs, wall west: 2 × 45 × 95 C24 beside opening w1, wind on 800 mm, utilisation 19 % (stud: compression with buckling + wind bending (wind leading, snow)).",
-  "[info] strength.racking: Racking, wind along x: wind 9.0 kN (design) on 14.4 m²; sheathed walls along x, utilisation 50 % (sliding of wall north on its 6 fasteners).",
-  "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y, utilisation 40 % (sliding of wall east on its 6 fasteners).",
+  "[info] strength.racking: Racking, wind along x: wind 9.0 kN (design) on 14.4 m²; sheathed walls along x: south, north, utilisation 48 % (sliding of wall north on its 6 fasteners).",
+  "[info] strength.racking: Racking, wind along y: wind 11.0 kN (design) on 20.1 m²; sheathed walls along y: east, west, utilisation 50 % (racking of wall west with the twist (the bracing walls 0.08 m out of the middle)).",
+  "[info] strength.diaphragm: Roof bracing against the wind: 4 crosses of steel strap 40 × 1.5, 1 runner 45 × 95 from gable to gable, bays of at most 3428 × 2403 mm, utilisation 84 % (pull in a strap, 3 anchor nails at each end).",
   "[info] strength.header: Headers: screws and wind: the hardest header of the storey, utilisation 65 % (header and top plate with the wind on the window (opening g1, wall south)).",
-  "[info] strength.stud: Stud ends: the screws through the top and bottom plates, utilisation 20 % (end of a stud under the wind on two screws ø5 and the edge fasteners of the sheathing (wall east)).",
-  "[info] strength.holdDown: Hold-downs of the sheathed panels: 10 hold-downs, the pull 2.8 kN at the ends of a panel of 815 mm in wall east, utilisation 28 % (pull at the end of a sheathed panel).",
+  "[info] strength.stud: Stud ends: the joints of the studs with the top and bottom plates, utilisation 81 % (end of a stud under the wind on two screws ø6 (wall south)).",
+  "[info] strength.stud: King stud ends: the joints of the king studs with the top and bottom plates, utilisation 86 % (top of a king stud beside opening d1, wind on 634 mm: two screws ø6).",
+  "[info] strength.stud: End studs of the braced panels: the wind presses on one end of every panel (F · h / b) with the load from above, utilisation 36 % (buckling of the studs at the end of a panel of wall north (1 × 45 mm), 6.0 kN).",
+  "[info] strength.holdDown: Hold-downs of the sheathed panels: 14 hold-downs, the pull 3.2 kN at the ends of a panel of 1765 mm in wall west, utilisation 32 % (pull at the end of a sheathed panel).",
   "[info] strength.anchor: Anchors against roof uplift: wind uplift 0.37 kN/m², net 0.27 kN/m² (design, 0.9 × dead load), 0.61 kN/m² on the overhang, utilisation 55 % (uplift on a truss/rafter anchor).",
-  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.91 kN/m at the top plate of the eaves walls, net 0.27 kN/m² on the roof (design, 0.9 × dead load), utilisation 43 % (uplift through the edge nails of the sheathing, with the racking of the wall).",
+  "[info] strength.anchor: Wind uplift from the roof to the foundation: 0.91 kN/m at the top plate of the eaves walls, net 0.27 kN/m² on the roof (design, 0.9 × dead load), utilisation 52 % (uplift through the edge nails of the sheathing, with the racking of the wall (wall south)).",
+  "[info] strength.racking: Tops of the exterior walls: screws of what lies on the top plate, utilisation 51 % (wind into the top of wall east: 9 screws of the trusses, rafters or joists on it).",
+  "[info] strength.joint: Stud ends: the wind asks for screws ø6 instead of ø5 through the top and the bottom plate into every stud of the walls south, east, north, west; they are on the shopping list.",
+  "[info] strength.anchors: Feet of the outer walls on the concrete: anchor bolts through the bottom plates, utilisation 48 % (bottom plate of wall north: 7 anchor bolts, the force along the wall and the wind square to it together).",
   "[info] strength.suction: Wind suction on cladding, battens and roof: corner of a wall 0.79 kN/m², edge of the roof 1.13 kN/m² (design), utilisation 61 % (suction on the counter battens: screws through the boarding in the rafters or trusses).",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
+  "[info] fire.distance: Fire: no distance to another building entered. Nearer than 8 m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
  "parts": [
@@ -41,56 +50,60 @@
   "12 Top plate 45x95 4800 ×2",
   "13 Bottom plate 45x95 4710 ×1",
   "14 Top plate 45x95 4710 ×2",
-  "15 Bottom plate 45x95 2815 ×1",
-  "16 Head 45x95 2500 ×1",
-  "17 King stud 45x95 2355 ×4",
-  "18 End stud 45x95 2310 ×8",
-  "19 King stud 45x95 2310 ×2",
-  "20 Stud 45x95 2310 ×23",
-  "21 Stud under a truss 45x95 2310 ×4",
-  "22 Jack stud 45x95 2260 ×2",
-  "23 Jack stud 45x95 2215 ×2",
-  "24 Jack stud 45x95 2160 ×2",
-  "25 Bottom plate 45x95 1560 ×2",
-  "26 Sill cripple 45x95 1110 ×1",
-  "27 Header 45x95 1090 ×2",
-  "28 Bottom plate 45x95 1000 ×1",
-  "29 Head 45x95 1000 ×1",
-  "30 Sill 45x95 1000 ×1",
-  "31 Top plate 45x95 1000 ×2",
-  "32 Header 45x95 990 ×2",
-  "33 Head 45x95 900 ×1",
-  "34 Bottom plate 45x95 815 ×1",
-  "35 Cripple stud 45x95 415 ×1",
-  "36 Cripple stud 45x95 215 ×1"
+  "15 Wind bracing runner 45x95 4682 ×1",
+  "16 Bottom plate 45x95 2815 ×1",
+  "17 Head 45x95 2500 ×1",
+  "18 King stud 45x95 2355 ×4",
+  "19 End stud 45x95 2310 ×8",
+  "20 King stud 45x95 2310 ×2",
+  "21 Stud 45x95 2310 ×23",
+  "22 Stud at a sheet joint 45x95 2310 ×4",
+  "23 Stud beside a king stud 45x95 2310 ×6",
+  "24 Stud under a truss 45x95 2310 ×4",
+  "25 Jack stud 45x95 2260 ×2",
+  "26 Jack stud 45x95 2215 ×2",
+  "27 Jack stud 45x95 2160 ×2",
+  "28 Bottom plate 45x95 1560 ×2",
+  "29 Sill cripple 45x95 1110 ×1",
+  "30 Header 45x95 1090 ×2",
+  "31 Bottom plate 45x95 1000 ×1",
+  "32 Head 45x95 1000 ×1",
+  "33 Sill 45x95 1000 ×1",
+  "34 Top plate 45x95 1000 ×2",
+  "35 Header 45x95 990 ×2",
+  "36 Wind bracing runner 45x95 928 ×1",
+  "37 Head 45x95 900 ×1",
+  "38 Bottom plate 45x95 815 ×1",
+  "39 Block under a runner joint 45x95 600 ×1",
+  "40 Cripple stud 45x95 415 ×1",
+  "41 Cripple stud 45x95 215 ×1"
  ],
  "fixings": [
   [
    "structural_screw_5×120",
-   182
+   30
   ],
   [
    "structural_screw_5×80",
-   546
+   634
   ],
   [
    "structural_screw_6×120",
-   64
+   270
   ],
   [
    "structural_screw_6×80",
-   28
+   76
   ]
  ],
  "items": [
   "inspection_well ×2",
   "starter_corner_12 ×16",
   "mesh_spacer ×157",
-  "expansion_bolt_120 ×24",
   "truss_anchor ×12",
   "gable_truss:4900x1000 ×2",
   "roof_truss:4900x1000 ×4",
-  "roof_underlay ×5",
+  "roof_underlay ×6",
   "downpipe_75_3000 ×2",
   "gutter_outlet_100 ×2",
   "downpipe_bend_75 ×4",
@@ -102,36 +115,41 @@
   "gutter_joint_100 ×2",
   "gutter_end_100 ×4",
   "gutter_hook_100 ×24",
-  "hold_down ×10",
+  "angle_bracket_70 ×2",
+  "anchor_nail_40 ×102",
+  "hold_down ×14",
+  "expansion_bolt_120 ×25",
   "garage_door:2480x2080 ×1",
   "door_unheated:880x1980 ×1",
   "unit_packer ×2",
   "window_unheated:980x580 ×1",
-  "gypsum_screw ×812",
-  "osb_nail ×919",
+  "gypsum_screw ×811",
+  "osb_nail ×920",
   "wire_nail_75 ×1064",
   "batten_screw ×538",
-  "sheet_screw ×107",
-  "panel_nail ×1139",
+  "sheet_screw ×165",
+  "panel_nail ×1181",
+  "staple ×247",
   "panel_nail_70 ×2026",
-  "roofing_nails ×2",
+  "roofing_nails ×3",
   "frame_screw ×14"
  ],
  "cutting": [
   "battens 28x70: 11×5400, 8×4800, 1×3000",
   "structural 45x195: 1×5400",
-  "structural 45x95: 6×5400, 3×5100, 24×4800"
+  "structural 45x95: 9×5100, 29×4800, 1×4500, 1×3900"
  ],
  "costs": {
-  "timber": 6670,
-  "fixings": 1520,
-  "items": 18197,
+  "timber": 7611,
+  "fixings": 1495,
+  "items": 20311,
   "units": 37346,
-  "materials": 95999,
-  "total": 159732
+  "materials": 100236,
+  "total": 166999
  },
- "weight": 8264,
+ "weight": 8324,
  "geometry": {
+  "rule:roof.windBracing": "3 716feed04f7a",
   "rule:wall.bottomPlate": "7 95fe96544b89",
   "rule:wall.cavityBatten": "39 96e2ae8ad7d7",
   "rule:wall.crippleStud": "2 be916c672ff2",
@@ -142,7 +160,7 @@
   "rule:wall.kingStud": "6 ff6fcf7b8e98",
   "rule:wall.sill": "1 4d2f19e94c58",
   "rule:wall.sillCripple": "1 08f9183ef6bf",
-  "rule:wall.stud": "27 66d3e24fb358",
+  "rule:wall.stud": "37 2370e9f9f397",
   "rule:wall.topPlate": "6 14bc332c16f9",
   "shape: Barge board (vindskiva)": "4 811a623fd2de",
   "shape: Casing outside (foder)": "10 90dbd3dd813b",
@@ -159,7 +177,7 @@
   "shape: Gable truss stud": "10 6fc080eba6e2",
   "shape: Gutter 100 mm": "8 583d3c1574fa",
   "shape: Gutter bracket 100 mm": "120 ab533efcd734",
-  "shape: OSB sheathing": "26 ac6838d03f04",
+  "shape: OSB sheathing": "27 3ae162821bab",
   "shape: Ridge cap (nockplåt)": "4 0e876b6db4cb",
   "shape: Roof boarding (råspont)": "2 767f3238a6c9",
   "shape: Roof covering: sheet metal": "2 b99e5a82ec13",
@@ -167,8 +185,11 @@
   "shape: Truss top chord": "12 54ad703fa41b",
   "shape: Truss web": "24 e6761000ff94",
   "shape: Verge batten (vindskiveläkt)": "4 6dfc065be814",
-  "shape: Wind barrier": "30 f564d21d469a",
-  "shape: hold-down": "10 4d3b41854d9e",
+  "shape: Wind barrier": "29 070a0579e45c",
+  "shape: Wind bracing strap": "8 755119fb9c0c",
+  "shape: anchor bolt": "25 05b4ef1f183a",
+  "shape: angle bracket 70": "4 7ed34dfba299",
+  "shape: hold-down": "14 6daabe90dfff",
   "shape: truss anchor": "12 bc6f408b97d1"
  },
  "wallMembers": {
@@ -190,7 +211,13 @@
    "header 1605..4195 2160..2355",
    "header 1605..4195 2160..2355",
    "head 1650..4150 2100..2145",
-   "stud 4604..4649 45..2355"
+   "stud 4604..4649 45..2355",
+   "stud 95..140 45..2355",
+   "stud 5660..5705 45..2355",
+   "stud 1515..1560 45..2355",
+   "stud 1470..1515 45..2355",
+   "stud 4240..4285 45..2355",
+   "stud 4285..4330 45..2355"
   ],
   "east": [
    "bottomPlate 95..2910 0..45",
@@ -210,7 +237,8 @@
    "header 2955..3945 2260..2355",
    "header 2955..3945 2260..2355",
    "head 3000..3900 2000..2045",
-   "crippleStud 3577.5..3622.5 2045..2260"
+   "crippleStud 3577.5..3622.5 2045..2260",
+   "stud 2865..2910 45..2355"
   ],
   "north": [
    "bottomPlate 0..4800 0..45",
@@ -230,7 +258,9 @@
    "stud 5377.5..5422.5 45..2355",
    "stud 2302..2347 45..2355",
    "stud 3453..3498 45..2355",
-   "stud 4604..4649 45..2355"
+   "stud 4604..4649 45..2355",
+   "stud 95..140 45..2355",
+   "stud 5660..5705 45..2355"
   ],
   "west": [
    "bottomPlate 95..4805 0..45",
@@ -251,7 +281,8 @@
    "head 1950..2950 1800..1845",
    "crippleStud 2377.5..2422.5 1845..2260",
    "sill 1950..2950 1155..1200",
-   "sillCripple 2377.5..2422.5 45..1155"
+   "sillCripple 2377.5..2422.5 45..1155",
+   "stud 3040..3085 45..2355"
   ]
  }
 }

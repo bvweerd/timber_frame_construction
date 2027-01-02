@@ -129,6 +129,8 @@ try {
   await page.screenshot({ path: path.join(out, 'app-permit.png'), fullPage: true });
   const [dxf] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#dxf')]);
   if (!fs.readFileSync(await dxf.path(), 'utf8').includes('POLYLINE')) errors.push('DXF: no polylines');
+  const [ifc] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#ifc')]);
+  if (!fs.readFileSync(await ifc.path(), 'utf8').includes('IFCBUILDINGSTOREY')) errors.push('IFC: no storeys');
   await page.click('.tabs button[data-tab="plan"]');
   if (!(await page.innerHTML('#tab-plan')).includes('Living room')) errors.push('house plan: no room names');
   await page.screenshot({ path: path.join(out, 'app-house-plan.png'), fullPage: true });
@@ -209,13 +211,15 @@ try {
   page.on('dialog', (d) => d.accept());
   // the variant templates (phase 9): each loads without errors or warnings and shows in 3D
   await page.click('.tabs button[data-tab="checks"]');
-  for (const tpl of ['annex', 'garage', 'extension', 'crawl', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow']) {
+  for (const tpl of ['annex', 'garage', 'carport', 'extension', 'crawl', 'basement', 'twostorey', 'overhang', 'setback', 'storeyhalf', 'storeyhalfpurlins', 'storeyhalftie', 'storeyhalfattic', 'bungalow']) {
     if (!(await page.$(`#template option[value="${tpl}"]`))) continue;
     await page.selectOption('#template', tpl);
     await settle(500);
     const st = await page.textContent('#status');
-    // the bungalow has site-built trusses: one warning, that an engineer checks them (roof.siteTruss)
-    if (!/0 error/.test(st) || !(tpl === 'bungalow' ? /[01] warning/ : /0 warning/).test(st)) errors.push(`template ${tpl}: ${st}`);
+    // the bungalow has site-built trusses: an engineer checks them; the carport: the approval of the post base, and frost in ground that is not known
+    const rows = await page.$$eval('li.msg.warning', (l) => l.map((x) => [/** @type {HTMLElement} */ (x).dataset.rule, x.textContent])), codes = rows.map((r) => r[0]), said = { bungalow: ['roof.siteTruss'], carport: ['carport.postBase', 'foundation.frost'], basement: ['slope.door'] }[tpl] ?? [];
+    const other = codes.filter((x) => !said.includes(x)), lacks = tpl === 'carport' ? said.filter((x) => !codes.includes(x)) : [];
+    if (!/0 error/.test(st) || Number(st.match(/(\d+) warning/)?.[1]) !== new Set(rows.map(String)).size || other.length || lacks.length) errors.push(`template ${tpl}: ${st}; ${other.length ? `also ${other.join(', ')}` : ''}${lacks.length ? ` without ${lacks.join(', ')}` : ''}`);
     await page.screenshot({ path: path.join(out, `app-${tpl}.png`) });
     console.log(`ui: template ${tpl}: ${st}`);
   }
@@ -386,14 +390,14 @@ try {
     console.log(`ui: landing page with ${pics.length} pictures; garage: ${await lp.textContent('#status')}`);
     await lp.close();
   }
-  // the pipeline in a module worker (?worker=1): the same result as on the page, and a change runs again
+  // the pipeline in a module worker (the default): the same result as on the page (?worker=0), and a change runs again
   {
     const wp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     wp.on('console', (m) => { if (m.type() === 'error') errors.push(`worker: ${m.text()}`); });
     wp.on('pageerror', (e) => errors.push(`worker: ${e.stack}`));
     const settled = () => wp.waitForFunction(() => /\d+ parts/.test(document.querySelector('#status')?.textContent ?? '') && !document.body.dataset.busy, null, { timeout: 30000 });
     const statusOf = async (q) => { await wp.goto(`http://localhost:${port}/app/?template=twostorey${q}`); await settled(); return wp.textContent('#status'); };
-    const onPage = await statusOf(''), inWorker = await statusOf('&worker=1');
+    const onPage = await statusOf('&worker=0'), inWorker = await statusOf('');
     if (onPage !== inWorker) errors.push(`worker: ${inWorker} instead of ${onPage}`);
     await wp.click('#form [data-group="roof"] > summary');
     await wp.selectOption('select[data-path="building.roof.covering"]', 'sheet_metal');

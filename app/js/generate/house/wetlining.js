@@ -46,29 +46,33 @@ const half = (poly, o, u, c, sg) => poly.flatMap((a, j) => {
   return da >= 0 ? [a, ...x] : x;
 });
 
+/** A sheet that ends this close past the end of a room edge ends behind the wall that joins there, on its backing stud (sheetframe.js): it is not cut. */
+const BEHIND = 160;
+
 /**
  * The plasterboard on the walls of a room becomes wet room board in the 3D model: every plasterboard sheet in the plane
- * of an edge of the room's floor, on its side, is cut at the ends of the edge; the part in the room is named and coloured
- * as the board. @param {any} h @param {any} x the room (net, storey) @param {string} id catalogue id of the board
+ * of an edge of the room's floor, on its side. The sheets end behind the walls that join (sheetframe.js); one that runs
+ * on further is cut at the end of the edge. The part in the room is named and coloured as the board. @param {any} h @param {any} x the room (net, storey) @param {string} id catalogue id of the board
  * @returns {number} m² turned into board
  */
 export function boardIn3d(h, x, id) {
-  const { b } = h, z0 = h.levels?.[x.storey]?.z ?? 0, m = b.cat.material(id), name = 'Wet room board';
+  const { b } = h, lv = h.levels?.[x.storey] ?? h, z0 = lv.z ?? 0, up = h.levels?.[x.storey + 1]?.z ?? Infinity, m = b.cat.material(id), name = 'Wet room board';
   let area = 0;
   for (let i = 0; i < x.net.length; i++) {
     const a = x.net[i], c = x.net[(i + 1) % x.net.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 1) continue;
     const u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L];
     const mine = b.shapes.filter((s) => s.role === ROLE.plasterboard && Math.abs(s.n[2]) < 0.01 && Math.abs(s.n[0] * u[1] - s.n[1] * u[0]) > 0.99).filter((s) => {
       const off = (s.mid[0] - a[0]) * -u[1] + (s.mid[1] - a[1]) * u[0], zs = s.bottom.map((p) => p[2]), al = s.bottom.map((p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]);
-      return Math.abs(off) < 40 && Math.abs(Math.min(...zs) - z0) < 150 && Math.max(...al) > 1 && Math.min(...al) < L - 1;
+      return Math.abs(off) < 40 && Math.min(...zs) > z0 - 150 && Math.min(...zs) < up - 100 && Math.max(...al) > 1 && Math.min(...al) < L - 1;
     });
     for (const s of mine) {
       const keep = { name: s.name, role: s.role, n: s.n, axis: s.U, t: s.t, colour: s.colour, layer: s.layer, ...(s.opacity != null ? { opacity: s.opacity } : {}) };
-      const parts = [[half(s.bottom, a, u, 0, -1), keep], [half(half(s.bottom, a, u, 0, 1), a, u, L, -1), { ...keep, name, colour: m?.colour ?? '#c9dcc6' }], [half(s.bottom, a, u, L, 1), keep]];
+      const al = s.bottom.map((p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]), from = Math.min(...al) > -BEHIND ? -BEHIND : 0, to = Math.max(...al) < L + BEHIND ? L + BEHIND : L;
+      const parts = [[half(s.bottom, a, u, from, -1), keep], [half(half(s.bottom, a, u, from, 1), a, u, to, -1), { ...keep, name, colour: m?.colour ?? '#c9dcc6' }], [half(s.bottom, a, u, to, 1), keep]];
       b.shapes.splice(b.shapes.indexOf(s), 1);
       for (const [poly, o] of parts) {
         if (poly.length < 3) continue;
-        const e = Object.assign(b.shape({ ...o, poly }), { assembly: s.assembly, outward: s.outward });
+        const e = Object.assign(b.shape({ ...o, poly }), { assembly: s.assembly, outward: s.outward, ...(s.braces ? { braces: s.braces } : {}), ...(s.board ? (o.name === name ? { material: id, board: m?.name ?? s.board, sheet: `${s.sheet}/wet` } : { material: s.material, board: s.board, sheet: s.sheet }) : {}) });
         if (o.name === name) area += polyArea(poly) / 1e6;
         if (!e.assembly) delete e.assembly;
       }

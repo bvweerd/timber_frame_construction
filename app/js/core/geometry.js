@@ -35,8 +35,8 @@ const BOUNDS = new WeakMap();
 export function partBounds(part) {
   let bb = BOUNDS.get(part);
   if (!bb) {
-    const pts = [...part.bottom, ...part.top];
-    bb = [0, 1, 2].map((i) => [Math.min(...pts.map((p) => p[i])), Math.max(...pts.map((p) => p[i]))]);
+    bb = [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]];
+    for (const pts of [part.bottom, part.top]) for (const p of pts) for (let i = 0; i < 3; i++) { if (p[i] < bb[i][0]) bb[i][0] = p[i]; if (p[i] > bb[i][1]) bb[i][1] = p[i]; }
     BOUNDS.set(part, bb);
   }
   return bb;
@@ -50,7 +50,9 @@ export function partBounds(part) {
 export function inside(part, p, tol = 0.6) {
   const bb = partBounds(part), m = tol > 0 ? tol * 50 + 1 : tol;
   for (let i = 0; i < 3; i++) if (p[i] < bb[i][0] - m || p[i] > bb[i][1] + m) return false;
-  return part.faces.every((f) => dot(sub(p, f.c), f.n) <= tol);
+  // (called a few hundred thousand times for a house: no arrays made here)
+  for (const { c, n } of part.faces) if ((p[0] - c[0]) * n[0] + (p[1] - c[1]) * n[1] + (p[2] - c[2]) * n[2] > tol) return false;
+  return true;
 }
 
 /** Axis-aligned bounds of a list of parts. @param {any[]} parts */

@@ -117,9 +117,41 @@ export function positions(fl, g) {
     out = out.filter((a) => !(a + 45 > ac - 45 - 0.5 && a < ac + 45 + 0.5));
     out = [...new Set([...out, ac - 45, ac])].sort((x, y) => x - y);
   }
+  out = onPlates(fl, g, out, fixed);
   if (fl.look) out = lookoutPositions(fl, g, out);
-  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies) : out;
+  return fl.plies > 1 ? doubled(out, g.a0 + (e0 ? 45 : 0), g.a1 - (e1 ? 45 : 0), fl.plies, (a) => offPlate(g, a, 0) || offPlate(g, a, 1)) : out;
 }
+
+/**
+ * Does a joist at a lie in the strip at the start (0) or the end (1) of band g with too little of a plate under it for its
+ * toe screw? @param {any} g @param {number} a @param {number} e
+ */
+export function offPlate(g, a, e) {
+  const z = g.offPlate?.[e];
+  return !!z && a > z[0] - 23 && a < z[1] - 15;   // the screw goes in on the right, its tip 17 from the left edge
+}
+
+/**
+ * A joist in the strip beside a thick exterior wall where neither its frame nor the plate of the interior wall lies under
+ * it (g.offPlate, storey.js) moves to the end of that plate, or onto the inside edge of the frame, or both get one: the
+ * fewest that keep the spacing, else those with the smallest gap (floorparts.js says so). Not into a post, the stairs or a
+ * dormer; under a tie roof there is room for the rafter on each joist and the collar tie beside it.
+ */
+function onPlates(fl, g, xs, fixed) {
+  let out = xs;
+  for (const [e, z] of (g.offPlate ?? []).entries()) {
+    const off = out.filter((a) => offPlate(g, a, e));
+    if (!off.length || off.some((a) => fixed.includes(a))) continue;
+    const plate = e ? z[0] - 45 : z[1], frame = e ? z[1] : z[0] - 45, rest = out.filter((x) => !off.includes(x)), apart = fl.tie ? 90 : 45 * (fl.plies ?? 1);
+    const free = (a, on) => on.every((x) => x === a || Math.abs(x - a) >= apart - 1) && !(fl.cuts ?? []).some((k) => k.inner && a + 45 > k.a0 - 1 && a < k.a1 + 1 && k.c1 > g.c0 && k.c0 < g.c1);
+    const sets = [[plate], [frame], [frame, plate]].flatMap((add) => { const on = [...rest, ...add].sort((x, y) => x - y); return add.every((a) => free(a, on)) ? [{ on, gap: gapAt(on, z) }] : []; });
+    out = (sets.find((x) => x.gap <= fl.spacing + 1) ?? sets.sort((x, y) => x.gap - y.gap)[0])?.on ?? out;
+  }
+  return out;
+}
+
+/** The distance between the two joists on either side of the strip z. @param {number[]} xs sorted @param {[number, number]} z */
+export const gapAt = (xs, z) => Math.max(0, ...xs.slice(1).map((x, i) => (x >= z[1] - 46 && xs[i] <= z[0] + 1 ? x - xs[i] : 0)));
 
 /**
  * A roof window (roofwindow.js): a bay of its own – a joist (and so a rafter, or an attic truss) each side of it, those within
@@ -140,16 +172,18 @@ function windowBays(fl, xs, fixed) {
 /**
  * Doubled or tripled joists (an overhang whose tip a single joist does not carry, storey.js): n - 1 plies beside each
  * joist, on its right where there is room, else on its left. @param {number[]} xs @param {number} lo @param {number} hi
- * the free band @param {number} n plies
+ * the free band @param {number} n plies @param {(a: number) => boolean} off a ply there lies on no plate: the other side first
  */
-function doubled(xs, lo, hi, n = 2) {
+function doubled(xs, lo, hi, n, off) {
   const out = [...xs], free = (a) => a >= lo - 0.5 && a + 45 <= hi + 0.5 && out.every((x) => Math.abs(x - a) >= 45 - 0.5);
   for (const a of xs) {
     // k plies on the left, the rest on the right: centred on the joist first (it stays where the spacing put it, over the
     // plates it was put over), the right before the left
     const ks = Array.from({ length: n }, (_, k) => k).sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
     const splits = ks.map((k) => [...Array.from({ length: k }, (_, i) => a - 45 * (i + 1)), ...Array.from({ length: n - 1 - k }, (_, i) => a + 45 * (i + 1))]);
-    out.push(...(splits.find((ps) => ps.every(free)) ?? []));
+    // beside a thick wall with no room on the frame for a second ply: a single joist close to the pack at the edge, which shares its load
+    const close = !off(a) && out.some((x) => x !== a && Math.abs(x - a) < 45 * (n + 1));
+    out.push(...(splits.find((ps) => ps.every((x) => free(x) && !off(x))) ?? (close ? null : splits.find((ps) => ps.every(free))) ?? []));
   }
   return out.sort((x, y) => x - y);
 }

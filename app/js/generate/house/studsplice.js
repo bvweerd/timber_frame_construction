@@ -5,6 +5,7 @@
 // member over its whole length by the caller (the lap is as strong as the stud where it is joined). Rules
 // structure.stud_splice.
 import { screw } from './planks.js';
+import { clsOf } from '../common.js';
 
 /** The longest piece of a 45 × t stud that fits the stock (mm): the stock less its end trims and a kerf. */
 export const studMax = (cat, t) => cat.maxLengthOf('structural', `45x${t}`) - 2 * cat.endTrim - cat.kerf;
@@ -21,7 +22,7 @@ export const studMax = (cat, t) => cat.maxLengthOf('structural', `45x${t}`) - 2 
 export function spliceOf(h, { L, top = L, t, q, duration }) {
   const S = h.rules.structure, P = S.stud_splice, max = studMax(h.b.cat, t);
   if (top <= max) return null;
-  const Rd = screw(S, 'structural_screw_6', 45, 35, h, duration), rows = Math.max(1, Math.min(P.max_rows, Math.floor((t - 2 * P.a4_mm) / P.a2_mm) + 1));
+  const Rd = screw(S, 'structural_screw_6', clsOf(h, t), 45, 35, h, duration), rows = Math.max(1, Math.min(P.max_rows, Math.floor((t - 2 * P.a4_mm) / P.a2_mm) + 1));
   const across = [...Array(rows).keys()].map((i) => (rows === 1 ? t / 2 : P.a4_mm + (i * (t - 2 * P.a4_mm)) / (rows - 1)));
   let best = null;
   for (const half of P.half_mm) {

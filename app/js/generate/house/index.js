@@ -1,6 +1,7 @@
 // The house generators: plan → roof strips and loads → roof supports (posts of a ridge beam) → openings (headers by
 // calculation) → slab → per wall its framed layers and the other layers → junctions (corner and T screws) → roof
 // (trusses or rafters on a ridge beam, covering, gables, ceiling) → windows and doors → summary. docs/plan.md §7, §11.
+import { loadBook } from './loadbook.js';
 import { soundChecks } from './sound.js';
 import { axes } from '../../core/builder.js';
 import { resolvePlan, extent, refOf } from './plan.js';
@@ -9,6 +10,7 @@ import { frameVertical, frameHorizontal, screwCrossings, gridCentres, topAt } fr
 import { otherLayers } from './layers.js';
 import { slab } from './slab.js';
 import { crawlSpace } from './crawl.js';
+import { basement } from './basement.js';
 import { roofStrips, frameOf, trussSpacing } from './roofplan.js';
 import { markHip } from './hiproof.js';
 import { markMono } from './monoroof.js';
@@ -18,7 +20,7 @@ import { plotMessages } from './plotcheck.js';
 import { houseLoads } from './openings.js';
 import { prepareRoof, buildRoof } from './roof.js';
 import { ceilingLine } from './ceilingline.js';
-import { postStuds } from './ridgebeam.js';
+import { postStuds, joinPosts } from './ridgebeam.js';
 import { chordDepth } from './rooflayers.js';
 import { drainage } from './drainage.js';
 import { eavesFinish } from './eavesfinish.js';
@@ -34,14 +36,15 @@ import { wetRooms } from './wetrooms.js';
 import { consumers } from './consumers.js';
 import { stability, siteWind } from './stability.js';
 import { physics } from './physics.js';
-import { openingTrim } from './openingtrim.js';
+import { cavityMesh, openingTrim, wholePieces } from './openingtrim.js';
 import { floorHeating } from './floorheating.js';
 import { furnished } from '../../core/furnishplan.js';
-import { heatedFloors } from './heatedfloors.js';
 import { electrical } from './electrical.js';
 import { ceilingBattens } from './ceilingbattens.js';
 import { paint } from './paint.js';
 import { holdDownPads, placeHoldDowns } from './holddowns.js';
+import { placeStudEnds } from './studends.js';
+import { placeEndStuds } from './endstuds.js';
 import { checkType, checkNeighbour, windowHeight, siteClimate } from '../common.js';
 import { upperStoreys, sizeFloor, lineLoads } from './storey.js';
 import { buildFloor } from './floorparts.js';
@@ -50,25 +53,33 @@ import { overhangOf, soffitDepth, tieOverhang } from './overhang.js';
 import { setbackSupport, prepareLean } from './setback.js';
 import { buildLean } from './leanto.js';
 import { tieStorey } from './tieroof.js';
-import { onFloor, ATTIC } from './attictruss.js';
+import { onFloor } from './attictruss.js';
 import { roomChecks, usableBand, dormerFloors, kitchenChecks } from './rooms.js';
 import { sizeCeiling, buildCeiling } from './ceilingtie.js';
 import { setLandings } from './landings.js';
-import { dormerFloorCheck, dormerSteps } from './dormer.js';
+import { closerTrusses, trussOnPlate } from './trussbearing.js';
+import { dormerFloorCheck } from './dormer.js';
 import { addFixings } from '../fixings.js';
 import { suctionChecks } from './suction.js';
+import { buildSteps } from './steps.js';
 import { rad } from '../../core/geometry.js';
 import { projectRules } from '../../core/buildups.js';
 import { cornerBoards } from './cornerboards.js';
 import { claddingKind, facade, facadeAmounts } from './facade.js';
-import { fireSeparation, sourceOf } from './fire.js';
+import { fireSeparation, garageFire, sourceOf } from './fire.js';
 import { windowRules } from './windowrules.js';
+import { saunaEscape } from './saunaescape.js';
 import { fittings } from './fittings.js';
+import { doorSteps, groundLow, groundMean, prepareSlope } from './slope.js';
 import { meterRoom } from './meterroom.js';
+import { saunas } from './sauna.js';
 import { ROLE } from '../../core/roles.js';
 import { roofWindowStrip } from './roofwindow.js';
 import { canFree, postBelow } from './freeposts.js';
 import { sizeBeams } from './floorbeam.js';
+import { tensionStraps } from './floorstraps.js';
+import { wallTops } from './walltops.js';
+import { wallFeet, wallJoints } from './wallfeet.js';
 
 /** @param {any} project house project @param {any} rules0 @param {any} b builder */
 export function generateHouse(project, rules0, b) {
@@ -83,19 +94,20 @@ export function generateHouse(project, rules0, b) {
   if (up.length && h.existing.length) b.message('error', 'An extension against an existing building is generated with one storey only.', 'storey.existing');
   if (!up.length) againstExisting(h);
   plotMessages(h);
-  h.loads = houseLoads(h);
+  prepareSlope(h);
+  h.loads = houseLoads(h); h.rules = closerTrusses(h);
   const hU = up.length ? upperContext(h, up[0]) : null;
   // an upper storey that overhangs: the roof stands on its walls, so its strips (and the span of the roof) follow the
   // outline of the upper storey
   // so does a smaller upper storey (setback.js): the ground storey in front of it gets a lean-to roof of its own
-  if (hU?.overhang || hU?.setback) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads }); }
+  if (hU?.overhang || hU?.setback) { Object.assign(h, roofStripsOf(hU.outline, B.roof.ridge)); markHipL(h); markHip(h); markMono(h); h.loads = houseLoads(h); h.rules = closerTrusses({ ...h, rules, walls: hU.walls }); Object.assign(hU, { strips: h.strips, stripError: h.stripError, loads: h.loads, rules: h.rules }); }
   const loads = h.loads;
   const levels = h.levels = hU ? [h, hU] : [h];
   if (hU) hU.levels = levels;
   // the floor between the storeys first: its depth sets the height of the upper storey and the roof
   const fl = h.floor = hU ? sizeFloor(h, hU) : null;
   if (hU?.tie) { fl.tie = { e: fl.depth / Math.tan(rad(B.roof.pitch)) }; fl.strips = h.strips; fl.dormers = hU.dormers; fl.roofWindows = hU.roofWindows; roofWindowStrip(fl); dormerFloorCheck(b, fl); }
-  if (hU) { hU.z = fl.zTop; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
+  if (hU) { hU.z = fl.zTop; hU.joistSpacing = fl.spacing; hU.onFloor = { board: fl.board, rim: fl.depth, spacing: rules.framing.house.storey.plate_screw_spacing_mm }; h.lineLoads = lineLoads(h, hU, fl); }
   // under a tie roof the rafters stand on the joist ends: the roof starts at the top of the joists
   // one storey under rafters with the ceiling as tie (ceilingtie.js): the ceiling joists first, the roof on top of them
   // the same on a full upper storey (not a storey and a half): the ceiling joists on its walls, their absolute top as H;
@@ -115,10 +127,13 @@ export function generateHouse(project, rules0, b) {
   // a storey and a half: its interior walls run up to the sloping ceiling (raked tops), under a tie roof the gable
   // walls up to the rafters too
   if (hU?.knee) for (const w of hU.walls.filter((x) => !x.exterior || hU.tie)) w.top = ceilingLine(hRoof, R, w, hU.z, w.exterior ? 0 : 41) ?? undefined;
-  h.loads.wind = siteWind(h, Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / 2) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
-  for (const lv of levels) setLandings(lv, hRoof, R, lv === top);   // the point loads of the trusses, rafters and joists
-  for (const lv of levels) lv.openings = resolveOpenings(lv).openings;
-  const slabInfo = h.foundation = B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h);
+  h.loads.wind = siteWind(h, (h.terrain ? -groundLow(h) : 0) + Math.max(hRoof.H, ...(R.ok ? hRoof.strips.map((s) => hRoof.H + (R.lift ?? 0) + ((s.c1 - s.c0) / (s.mono ? 1 : 2)) * R.tan + (chordDepth(R, s) + R.build) / R.ca) : [])));
+  // the point loads of the trusses, rafters and joists and the headers they stand on, from the top down: a wall brings the
+  // storey below what comes down beside its openings (loadpath.js); the messages in the order of the storeys
+  const said = [...levels].reverse().map((lv) => { const n = b.messages.length, m = b.strength.length; setLandings(lv, hRoof, R, lv === top, lv === top ? null : top); lv.openings = resolveOpenings(lv).openings; return [b.messages.splice(n), b.strength.splice(m)]; }).reverse();
+  b.messages.push(...said.flatMap((x) => x[0])); b.strength.push(...said.flatMap((x) => x[1]));
+  trussOnPlate(top);
+  const slabInfo = /** @type {any} */ (h.foundation = B.foundation.kind === 'basement' ? basement(h) : B.foundation.kind === 'crawl' ? crawlSpace(h) : slab(h));
   if (hU) hU.foundation = slabInfo;
   const members = new Map(), axesOf = {};
   for (const lv of levels) {
@@ -131,9 +146,9 @@ export function generateHouse(project, rules0, b) {
       // an overhang (overhang.js): the upper walls' outer layers hang down over the floor zone to the underside of the
       // soffit all round, the ground storey's stop there (a level joint with a drip flashing)
       // (under a tie roof not on an eaves wall without an overhang: the rafter feet are there)
-      if ((fl?.over || fl?.look) && w.exterior && !(lv === h && hU.tie && eavesLine(h, w) && !overSide(fl, w))) { if (lv === h) w.topExtra = -soffitDepth(rules); else w.down = fl.zTop - fl.z0 + soffitDepth(rules); }
+      if ((fl?.over || fl?.look) && w.exterior && !(lv === h && hU.tie && eavesLine(h, w) && !overSide(fl, w))) { if (lv === h) w.topExtra = -soffitDepth(rules); else { w.drip = soffitDepth(rules); w.down = fl.zTop - fl.z0 + w.drip; } }
       // over a crawl space they run on down over the rim joist and the sill, 20 mm past the top of the foundation wall
-      if (lv === h && slabInfo?.zSill < 0 && w.exterior) w.down = 20 - slabInfo.zSill;
+      if (lv === h && slabInfo?.zSill < 0 && w.exterior) { w.drip = 20; w.down = w.drip - slabInfo.zSill; }
       // over the ceiling joists of a one-storey tie roof: the gable walls' outer layers over the edge joists
       if (lv === tieLevel && ct && w.exterior && !eavesLine(h, w)) w.topExtra = ct.depth;
       // under site-built trusses (timber parts) the cavity battens stop under the top chords where the roof comes down
@@ -152,6 +167,9 @@ export function generateHouse(project, rules0, b) {
     if (lv === tieLevel && ct && R.ok) buildCeiling(hTie, ct, R);
   }
   const roof = buildRoof(hRoof, R, members);
+  b.roofless = !R.ok && b.messages.some((m) => m.type === 'error');
+  // without its roof a gable wall has no raked top and no studs in its ends: a sheet edge without timber is then no message of its own
+  if (b.roofless) b.messages = b.messages.filter((m) => m.code !== 'sheet.bearing' || !hRoof.walls.some((w) => m.text.startsWith(`Wall ${w.id}:`)));
   roof.roofWindows = R.roofWindowOut ?? [];
   h.slope = { ca: R.ca, flat: R.collar?.flat ?? null, flats: h.strips.map((s) => ({ a0: s.a0, a1: s.a1, flat: R.tieStrips?.get(s.id)?.collar?.flat ?? null })), dormers: R.dormerOut ?? [] };   // the sloping ceiling, for the ceiling boxes
   if (h.leans) roof.leanRuns = h.leans.map((L) => buildLean(h, hU, fl, members, L));
@@ -166,7 +184,12 @@ export function generateHouse(project, rules0, b) {
   siteClimate(b, h.rules, h.project.site ?? {}, true);
   if (drawn) {
     stability(h, roof, members);
+    placeEndStuds(h, axesOf, members);
     placeHoldDowns(h, axesOf, members);
+    wallTops(h, axesOf);                       // after the rods and blocks in the floor: the noggins have more places to choose from
+    tensionStraps(h, axesOf, members);
+    placeStudEnds(h, axesOf, members);
+    wallFeet(h, axesOf, members);
     holdDownPads(h, axesOf);
     if (R.ok) suctionChecks(h, R);
     physics(h, roof, members);
@@ -179,7 +202,10 @@ export function generateHouse(project, rules0, b) {
   h.heating = floorHeating(h, furniture);
   heatingPipes(h, layout(h, axesOf, slabInfo, roof, top), furniture);
   if (drawn) wetRooms(h, layout(h, axesOf, slabInfo, roof, top), furniture);
+  if (drawn) saunas(h, layout(h, axesOf, slabInfo, roof, top), furniture, axesOf);
   for (const lv of levels) houseUnits(lv);
+  wholePieces(b);
+  b.quantity('cladding_mesh', cavityMesh(levels), 'across the cavity behind the cladding: at its foot and over the windows and doors');
   if (drawn) h.terraces = outdoors(h);
   if (drawn) { cornerBoards(h); facade(h, layout(h, axesOf, slabInfo, roof, top)); }
   paint(b, h.rules.framing, roof.eavesFinish, B.paint, claddingKind(project) === 'battens' ? h.rules.framing.facade.paint_factor : 1);
@@ -191,14 +217,19 @@ export function generateHouse(project, rules0, b) {
   buildSteps(h);
   addFixings(b, h.rules.framing, { support: R.ridgeBeam || R.tie ? h.rules.framing.roof.rafter_spacing_mm : trussSpacing(h.rules.framing.roof, B.roof), eaves: roof.eaves, barge: roof.barge, closed: !!R.battenScrews });
   // a pin that matched nothing this run (the plan changed) is kept in the project and reported
-  for (const p of pins) if (!h.pinReport.has(p.id)) { h.pinReport.set(p.id, 'unused'); b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
+  for (const p of pins) if (!h.pinReport.has(p.id)) {
+    h.pinReport.set(p.id, 'unused');
+    // a stud the calculation of the wind set there after the walls were framed (endstuds.js)
+    const own = /^stud\.(remove|move)$/.test(p.kind) && b.parts.find((d) => d.element?.startsWith(`wall/${p.wall}/`) && d.element.endsWith(`/stud/end${Math.round(p.u)}`));
+    if (own) b.message('warning', `Pin ${p.id} (wall ${p.wall}): the stud at ${Math.round(p.u)} stands there because the wind asks for it (the ends of the panels and the king studs); it cannot be taken away or moved with a pin. Remove the pin.`, 'pin.unused');
+    else b.message('warning', `Pin ${p.id} (${p.kind}, wall ${p.wall}) matches nothing in this plan any more; it is kept – remove it in the wall drawing if it is not needed.`, 'pin.unused'); }
   b.pinReport = Object.fromEntries(h.pinReport);
   roomChecks(h);
   const m2 = footprint(h, roof);
-  if (drawn) fireSeparation(h, R, m2, (w) => eavesLine(h, w));
+  if (drawn) { fireSeparation(h, R, m2, (w) => eavesLine(h, w)); garageFire(h); }
   b.message('info', 'Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.', 'basis');
   b.infoLine('Plan', `${(plan.area / 1e6).toFixed(1)} m² inside the outline of the framing, wall height ${H} mm${hU ? `; upper storey ${hU.H} mm${hU.knee ? ' (knee walls, storey and a half)' : ''} on a floor of 45 × ${fl.depth} c/c ${fl.spacing}` : ''}`);
-  const L = layout(h, axesOf, slabInfo, roof, top); L.windows = windowRules(h, L); meterRoom(h, L);
+  const L = /** @type {any} */ (layout(h, axesOf, slabInfo, roof, top)); L.windows = windowRules(h, L); saunaEscape(h, L); meterRoom(h, L); if (h.terrain) L.doorSteps = doorSteps(h, L); L.loadBook = loadBook(h);
   return { members: new Map([...members].map(([id, m]) => [id, m.ref])), loads, layout: L };
 }
 
@@ -243,12 +274,14 @@ function postsDown(h, hU) {
     if (!below) { h.b.message('error', `${/^purlin/.test(p.wall) ? 'Purlin' : /^girder/.test(p.wall) ? 'Hip roof' : 'Ridge beam'}: the post on wall ${w.id} of the upper storey at (${P.map(Math.round).join(', ')}) has no wall under it in the ground storey (clear of its ends); the floor cannot carry it – put a wall of at least ${S.purlin.min_wall_below_mm} mm under it in the ground storey, or choose trusses.`, 'storey.post'); continue; }
     if (below.userLoadBearing === false) h.b.message('warning', `Wall ${below.id} is marked not load-bearing, but the post on wall ${w.id} of the upper storey stands on it: it is checked as load-bearing – mark it load-bearing, or move the wall above.`, 'storey.notBearing');
     const N = (p.N ?? 0) + dw * (2 * p.half) / 1000, n = postStuds(h, below, N, Math.round((2 * p.half) / 45), h.H - 90);
-    const { L: _L, ...rest } = p;
+    // (jack: the opening above, beside which it stands; here it is a post of its own, with its studs)
+    const { L: _L, jack: _jack, ...rest } = p;
     const half = (n * 45) / 2;
     const q = { ...rest, u: Math.min(Math.max(/** @type {number} */ (at(below)), half + 45), below.len - half - 45), half, N, G: (p.G ?? 0) + (S.dead_loads.wall * hU.H / 1000) * (2 * p.half) / 1000, wall: `${p.wall} (from the upper storey)`, fromAbove: w.id };
     below.posts = [...(below.posts ?? []), ...postOverOpening(below, q, h.openingList ?? h.project.building.openings ?? [], (x) => postStuds(h, below, x, 2, h.H - 90))];
     below.loadBearing = below.loadBearing || !below.exterior;
   }
+  joinPosts(h);   // two that come down in each other: one pack for both
 }
 
 /** The roof strips over an outline (roofplan.js) as h.strips and h.stripError. */
@@ -299,7 +332,7 @@ function footprint(h, roof) {
   const O = h.levels?.[1]?.overhang ? h.levels[1] : h;
   const P = O.outline.reduce((s, p, i) => s + Math.hypot(...[0, 1].map((k) => O.outline[(i + 1) % O.outline.length][k] - p[k])), 0);
   const m2 = (O.area + P * d + 4 * d * d) / 1e6;
-  const ridge = roof.ridgeHeight - (h.foundation?.zGround ?? -rules.framing.house.floor_above_ground_mm);
+  const ridge = roof.ridgeHeight - groundMean(h);
   checkType(b, rules.buildingTypes[project.settings.buildingType], m2, ridge);
   checkNeighbour(b, rules, project, m2);
   b.infoLine('Footprint', `${m2.toFixed(1)} m² outside of the walls (byggnadsarea), ridge ${Math.round(ridge)} mm above the ground`);
@@ -366,13 +399,15 @@ function joints(h, axesOf, members) {
       }
       // two interior walls: into the end stud of the through wall, which lies past this wall's centre line on the side
       // away from the body of the through wall (its frame runs on to the far face of this wall)
-      let vt = 0;
+      let vt = 0, gap = 0;
       if (J.type === 'corner' && !J.through && !w.exterior && tgt[e]) {
         const x = tgt[e], P = e === 0 ? w.a : w.b, near = Math.hypot(x.a[0] - P[0], x.a[1] - P[1]) < 1, away = near ? x.u : [-x.u[0], -x.u[1]];
         const sb = Math.sign(away[0] * w.v[0] + away[1] * w.v[1]) || 1, hiW = Math.max(...w.layers.map((l) => l.q));
+        // the sheets of the other wall between the two studs
+        const r = members.get(x.id)?.refLayer, E = A.p(e === 0 ? u0 : u1, 0, 0), ve = (E[0] - x.a[0]) * x.v[0] + (E[1] - x.a[1]) * x.v[1]; if (r) gap = Math.max(0, r.p - ve, ve - r.q);
         vt = -sb * ((hiW - ts) + (ref.q - ref.p) / 2) / 2;
       }
-      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, vt, z], dir, { through: ts, receive: ref.t, penetration: 60, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
+      if (J.type === 'corner' && !J.through && !w.exterior) for (const z of zs) A.screw([uFace, vt, z], dir, { through: ts + gap, receive: ref.t, penetration: gap > 15 ? 40 : 60 - gap, type: 'structural_screw_6', label: `corner: wall ${w.id} – wall ${J.other}`, pair: true });
       if (J.type === 'T') {
         // through the plasterboard of the other wall into its backing studs or service battens
         const target = walls.find((x) => x.id === J.other), tm = target && members.get(target.id);
@@ -382,51 +417,14 @@ function joints(h, axesOf, members) {
         const gyp = -J.ext() - Math.max(...[...tm.framed.keys()].map((l) => l.q));   // finished face − face of the framing
         const zRows = behind.filter((m) => m.role === 'batten').map((m) => (m.z0 + m.z1) / 2);
         const zt = [...new Set(zRows.length ? zRows.filter((z) => z > 200 && z < H - 200) : zs)].slice(0, 4);
-        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-25, 25]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: 'structural_screw_6', label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
+        // either side of the middle, where both sides meet a stud: under a wall of studs of 120 the backing studs stand further apart
+        const P = e === 0 ? w.a : w.b, uT = (v) => (P[0] + w.v[0] * v - target.a[0]) * target.u[0] + (P[1] + w.v[1] * v - target.a[1]) * target.u[1];
+        const meets = (v) => behind.some((m) => m.role !== 'batten' && m.z1 - m.z0 > m.u1 - m.u0 && uT(v) > m.u0 + 5 && uT(v) < m.u1 - 5);
+        const off = zRows.length ? 25 : Array.from({ length: Math.floor((ref.t / 2 - 40) / 5) + 1 }, (_, i) => 25 + 5 * i).find((v) => meets(v) && meets(-v)) ?? 25;
+        for (const z of zt) for (const v of zRows.length && zt.length > 2 ? [0] : [-off, off]) A.screw([uFace, v, z], dir, { through: ts + Math.max(0, gyp), receive: 45, penetration: 40, type: ['structural_screw_6', 'structural_screw_5'], label: `wall ${w.id} – wall ${J.other} (through the plasterboard)` });
       }
     }
   }
-}
-
-/** The build sequence of a house, phase by phase (practice: AMA Hus, Svenskt Trä; the order a builder follows). */
-function buildSteps(h) {
-  const { b, project } = h, B = project.building, ext = h.walls.find((w) => w.exterior)?.bu, tie = !!h.levels?.[1]?.tie, ct = !!(h.ceilingTie ?? h.levels?.[1]?.ceilingTie), rb = B.roof.structure === 'ridge_beam' || tie;
-  const service = ext?.layers.some((l) => l.kind === 'frame' && l.role === 'service');
-  // the space outside a header is hard to reach from the inside once the wind barrier is on
-  const lists = [...h.openings.values()].flat(), sand = lists.some((o) => o.header?.sandwich), packed = lists.some((o) => o.exterior && o.header && o.header.kind !== 'flat' && !o.header.sandwich);
-  const pocket = !project.heated ? '' : `${sand ? 'the headers of the outer walls as a sandwich – the outer plank, the mineral wool pressed against it without a gap, then the inner plank or planks, screwed through the top plate and the king studs; ' : ''}${packed ? 'press the mineral wool into the space outside a header with its planks together now, or push it up behind it from the inside later, from the gap under it, before the inner layers: check that no gap is left; ' : ''}keep the wool dry (cover the wall until the roof is on); `;
-  b.step(`Walls: build each wall flat on the slab from its wall drawing (sheets K) – bottom plate on a sill sealer (syllisolering), studs at the marked positions, king and jack studs, headers and sills; square it (equal diagonals); ${pocket}sheath the outside with the wind barrier (joints on studs; its edges at the spacing of the racking calculation: plasterboard and wind barrier board c/c 200, OSB c/c 150 or 100, the field c/c 300), raise, plumb and brace; anchor bolts through the bottom plate at ≤ ${h.rules.framing.house.anchor_spacing_mm} c/c; corner and T-junction screws as drawn.`);
-  if (h.floorBeams?.length) b.step(`Beam under the joists (bärlina): the posts on their post bases over the pads, plumb and braced for the time being, the limträ beam on them with angle brackets and screws, its top ${h.floorBeams.some((q) => q.hidden) ? 'level with the joists that hang in it' : 'level with the top plates'}.`);
-  if (h.floor) b.step(`Intermediate floor (mellanbjälklag): squash blocks under the posts of the ridge beam, rim joists on the top plates, joists 45 × ${h.floor.depth} at c/c ${h.floor.spacing} (butt joints over the carrying walls with nailing plates), ${h.floor.stairs ? 'the stairs opening with its växlar in joist hangers, a temporary guard around it, ' : ''}sound insulation between the joists, ${h.floor.board} mm floor chipboard glued and screwed; then the walls of the upper storey on the floor, as the walls below${h.levels?.[1]?.knee ? ' – knee walls, and the interior walls cut to the sloping ceiling after the rafters are up' : ''}.`);
-  b.step(ct
-    ? `Roof: the ceiling joists first (they are the ties: no joist cut or left out later) on the eaves walls and the load-bearing walls along the ridge, butt joints over a wall with nailing plates on both faces, edge joists on the gable walls, eaves blocking${(h.ceilingTie ?? h.levels?.[1]?.ceilingTie)?.footPost ? `, a stub post (kortling) on each joist over the wall plate, its top bevelled along the rafter, with a plywood gusset glued and nailed on both faces to the post and the joist (the nails on the grid of the drawing with the nail patterns)` : (h.ceilingTie ?? h.levels?.[1]?.ceilingTie)?.foot ? `, a heel block 45 × ${(h.ceilingTie ?? h.levels?.[1]?.ceilingTie).foot} on each joist end with nailing plates on both faces` : ''}; then the rafter pairs ${(h.ceilingTie ?? h.levels?.[1]?.ceilingTie)?.footPost ? 'on the stub posts – the gussets nailed on up over the rafter foot' : 'on the joist ends – foot on the bevel with nailing plates (hålplåt) on both faces'}, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns${B.roof.collar ? ', the collar ties bolted to the rafters and the collar brace' : ''}, temporary bracing until the boarding is on; the gable studs on the edge joists.`
-    : tie && B.roof.structure === ATTIC
-    ? 'Roof: order the attic trusses (vindsstolar) from the truss maker with the truss order (span, pitch, room, loads) and check the drawing against this one before the walls are built; lift them on with a crane, doubled beside the stairs opening, plumb and braced as the truss maker prescribes, an anchor at every bearing; then the header and tail joists of the opening, the eaves blocking, the floor boards, the gable walls with their loose rafters and the knee walls.'
-    : tie
-    ? `Roof: the floor of the upper storey first (it is the tie: no joist cut or left out), the gable walls of the upper storey up to the rafters; then the rafter pairs on the joist ends – foot on the bevelled joist end (heel) with nailing plates (hålplåt) on both faces, the pair joined at the ridge with one on each face, the anchor nails as on the drawing with the nail patterns, temporary bracing until the boarding is on; the knee walls after the roof.${h.levels?.[1]?.roofWindows?.length ? ' A roof window: the two headers between the rafters of its bay, plumb, screwed through the rafters; the window and its flashing with the roofing, the vapour barrier collar taped to the ångspärr, the lining (smyg) plumb at the top and level at the bottom.' : ''}`
-    : rb && B.roof.purlins > 0
-    ? `Roof: posts, the limträ ridge beam and the purlins (åsar) on their supports${B.roof.purlinMaterial === 'solid' && B.roof.shape !== 'mono' ? ' – each purlin of planks of 45 on edge screwed together on the ground first, in two rows as drawn' : ''} (check the bearings, joints over the posts), ${B.roof.seat === 'notch' ? 'rafters notched (hak) on the top plate and over the purlins, on the ridge beam without a notch' : 'rafters on their bevelled seats on the top plate, on the purlins and the ridge beam – a bevelled wedge over each purlin (no notch)'}, butt joints over a purlin with a nailing plate each side – screwed as drawn; gable framing.`
-    : rb
-    ? `Roof: posts and the limträ ridge beam on their supports (check the bearings), rafters ${B.roof.seat === 'notch' ? 'notched (hak) on the wall plate and' : 'on their bevelled seats on the wall plate and'} on the beam, with the anchors and screws as drawn${B.roof.collar ? '; the collar ties under the ridge beam, one beside each rafter pair, bolted to both rafters as drawn (drill through both, washers under head and nut), the flat ceiling under them' : ''}; gable framing.`
-    : B.roof.structure === 'site_truss'
-    ? `Roof: the truss drawing checked by the structural engineer first; build a jig on a flat floor (blocks on the outline of the truss drawing), cut all members to the cut list, lay each truss in the jig, glue and nail the plywood gussets on one face, turn it and do the other face (nails staggered, the number per member end as drawn); stack the trusses flat and dry. Lift them on, set them at c/c 600, plumb and brace them (temporary bracing, then diagonal bracing under the råspont), a truss anchor at every bearing${B.roof.trussSupport === 'interior' ? ' – also on the interior support, where the bottom chord bears on the top plate of the wall (the wall is load-bearing and stands before the trusses go on)' : ''}; the gable trusses on the gable walls.`
-    : B.roof.shape === 'hip'
-    ? 'Roof: order the trusses of the hip roof from the truss maker with the truss order (span, pitch, loads); set the girder truss of each hip first, plumb and braced, then the trusses between them, the jack trusses from the end walls in their joist hangers on the girder, the hip rafters from the corners to the ridge and the short jacks against them; a truss anchor at every bearing, two at the girders; temporary and permanent bracing as the truss maker prescribes.'
-    : 'Roof: order the trusses from the truss maker with the truss order (span, pitch, loads); lift them on, set them at the marked spacing, plumb and brace them (temporary and permanent diagonal bracing as the truss maker prescribes), a truss anchor at every bearing.');
-  if (tie) dormerSteps(b, h.levels?.[1]?.dormers ?? []);
-  b.step(`Weather-tight: råspont on the ${rb || ct ? 'rafters' : 'trusses'}, underlay, counter battens and battens, ${B.roof.covering.replace(/_/g, ' ')}, ridge, fascia and barge boards, eaves ventilation${h.drained ? '; the gutter brackets (rännkrokar) before the covering, gutters and downpipes after it' : ''}; then the windows and doors in the openings (wedges, frame screws, sealing strip, flashing) – the house is closed before the insulation goes in.`);
-  if (claddingKind(h.project) === 'battens') b.step('Cladding: level nailing battens (spikläkt) 28 × 70 c/c 600 on the wind barrier, screwed into every stud, one 100–150 mm from every end of the boards; an insect mesh at the bottom of the cavity; the bottom boards standing, heartwood side out, one nail in every batten; then the cover battens (lockläkt) over the joints, nailed between the boards; corner boards, window and door trims; seal and paint every sawn end.');
-  if (claddingKind(h.project) === 'battens' && b.quantities.has('facade_flashing')) b.step('Level joint in the cladding, at the foot of the storey or gable above: saw the ends slanting outwards, a drip flashing falling at least 14° outwards over the lower boards and up behind the upper ones under the wind barrier lap, the upper boards 25 mm clear of it; the end grain sealed.');
-  else b.step('Cladding: cavity battens on the studs over the wind barrier, the boards lying, from the bottom up with an insect mesh at the bottom of the cavity, corner boards, window and door trims; paint or stain.');
-  b.step(`Insulation and vapour barrier: mineral wool in the walls without gaps, the vapour barrier (ångspärr) on the warm side with taped laps and sealed penetrations, lapped onto the ceiling barrier${service ? ', then the service cavity (installationsskikt) battens with insulation – cables and boxes go here, not through the barrier' : ''}.`);
-  b.step(ct ? 'Ceiling: vapour barrier under the ceiling joists, ceiling battens (glespanel), plasterboard; wind deflectors (vindavledare) between the rafters at the eaves, then the loose-fill on the ceiling by the installer (under the loft floor too), the eaves vents kept open.' : rb ? 'Sloping ceiling: insulation between the rafters with the ventilated gap above, vapour barrier, battens, plasterboard.' : 'Ceiling: vapour barrier under the trusses, ceiling battens (glespanel), plasterboard; loose-fill insulation in the attic by the installer, eaves vents kept open.');
-  for (const t of b.insideSteps) b.step(t);
-  if (h.fittingsStep) b.step(h.fittingsStep);
-  if (h.electricalStep) b.step(h.electricalStep);
-  const F = h.floor?.flight;
-  if (F) b.step(`Stairs (trappa), after the plasterboard and before the flooring: cut the two limträ stringers ${F.stringer.section.replace('x', ' × ')} from the stair drawing (level cut on the floor, plumb cut at the top), mark the treads at ${F.rise.toFixed(1)} mm rise and ${F.going} mm going on their inside, glue and screw the cleats; set the stringers in the opening (angle brackets to the header and the floor), then the treads ${F.tread.t} × ${Math.round(F.tread.depth)} from the bottom up, screwed from below, and the child-safety strips; railing and handrail last. Check the rise from the finished floors first.`);
-  if (heatedFloors(h).includes('timber')) b.step('Floor heating on the timber floor, when the house is dry and weather-tight: sweep the grooves of the floor chipboard, press the aluminium plates and then the pipes into them to the floor heating plan, each loop in one piece, through the doorways only; mark and photograph the pipes; the installer connects the manifold and pressure-tests the loops (SS-EN 1264-4) before the floor covering lies on them.');
-  b.step('Finishing: plasterboard on the walls (joints on studs, two layers where fire or wet rooms ask for it), interior doors, wet rooms by a certified installer (Säker Vatten / BKR), the electrical installation by an authorised electrician (see home_electrical_plans).');
 }
 
 /**
@@ -449,7 +447,7 @@ function houseUnits(h) {
     const heated = h.project.heated;
     // a window or door marked fire-rated (fire.js, a wall nearer than 8 m to another building) is bought as one
     const fire = o.exterior && sourceOf(h.project, o.id)?.fireRated && (o.kind === 'window' ? 'window_fire_ei30' : 'door_fire_ei30');
-    const id = fire || (o.product ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house'));
+    const id = fire || (o.product ?? h.saunaDoors?.get(o.id) ?? (o.kind === 'window' ? (heated ? 'window_house' : 'window_unheated') : !o.exterior ? 'door_interior' : !heated ? 'door_unheated' : o.width >= 1500 ? 'patio_door' : 'door_house'));
     b.unit(id, w, ht, `${o.id} in wall ${wid}`);
     if (o.product !== 'garage_door') b.item('unit_packer', 1, 'round every window and door frame');
     if (o.exterior) openingTrim(b, h.rules.framing, o, o.width, Math.round(o.height), heated);
@@ -466,7 +464,7 @@ const rules0 = (h) => h.rules.framing.house;
 
 /** What the views need: the plane of each wall, the reference frame extents, openings, depths, rooms. */
 function layout(h, axesOf, slabInfo, roof, top = h) {
-  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, loadBearing = {}, lengths = {}, refLayer = {}, storeyOf = {};
+  const wallAxes = {}, frames = {}, openings = {}, spans = {}, exterior = {}, loadBearing = {}, racking = {}, lengths = {}, refLayer = {}, storeyOf = {};
   const levels = h.levels ?? [h];
   for (const [k, lv] of levels.entries()) for (const w of lv.walls) {
     const A = axesOf[w.id];
@@ -479,14 +477,15 @@ function layout(h, axesOf, slabInfo, roof, top = h) {
     spans[w.id] = [Math.min(...w.layers.map((l) => l.p)), Math.max(...w.layers.map((l) => l.q))];
     exterior[w.id] = w.exterior;
     loadBearing[w.id] = !!(w.exterior || w.loadBearing);
+    racking[w.id] = lv.racking?.[w.id];
     lengths[w.id] = w.len;
   }
   const xs = h.outline.map((p) => p[0]), ys = h.outline.map((p) => p[1]);
   const rects = roof.rects;
   const roofOutline = rects.length ? [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.y0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.y1))] : null;
   // the storeys: base, wall height, walls and rooms (the plan of each storey is drawn on its own)
-  const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
+  const storeys = levels.map((lv, k) => ({ z: lv.z ?? 0, H: lv.H, outline: lv.outline, walls: lv.walls.map((w) => w.id), rooms: k ? lv.rooms : h.project.building.rooms, stairs: k && h.floor?.stairs ? lv.src.stairs : null, knee: !!lv.knee, band: usableBand(lv, h.project.building.roof ?? {}, h.rules.framing.house.rooms?.usable_height_mm ?? 1900), dormers: dormerFloors(lv, h.project.building.roof ?? {}) }));
   // OSB on some of the exterior walls only (wall.sheathing)
   const outer = levels.flatMap((lv) => lv.walls.filter((w) => w.exterior && w.bu.heated)), braced = outer.filter((w) => w.layers.some((l) => l.bracing)).map((w) => w.id);
-  return { kind: 'house', fittings: h.fittings ?? [], floorBeams: (h.floorBeams ?? []).map(({ id, name, at, posts, post, width, depth, hidden, z0 }) => ({ id, name, at, posts, post: [post.width, post.depth], width, depth, hidden, clear: Math.min(h.H, z0) })), sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, solar: roof.solar ?? null, terraces: h.terraces ?? [], roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), leans: (h.leans ?? []).map((L) => L.plan).filter(Boolean), roofWindows: (roof.roofWindows ?? []).map(({ id, size, poly, sill }) => ({ id, size, poly, sill })) };
+  return { kind: 'house', wallJoints: wallJoints(h), ...(h.terrain ? { ground: h.terrain } : {}), fittings: h.fittings ?? [], floorBeams: (h.floorBeams ?? []).map(({ id, name, at, posts, post, width, depth, hidden, z0 }) => ({ id, name, at, posts, post: [post.width, post.depth], width, depth, hidden, clear: Math.min(h.H, z0) })), sheathed: braced.length < outer.length ? braced : [], storeys, storeyOf, heating: h.heating ?? [], ceilings: h.ceilings ?? [], floor: h.floor ? { z: h.floor.z0, depth: h.floor.depth, board: h.floor.board, spacing: h.floor.spacing } : null, length: Math.max(...xs) - Math.min(...xs), depth: Math.max(...ys) - Math.min(...ys), zF: 0, zTop: (top.z ?? 0) + top.H, frames, openings, wallAxes, spans, exterior, loadBearing, racking, lengths, outline: h.outline, rooms: h.project.building.rooms, slab: slabInfo, roofOutline, roofRects: rects, roofFrame: roof.frame ?? [], loftHatch: roof.hatch ? { hatch: roof.hatch.hatch, U: h.rules.framing.house_roof.loft.hatch.U, ladder: roof.hatch.ladder, free: roof.hatch.free, rails: roof.hatch.rails ?? [], storey: levels.length - 1 } : null, railingPost: h.floor?.railing?.detail ?? roof.hatch?.post ?? null, stairsRails: h.floor?.railing?.lines ?? [], loftFloor: roof.loftFloor ?? [], trusses: roof.trussDrawings ?? [], holdDowns: levels.flatMap((lv) => lv.holdDowns ?? []), eavesDetail: roof.eavesDetail ?? null, eavesFinish: roof.eavesFinish ?? null, drainage: roof.drainage ?? null, solar: roof.solar ?? null, terraces: h.terraces ?? [], roofSafety: roof.safety ?? null, stove: h.stove ?? null, services: h.services ?? null, wetRooms: h.wetRooms ?? null, saunas: h.saunas ?? [], sauna: h.rules.framing.house.sauna, stairs: h.floor?.flight ?? null, zRidge: roof.ridgeHeight, refLayer, groundZ: slabInfo?.zGround ?? -rules0(h).floor_above_ground_mm, existing: h.existing.map((w) => ({ id: w.id, a: w.a, b: w.b, v: w.v })), leans: (h.leans ?? []).map((L) => L.plan).filter(Boolean), roofWindows: (roof.roofWindows ?? []).map(({ id, size, poly, sill }) => ({ id, size, poly, sill })) };
 }

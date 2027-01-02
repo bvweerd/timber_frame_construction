@@ -46,4 +46,5 @@ lines with a thickness in metres (y down), this app keeps the outside of the fra
 When a ported module changes in Buildplans, port the change here and update this table.
 
 Deliberate difference (2026-12-22): the shopping list of the shed also has the anchor nails of its angle brackets and the
-frame screws of its windows and doors (`generate/fixings.js`); its framing is unchanged.
+frame screws of its windows and doors (`generate/fixings.js`); its framing is unchanged. Since 2026-12-31 also the wind (`generate/shedwind.js`):
+steel straps behind the cladding and on the top plates, uplift straps and concrete pads under the piers. They are shapes and items, not parts, so the framing stays equal to Buildplans'.

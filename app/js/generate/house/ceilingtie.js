@@ -9,11 +9,12 @@
 // depth there – or a stub post (*kortling*) on each joist over the wall plate (footpost.js), free of the overhang. Sizing: the joists for the ceiling, the insulation and a storage loft (EN 1995-1-1 6.1, deflection),
 // with the thrust of the rafters in tension and bending (6.2.3, in tieroof.js). Practice: Svenskt Trä Träguiden
 // (sparrtak, kallvind), AMA Hus; the engineer checks the heel and the joists as ties.
+import { joistWeight } from './loadpath.js';
 import { beamParts } from './floorbeam.js';
 import { flatCeiling } from './loftladder.js';
 import { sizeMember } from '../../structure/members.js';
 import { lineLoad } from '../../structure/loads.js';
-import { spacedPositions } from '../common.js';
+import { spacedPositions, struct, clsOf, plateOn } from '../common.js';
 import { frameOf, tributary as roofTributary, ofStrip, stripRoof, endClear } from './roofplan.js';
 import { widenForHatch, loftBays, loftConfig, loftKind } from './loft.js';
 import { carryUp } from './eavescladding.js';
@@ -21,13 +22,13 @@ import { rad, norm } from '../../core/geometry.js';
 import { ROLE } from '../../core/roles.js';
 import { placePlate, share } from './nailplates.js';
 import { buildFootPost, gussetArea } from './footpost.js';
+import { percentOf } from '../../core/rounding.js';
 
 /** The longest joist piece of 45 × d between butt joints: the usual stock, or the long lengths where they exist. */
 const jointLength = (cat, d) => {
   const sec = `45x${d}`, long = cat.findSection(sec, ['structural_long']) ? cat.maxLengthOf('structural_long', sec) : 0;
   return Math.max(cat.maxLengthOf('structural', sec), long) - 2 * cat.endTrim - cat.kerf;
 };
-const struct = (d) => ({ kind: 'solid', width: 45, depth: d, section: `45x${d}`, groups: ['structural'], cls: 'C24' });
 
 /** The inside face of the exterior walls: how far in from the outline (mm). */
 const insideFace = (h) => Math.max(0, ...h.walls.filter((w) => w.exterior).flatMap((w) => w.layers.map((l) => l.q)));
@@ -64,9 +65,15 @@ export function sizeCeiling(h) {
     if (hs.hatchPlace) h.hatchPlace = hs.hatchPlace;
     return { ...fl, strip: s.id };
   });
-  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), floor: p.floor || q.floor }));
+  h.lineLoads = (w) => loads.map((f) => f(w)).reduce((p, q) => ({ G: Math.max(p.G, q.G), Q: Math.max(p.Q, q.Q), solar: Math.max(p.solar ?? 0, q.solar ?? 0), roof: Math.max(p.roof, q.roof), own: Math.max(p.own, q.own), floor: p.floor || q.floor }));
   const span = (s) => s.c1 - s.c0, wide = h.strips.reduce((p, q) => (span(q) > span(p) ? q : p));
   return { ...parts.find((x) => x.strip === wide.id), parts };
+}
+
+/** Half of the longest end span (m) of the joists on eaves wall w: of all of them, and of those with the storage floor on them. */
+function endSpans(F, s, joists, w) {
+  const c = F.ac(w.a)[1], i = Math.abs(c - s.c0) < 1 ? 0 : Math.abs(c - s.c1) < 1 ? 1 : -1; if (i < 0 || Math.abs(F.ac(w.b)[1] - c) > 1) return [0, 0];
+  return [joists, joists.filter((j) => j.loft)].map((l) => Math.max(0, ...l.map(({ sup }) => (i ? sup.at(-1) - sup.at(-2) : sup[1] - sup[0]) / 2000)));
 }
 
 /**
@@ -120,7 +127,7 @@ function sizeStrip(h) {
   // the joist as tie is checked with the real thrust in tieroof.js
   const D = s.c1 - s.c0, full = lineLoad(S, { g: loads.gRoof, q: loads.snow.s, width: trib, safetyClass: loads.safetyClass });
   const Hd = ((full.uls * D) / 1000) * D / (8 * (D / 2) * tan) * (roof.collar ? 1.4 : 1);
-  const m = S.timber.C24, kmod = S.timber.kmod[loads.serviceClass][S.snow.duration];
+  const kmod = S.timber.kmod[loads.serviceClass][S.snow.duration];
   // the raised foot: the heel block that gives the full loose-fill over the inside face of the eaves walls (it depends
   // on the joist depth: a deeper joist needs a lower block)
   // on stub posts (footpost.js) the rafter tail runs on by itself: the overhang does not limit the rise
@@ -135,7 +142,7 @@ function sizeStrip(h) {
   // outside the plate, with a heel block the thrust at the top of the joist) – as tieroof.js checks it
   const V = (full.uls * (D / 2 + roof.overhang)) / 1000;
   const tieU = (d, r, L) => {
-    const kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp)), ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, Wm = (45 * d * d) / 6, t = (Hd * 1000) / (45 * d) / ft;
+    const m = S.timber[clsOf(h, d)], kh = Math.min(m.kh_max, Math.max(1, (m.kh_ref / d) ** m.kh_exp)), ft = (kmod * kh * m.f_t_0_k) / m.gamma_M, fm = (kmod * kh * m.f_m_k) / m.gamma_M, Wm = (45 * d * d) / 6, t = (Hd * 1000) / (45 * d) / ft;
     const f = footFor(d), e = f ? f / tan : d / tan, Me = V * 1000 * (e / 2), We = (45 * (d + f) ** 2) / 6, xb = CT.block_inside_mm, q = r.load?.uls ?? 0;
     // on stub posts: the couple of the thrust over the tie along its whole length (the widest post: its half bevel; a
     // fifth more, as the thrust here is rough)
@@ -165,7 +172,7 @@ function sizeStrip(h) {
   const pieces = (dd) => !cut(dd, footFor(dd), false).length;
   let pick = null;
   for (const d of roof.ceilingJoist ? [Number(String(roof.ceilingJoist).split('x')[1])] : CT.joist_depths) {
-    const rs = cases.map((x) => ({ x, r: sizeMember({ ...opts(x), candidates: [struct(d)], L: x.L, load: x.load, limit: S.deflection.joist, bearing: 45, support: 'the top plate' }) }));
+    const rs = cases.map((x) => ({ x, r: sizeMember({ ...opts(x), candidates: [struct(d)], L: x.L, load: x.load, limit: S.deflection.joist, bearing: 45, onto: plateOn(h, F.ac, x.worst.sup), support: 'the top plate' }) }));
     const bad = rs.find((y) => !y.r.ok) ?? null, top = bad ?? rs.reduce((p, q) => (q.r.result.utilisation > p.r.result.utilisation ? q : p));
     const tie = rs.reduce((p, q) => ((q.r.load?.uls ?? 0) * q.x.L ** 2 > (p.r.load?.uls ?? 0) * p.x.L ** 2 ? q : p));
     pick = { d, r: top.r, x: top.x, tie };
@@ -187,7 +194,7 @@ function sizeStrip(h) {
   // (on stub posts the joist ends square at the wall line, the post on it)
   const fp = post && foot > 0, e = fp ? 0 : foot > 0 ? foot / tan : d / tan, ej = fp ? 0 : endOf(d, foot), bad = cut(d, foot, true);
   if (bad.length) b.message('error', `Ceiling joists: ${bad.length} joist${bad.length > 1 ? 's' : ''} (at ${bad.slice(0, 4).map((j) => Math.round(F.xy(j.a + 22.5, 0, 0)[ridge === 'x' ? 0 : 1])).join(', ')}${bad.length > 4 ? ' …' : ''}) span${bad.length > 1 ? '' : 's'} from eaves to eaves without a wall under ${bad.length > 1 ? 'them' : 'it'} for a butt joint – a joist is at most ${Math.round(maxL)} mm (stock length) and longer spans than ${Math.round(Lmax)} mm need a wall: put a load-bearing wall along the ridge under them.`, 'roof.ceilingTie');
-  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${Math.round(pick.r.result.utilisation * 100)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them, or a beam on posts (panel of a wall: "Beam instead of a wall").`, 'strength.roof');
+  if (!pick.r.ok) b.message('error', `Strength: ceiling joists – no joist up to 45 × ${d} c/c ${trib} passes over ${Math.round(pick.x.L)} mm${pick.x.lf ? ' under the storage loft' : ''} (${percentOf(pick.r.result.utilisation)} % in ${pick.r.result.governs}); a load-bearing wall along the ridge under them, or a beam on posts (panel of a wall: "Beam instead of a wall").`, 'strength.roof');
   // the walls that carry the joists are load-bearing from now on; their width of ceiling
   const width = new Map(), widthQ = new Map();
   for (const j of joists) for (const [i, c] of j.sup.entries()) {
@@ -201,16 +208,17 @@ function sizeStrip(h) {
     if (!w.loadBearing && !w.beam) b.message('info', `Interior wall ${w.id} carries the ceiling joists (the ties of the rafter pairs): it is load-bearing – its headers and studs are checked with the ceiling${loft ? ' and the storage loft' : ''}.`, 'roof.ceilingTie');
     w.loadBearing = true; w.carriesCeiling = true;
   }
+  const gJ = joistWeight(cat, d, sp);     // the joists themselves
   h.lineLoads = (w) => {
-    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000; return { G: loads.gRoof * t, Q: loads.snow.s * t, solar: loads.gSolar * t, floor: false }; }
+    if (w.exterior) { const t = roofTributary(w, h.strips, roof, rules.framing.roof) / 1000, [we, wl] = endSpans(F, s, joists, w); return { G: loads.gRoof * t + gJ * we + I.g * wl, Q: loads.snow.s * t + I.q * wl, solar: loads.gSolar * t, roof: t, own: t, floor: wl > 0, loft: wl }; }
     const wf = (width.get(w) ?? 0) / 1000, wq = (widthQ.get(w) ?? 0) / 1000;
-    return { G: gC * wf + I.g * wq, Q: I.q * wq, floor: wq > 0 };
+    return { G: (gC + gJ) * wf + I.g * wq, Q: I.q * wq, roof: 0, own: 0, floor: wq > 0 };
   };
-  // what tieroof.js checks the joist as tie with: the case with the largest moment of the ceiling
+  // the joist as tie in tieroof.js: the case with the largest moment of the ceiling
   const g = { a0: s.a0, a1: s.a1, c0: s.c0, c1: s.c1, sup: worst.sup.length > 2 || !joists.some((j) => j.joints.length) ? worst.sup : [s.c0, joists.find((j) => j.joints.length).joints[0], s.c1], joist: pick.tie.r, L: pick.tie.x.L, fits: !bad.length };
   const res = pick.r.result;
-  b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} C24 c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
-  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} C24 c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${Math.round(res.utilisation * 100)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
+  b.strength.push({ kind: 'beam', member: 'Ceiling joists (ties)', section: `45 × ${d} ${pick.r.cls} c/c ${sp}${pick.x.lf ? ', under the storage loft' : ''}`, span: pick.x.L, load: pick.r.load, ok: pick.r.ok, utilisation: res.utilisation, governs: res.governs, checks: res.checks });
+  if (pick.r.ok) b.message('info', `Ceiling joists (ties): 45 × ${d} ${pick.r.cls} c/c ${sp}, longest span ${Math.round(Lmax)} mm, utilisation ${percentOf(res.utilisation)} % (${res.governs}${pick.x.lf ? `, ${Math.round(pick.x.L)} mm under the storage loft` : ''}); ceiling ${gC.toFixed(2)} kN/m²${lb ? `, under the loft (joists ${lb.k0 + 1}–${lb.k1 + 1}) + ${I.g} kN/m² and qk ${I.q} kN/m²` : warm ? `, under the floor of the storage attic (${joists.filter((j) => j.loft).length} of ${joists.length} joists) + ${I.g} kN/m² and qk ${I.q} kN/m²` : ''}.`, 'strength.roof');
   return { F, P, groups: [g], depth: d, spacing: sp, trib, gC, xs, joists, z0: h.H, board: 0, tie: { e }, ej, foot, footPost: fp, need, insideFace: hi, stairs: null, dormers: [], cuts: [], ceiling: true, loft: !!loft };
 }
 
@@ -256,7 +264,7 @@ function buildStrip(h, fl, R) {
   }
   carryUp(h, R, h.strips[0], { name: 'Eaves cladding (over the joist ends)', z0: h.H, z1: h.H + fl.depth + fl.foot, note: 'over the ceiling joist ends along the eaves' });
   b.end();
-  b.infoLine(`Ceiling joists (ties)${fl.strip == null ? '' : `, roof strip ${fl.strip + 1}`}`, `45 × ${d} C24 c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? (fl.footPost ? `raised foot: a stub post (kortling) ${R.footPost.section.replace('x', ' × ')} with plywood gussets on each joist over the wall plate (the rafters ${foot} mm higher over the wall)` : `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)`) : 'the rafter feet on the bevelled joist ends'}`);
+  b.infoLine(`Ceiling joists (ties)${fl.strip == null ? '' : `, roof strip ${fl.strip + 1}`}`, `45 × ${d} ${clsOf(h, d)} c/c ${fl.spacing}, ${fl.joists.length} joists across the house on the eaves walls${fl.joists.some((j) => j.sup.length > 2) ? ' and the walls along the ridge' : ''}, ${fl.joists.reduce((x, j) => x + j.joints.length, 0)} butt joints over walls; ${foot ? (fl.footPost ? `raised foot: a stub post (kortling) ${R.footPost.section.replace('x', ' × ')} with plywood gussets on each joist over the wall plate (the rafters ${foot} mm higher over the wall)` : `raised foot: heel block 45 × ${foot} on each joist end (the rafters ${foot} mm higher over the wall)`) : 'the rafter feet on the bevelled joist ends'}`);
   void CT;
 }
 

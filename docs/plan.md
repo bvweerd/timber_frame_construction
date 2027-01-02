@@ -18,8 +18,8 @@ checks of strength, stability, energy and moisture.
 
 **For** self-builders (*självbyggare*), small builders and anyone who wants a prepared design before hiring a
 *konstruktör*, a *kontrollansvarig* and a builder. **Buildings**: one storey (the reference house), 1½ and two
-storeys, crawl space, annex, garage, extension; the garden shed only proves the port of Buildplans. **Not**:
-more than two storeys, CLT, steel or concrete frames, basements, a supplier's prefab system. **The engineer, the
+storeys, crawl space, unheated basement (*källare*), annex, garage, extension; the garden shed only proves the port of Buildplans. **Not**:
+more than two storeys, CLT, steel or concrete frames, heated basements, a supplier's prefab system. **The engineer, the
 *kontrollansvarig* and the municipality decide**: every output is a planning basis, "checked against rule X", never
 "complies".
 
@@ -32,10 +32,10 @@ more than two storeys, CLT, steel or concrete frames, basements, a supplier's pr
 | *Bygglov* set: plans, four elevations, section, site plan, roof plan, ground section; a document with checklists, areas, draft *kontrollplan* | A-01…A-06, A3, true scale, in Swedish |
 | Construction set: roof and floor framing, build-ups, wall drawings, stair | K-01…, D-01, K-xx |
 | Build sequence | G-01 |
-| Cut list, cutting plan, sheet layout, shopping list per store, costs | tabs Parts, Cutting plan, Shopping list (CSV) |
+| Cut list, cutting plan, shopping list, costs, each as CSV; own prices and own boards | tabs Parts, Cutting plan, Shopping list |
 | Calculations: loads, every member with its checks, racking, anchors, U, energy | tabs Structure and Energy, the calculation report |
 | Checks with rule and source; never silently reverted | tab Checks |
-| Exchange: project JSON and share link, DXF of the plan, the floor format of home_electrical_plans | header buttons |
+| Exchange: project JSON and share link, DXF of the plan, the 3D model as IFC4, the floor format of home_electrical_plans | header buttons, tab Drawing set |
 
 **User flow**: project (type, municipality → snow and wind, heated or not) → floor plan (draw, or import an image,
 PDF or electrical project) → build-ups → roof and foundation → the generators propose → edit (pins survive every

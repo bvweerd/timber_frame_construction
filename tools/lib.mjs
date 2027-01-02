@@ -14,7 +14,7 @@ export const project = await imp('app/js/core/project.js');
 export const { run } = await imp('app/js/analysis/index.js');
 
 export const cat = new Catalog(read('catalog/timber_se.yaml'), read('catalog/fasteners_se.yaml'), read('catalog/materials_se.yaml'));
-export const rules = { framing: read('rules/framing.yaml'), buildingTypes: read('rules/building_types.yaml'), structure: read('rules/structure.yaml'), buildUps: read('rules/buildups.yaml'), climate: read('rules/climate.yaml'), physics: read('rules/physics.yaml'), permit: read('rules/permit.yaml'), budget: read('rules/budget.yaml'), services: read('rules/services.yaml'), deliveries: read('rules/deliveries.yaml') };
+export const rules = { framing: read('rules/framing.yaml'), buildingTypes: read('rules/building_types.yaml'), structure: read('rules/structure.yaml'), buildUps: read('rules/buildups.yaml'), climate: read('rules/climate.yaml'), physics: read('rules/physics.yaml'), permit: read('rules/permit.yaml'), budget: read('rules/budget.yaml'), services: read('rules/services.yaml'), deliveries: read('rules/deliveries.yaml'), carbon: read('rules/carbon.yaml') };
 
 /** Reproducible random generator (mulberry32). @param {number} seed */
 export function rng(seed) {
@@ -30,6 +30,8 @@ export function rng(seed) {
 export function purlinHouse(n = 1) {
   const p = project.referenceHouse(), B = p.building;
   Object.assign(B.roof, { structure: 'ridge_beam', purlins: n, ridge: 'y' });
+  // the interior walls end free under the sloping ceiling: they do not brace (walltops.js freeTops)
+  B.sheathing = 'osb';
   B.openings.find((o) => o.id === 'd2').centre = 1600;
   return p;
 }
@@ -76,9 +78,12 @@ export function gableDormerHouse() {
 export function steppedPurlinHouse() {
   const p = project.lGableHouse(), B = p.building, W = (id) => B.walls.find((w) => w.id === id);
   p.name = 'L-shaped house, stepped roof strips on purlins';
+  B.sheathing = 'osb';   // the sheets of wall west are cut at its windows: the wind barrier alone reaches 108 %
   Object.assign(B.roof, { lRoof: 'stepped', structure: 'ridge_beam', purlins: 1 });
+  B.sheathing = 'osb';                                                         // as purlinHouse
   W('east').b = [6000, 7000]; W('north2').a = [6000, 7000]; W('north2').b = [-1000, 7000]; W('wing').a = [-1000, 7000];
   B.openings = B.openings.filter((o) => o.wall !== 'wing' && o.id !== 'w9');
+  B.openings.find((o) => o.id === 'd3').centre = -100;   // clear of the free-standing post at the step, 1 m in front of the wall
   for (const r of B.rooms ?? []) r.poly = r.poly.map(([x, y]) => [x, Math.min(y, 7000)]);
   return p;
 }
@@ -129,6 +134,8 @@ export function tieTwoStorey() {
 export function monoRafterHouse(roof = {}) {
   const p = project.referenceHouse();
   p.building.roof = { ...p.building.roof, shape: 'mono', structure: 'ridge_beam', pitch: 14, ridge: 'y', ...roof };
+  p.building.sheathing = 'osb';   // the wind on its high wall (stability.js)
+  if (p.building.roof.pitch > 20) p.site = { ...p.site, windSpeed: 21 };       // the higher the wall, the more wind; the interior walls end free under the slope
   return p;
 }
 
@@ -141,5 +148,16 @@ export function halfTieL() {
   addStorey(B, { knee: true, wallHeight: 1200 });
   B.storeys[0].walls.push(wall('j1', [0, 0], [0, 5600]));
   B.storeys[0].dormers = [{ id: 'dk', wall: 'e02', centre: 3000, width: 2280, window: { width: 600, height: 700, sill: 800 } }, { id: 'rw', type: 'roofWindow', wall: 'e02', centre: -3000 }];
+  return p;
+}
+
+/** The reference house with a sauna of W × D mm (between the wall lines) in the front corner of bedroom 2, its door from the bathroom. */
+export function withSauna(/** @type {any} */ set = null, W = 2200, D = 2300) {
+  const p = project.referenceHouse(), B = p.building, bed = B.rooms.find((r) => r.id === 'r4'), x = 2000 + W, y = -5000 + D;
+  bed.poly = [[x, -5000], [6000, -5000], [6000, 0], [2000, 0], [2000, y], [x, y]];
+  B.walls.push({ id: 's1', a: [2000, y], b: [x, y], exterior: false }, { id: 's2', a: [x, -5000], b: [x, y], exterior: false });
+  B.rooms.push({ id: 'rs', name: 'Sauna', type: 'sauna', poly: [[2000, -5000], [x, -5000], [x, y], [2000, y]], ...(set ? { sauna: set } : {}) });
+  B.openings.find((o) => o.id === 'w3').centre = 5100;
+  B.openings.push({ id: 'ds', wall: 'i4', kind: 'door', centre: -1700, width: 800, height: 2000, sill: null, header: 'auto', hinge: 'left' });
   return p;
 }

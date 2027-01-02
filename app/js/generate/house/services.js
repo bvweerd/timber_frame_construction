@@ -14,6 +14,7 @@ import { ventilation } from './ducts.js';
 import { risers } from './risers.js';
 import { cooker } from './cooker.js';
 import { outdoorUnit } from './outdoorunit.js';
+import { groundNear } from './slope.js';
 
 /** @param {any} h ground storey @param {any} R the roof @param {any} L the layout so far */
 export function services(h, R, L) {
@@ -88,12 +89,14 @@ function techRoom(h, S, rooms) {
 const WAY = { n: 'the back of the plan', e: 'the right', s: 'the front of the plan', w: 'the left' };
 
 function report(h, V, { sew, wat, air, shafts }) {
-  const { b } = h, ground = h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm, crawl = h.foundation?.kind === 'crawl';
+  const { b } = h, ground = h.terrain && sew ? Math.round(groundNear(h, sew.out)) : h.foundation?.zGround ?? -h.rules.framing.house.floor_above_ground_mm, crawl = h.foundation?.kind === 'crawl';
   if (sew) b.message('info', `Sewage: a main Ø${V.sewer.main_mm} under the floor to ${WAY[sew.side]}, fall ${Math.round(V.sewer.fall * 1000)} mm per m, branches at 45°. At the facade its underside lies ${Math.round(-sew.zEnd)} mm below the finished floor, ${Math.round(ground - sew.zEnd)} mm below the ground: check that level against the connection of the municipality before you dig.`, 'services');
-  if (sew && crawl) b.message('info', 'Pipes in a crawl space: insulate the sewage pipe, and keep tap water out of the cold space (Säker Vatten 2026:1 B4.1.8): in the insulated floor on the warm side, the service with a heating cable.', 'services.frost');
+  if (sew && h.cellar) b.message('info', 'Pipes in an unheated basement: the sewer hangs under the timber floor with its fall and goes down along the wall and out through a sealed sleeve; insulate it, and keep tap water in the insulated floor on the warm side or insulate it and add a heating cable (Säker Vatten 2026:1 B4.1.8). Mind the headroom under the pipe.', 'services.frost');
+  else if (sew && crawl) b.message('info', 'Pipes in a crawl space: insulate the sewage pipe, and keep tap water out of the cold space (Säker Vatten 2026:1 B4.1.8): in the insulated floor on the warm side, the service with a heating cable.', 'services.frost');
   if (wat) b.message('info', `Water: a manifold in ${wat.room}, from there one pipe in pipe without joints to each of the ${wat.runs.length} taps, ${Math.round(wat.length / 1000)} m together. An authorised plumber (Säker Vatten) does the work.`, 'services.water');
   if (shafts.length) b.message('info', `Pipe shafts: ${shafts.length}, where pipes go up through a room: studs 45 × 45, mineral wool against the sound and plasterboard; a hatch at every access point. Keep them out of the shower zone.`, 'services.shaft');
   if (air) b.message('info', `Ventilation: about ${Math.round(air.total)} l/s for ${Math.round(air.area)} m². The flows are an estimate: the ventilation contractor designs and balances the system, and an inspection (OVK) comes before use.`, 'services.air');
-  b.step(`Pipes under the floor, before the insulation: the sewage main and its branches to the plan, bedded in sand with a fall of ${Math.round(V.sewer.fall * 1000)} mm per m, the water service in its protective pipe; tested and photographed before they are covered.`);
-  b.step('Pipes and ducts inside: the stack and the vent, the tap water from the manifold, the ventilation ducts before the insulation of the ceiling; every passage through the vapour barrier, the underlay and the wind barrier sealed with its own collar. Then the pipe shafts.');
+  // on a slab they are in the ground: groundwork.js writes that step, before the pour
+  if (crawl) b.step('pipes_crawl', `Pipes under the floor, when the joists lie and before the floor is closed: the sewage main and its branches to the plan with a fall of ${Math.round(V.sewer.fall * 1000)} mm per m, hung from the joists and insulated, out through the foundation wall; the water service in its protective pipe with its heating cable, the tap water between the joists on the warm side; tested and photographed before they are covered.`);
+  b.step('pipes_inside', 'Pipes and ducts inside: the stack and the vent, the tap water from the manifold, the ventilation ducts before the insulation of the ceiling; every passage through the vapour barrier, the underlay and the wind barrier sealed with its own collar. Then the pipe shafts.');
 }

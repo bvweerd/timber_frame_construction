@@ -25,6 +25,7 @@ export function consumers(h, L, furniture, axesOf) {
   for (const F of h.heating ?? []) if (F.manifold?.at) add({ key: `floorheating:${F.storey}`, label: 'Floor heating manifold', w: W.floor_manifold }, F.manifold.at, F.storey, Z.manifold);
   for (const t of H?.towels ?? []) if (t.kind !== 'water') add({ key: t.id, label: 'Towel radiator', w: h.rules.services.heating.towel.element_w, appliance: 'towel_radiator' }, t.at, t.storey, Z.towel, { wall: t.wall, aside: t.len / 2 - 50 });
   if (H?.electric) groups(H.radiators, V.group_w).forEach(([x, n]) => add({ key: x.id, label: 'Electric radiator', w: x.w, appliance: 'radiator', circuit: `Heating ${n}` }, x.at, x.storey, Z.radiator, { wall: x.wall, aside: h.rules.services.heating.electric.length_mm / 2 }));
+  for (const x of h.saunas ?? []) if (x.heater) add({ key: `sauna:${x.id}`, label: 'Sauna heater', w: x.heater.kw * 1000, circuit: 'Sauna' }, x.heater.at, x.storey, x.heater.z);
   s.power = { points: out, outdoorUnit: outdoorUnit(heating), fixtures: fixtures(s, furniture) };
 }
 

@@ -34,7 +34,7 @@ export function nailers(h, w, A, l, opens, frame, behind, H = h.H, z00 = 0) {
     if (hits > 1) return out;
     const along = (x0, x1, at, receive) => { const n = Math.max(2, Math.ceil((x1 - x0) / 600)), had = out.length; for (let i = 0; i < n; i++) { const u = x0 + ((i + 0.5) * (x1 - x0)) / n, y = at(u); if (y != null) out.push([u, y, receive]); } return out.length > had; };
     const flat = on.filter((m) => !upright.includes(m)).map((m) => ({ m, x0: Math.max(m.u0, p), x1: Math.min(m.u1, q) })).filter((r) => r.x1 - r.x0 > 60);
-    if (!flat.some(({ m, x0, x1 }) => along(x0, x1, (u) => { const y = span(m, u); return y && (y[0] + y[1]) / 2; }, frame.t)) && (z > h.H || z < 0)) along(p, q, () => z, 45);
+    if (!flat.some(({ m, x0, x1 }) => along(x0, x1, (u) => { const y = span(m, u); return y && (y[0] + y[1]) / 2; }, frame.t)) && (w.top ? z < 0 : z > h.H || z < 0)) along(p, q, () => z, 45);
     return out;
   };
   const done = [];

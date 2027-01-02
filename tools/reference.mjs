@@ -57,9 +57,9 @@ const count = (keys) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new
 const theirs = await gardenHouse();
 const ours = run(project.gardenShed(), cat, rules);
 // the garden house builds the joinery (door, windows) last; its door leaf reuses names like "Bottom rail", so compare only the
-// parts made before it (up to the last corner board)
+// parts made before it (up to the last corner board) – and the bargeboards, which go on after the corner boards since January 2027
 const lastShell = theirs.parts.map((d) => NAMES[d.name]).lastIndexOf('Corner board side');
-const A = count(theirs.parts.slice(0, lastShell + 1).filter((d) => NAMES[d.name]).map((d) => key(NAMES[d.name], d.section, d.length, [...d.lower, ...d.upper])));
+const A = count(theirs.parts.filter((d, i) => NAMES[d.name] && (i <= lastShell || /^Barge /.test(NAMES[d.name]))).map((d) => key(NAMES[d.name], d.section, d.length, [...d.lower, ...d.upper])));
 const B = count(ours.model.parts.map((d) => key(d.name, d.section, d.length, [...d.bottom, ...d.top])));
 const diff = [];
 for (const k of new Set([...A.keys(), ...B.keys()])) if ((A.get(k) ?? 0) !== (B.get(k) ?? 0)) diff.push(`  ${k}: Buildplans ${A.get(k) ?? 0}, here ${B.get(k) ?? 0}`);

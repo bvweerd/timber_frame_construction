@@ -25,13 +25,14 @@ const DEF = {
   // floors and foundations
   joist: L.framing, floorBeam: L.framing, ceilingJoist: L.framing, edgeJoist: L.framing, rimJoist: L.framing, beam: L.framing, sillPlate: L.framing, floorBoard: L.floor,
   tailJoist: L.framing, trimmerJoist: L.framing, headerJoist: L.framing, edgeHeader: L.framing,
-  dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing,
+  dormerFloorHeader: L.framing, eavesBlocking: L.framing, squashBlock: L.framing, plateNoggin: L.framing, floorBlocking: L.framing,
   // roof
   rafter: L.framing, dormerRafter: L.framing, shortRafter: L.framing, upperHeader: L.framing, cheekStud: L.framing,
   collar: L.framing, collarBrace: L.framing, heelBlock: L.framing, tie: L.framing, ridgeBeam: L.framing, purlin: L.framing, ridgePost: L.framing, leanPost: L.framing,
-  purlinPost: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing, trussWebBrace: L.framing,
+  purlinPost: L.framing, post: L.framing, kneeBrace: L.framing, trussTopChord: L.framing, trussBottomChord: L.framing, trussWeb: L.framing, trussWebBrace: L.framing,
   hipJack: L.framing, hipRafter: L.framing, hipCap: L.roof, valleyFlashing: L.roof, ridgeCap: L.roof, ridgeBatten: L.roof,
   trussHeelPost: L.framing, trussHeelDiagonal: L.framing, gableTrussStud: L.framing, gusset: L.framing,
+  windStrap: L.framing, bracingRunner: L.framing,
   roofBoarding: L.roof, eavesMesh: L.roof, roofCovering: L.roof, dormerCovering: L.roof, dripEdge: L.roof, gutter: L.roof, downpipe: L.roof, roofLadder: L.roof, snowGuard: L.roof, solarPanel: L.roof, terraceBeam: L.framing, terraceJoist: L.framing, terraceBoard: L.floor, canopy: L.cladding, screen: L.cladding, soffit: L.cladding, fascia: L.cladding, bargeBoard: L.cladding,
   bargeFiller: L.cladding,
   // cladding
@@ -42,6 +43,8 @@ const DEF = {
   // wood stove and chimney
   sewer: L.services, waterPipe: L.services, airDuct: L.services, pipeShaft: L.services, serviceUnit: L.services, cookerHood: L.services, radiator: L.services, heatingPipe: L.services, roofHood: L.roof, wallVent: L.cladding,
   stove: L.other, hearthPlate: L.other, chimney: L.other, chimneyNoggin: L.framing,
+  // sauna: the panel of its lining, the benches and the heater
+  saunaPanel: L.sheets, saunaBench: L.other, saunaHeater: L.other,
   // stairs
   stringer: L.framing, tread: L.framing, childSafetyStrip: L.framing, riserBoard: L.framing, landingRim: L.framing, landingJoist: L.framing,
   landingPost: L.framing, landingDeck: L.framing, stairWallStud: L.framing, stairWallTopPlate: L.framing,
