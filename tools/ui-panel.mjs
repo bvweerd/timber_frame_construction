@@ -666,7 +666,7 @@ const TESTS = [
 
 const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts] = at < 0 ? [1, 1] : words.splice(at, 2)[1].split('/').map(Number);
 if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
-const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch(), failed = [];
+const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }), failed = [];
 async function runTest([name, test, o = {}]) {
   const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
   page.setDefaultTimeout(10000);
