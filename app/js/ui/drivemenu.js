@@ -5,10 +5,10 @@
 import { Drive, driveConfig, linkOf, revisionOf, setLink } from './drive.js';
 
 /**
- * @param {{ $: (s: string) => HTMLElement, t: (s: string, v?: any) => string, variant: () => string | null, keep: () => void,
+ * @param {{ $: (s: string) => HTMLElement, t: (s: string, v?: any) => string, variant: () => string | null, own: () => void, keep: () => void,
  *   project: () => any, open: (p: any) => void, replace: (p: any) => void }} o
  */
-export async function driveMenu({ $, t, variant, keep, project, open, replace }) {
+export async function driveMenu({ $, t, variant, own, keep, project, open, replace }) {
   const cfg = await driveConfig(); if (!cfg) return null;
   const drive = new Drive(cfg), menu = $('#drive'), state = $('#drive-state'), seen = new Set();
   menu.hidden = false;
@@ -25,7 +25,7 @@ export async function driveMenu({ $, t, variant, keep, project, open, replace })
     open(p); keep(); setLink(variant(), linked(meta, json())); show();
   };
   const save = async () => {
-    keep();
+    own(); keep();   // a project opened from a share link becomes the user's own: a variant that remembers its file
     const v = variant(), l = linkOf(v), now = json();
     if (!l) { const meta = await drive.files.create(`${project().name}.json`, project()); setLink(v, linked(meta, now)); show(); return; }
     const r = await drive.files.write(l.id, project(), l.rev);
@@ -47,7 +47,8 @@ export async function driveMenu({ $, t, variant, keep, project, open, replace })
     const v = variant(), l = linkOf(v); if (!l || document.hidden || !drive.access || drive.access.until < Date.now()) return;
     const meta = await drive.files.meta(l.id), rev = revisionOf(meta); if (rev === l.rev) return;
     const who = meta.lastModifyingUser?.displayName ?? t('someone');
-    if (json() === l.saved) { const { project: p } = await drive.files.read(l.id); replace(p); setLink(v, { ...l, ...linked(meta, json()) }); say(t('Updated from Google Drive: {who} saved it.', { who })); return; }
+    if (json() === l.saved) { const { project: p } = await drive.files.read(l.id); if (variant() !== v || json() !== l.saved) return; replace(p);   // (changed or left while it was read: the next look says it)
+      setLink(v, { ...l, ...linked(meta, json()) }); say(t('Updated from Google Drive: {who} saved it.', { who })); return; }
     if (!seen.has(rev)) { seen.add(rev); say(t('{who} saved a newer version in Google Drive. Save to choose.', { who })); }
   };
   const act = (f) => () => f().catch(fail);

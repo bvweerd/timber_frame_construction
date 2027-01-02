@@ -12,7 +12,7 @@ On the server itself (over SSH):
 curl -fsSL https://bvweerd.github.io/timber_frame_construction/site/nextcloud.sh | sudo bash
 ```
 
-That is all: the script finds Nextcloud, also in Docker or Podman, puts the app in the folder for apps and switches it on. After that it is in
+That is all: the script finds Nextcloud, also in Docker or Podman, compares the package with the checksum published beside it, puts the app in the folder for apps and switches it on. After that it is in
 the menu of apps. For some people only: *Apps* → the app → *Limit to groups*; an update keeps that.
 
 - **Update**: the same line again. The plans are in Files, not in the folder of the app. When something goes wrong the version you had comes back.

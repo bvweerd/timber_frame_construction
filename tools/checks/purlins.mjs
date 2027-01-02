@@ -140,7 +140,8 @@ export const checks = [
       const steps = r.messages.filter((m) => m.code === 'roof.freePost' && /at the step to roof strip/.test(m.text));
       if (steps.length !== 5) fail(`stepped strips, sk ${sk}: ${steps.length} free-standing posts at the step, not 5`);
       if (!r.messages.some((m) => m.code === 'roof.purlinWall' && /Ridge beam, roof strip 1: its end at the step to roof strip 2 stands on a post on wall i1/.test(m.text))) fail(`stepped strips, sk ${sk}: the ridge beam of strip 1 does not end on wall i1`);
-      if ((r.layout.slab.pads ?? []).filter((x) => /free-standing/.test(x.post)).length < 5) fail(`stepped strips, sk ${sk}: no pad under each free-standing post`);
+      // (two posts close together at the step: one pad under both, slabpads.js)
+      if ((r.layout.slab.pads ?? []).flatMap((x) => x.both ?? [x.post]).filter((x) => /free-standing/.test(x)).length < 5) fail(`stepped strips, sk ${sk}: no pad under each free-standing post`);
       if (!r.strength.some((x) => /^Purlin B, roof strip 2/.test(x.member) && x.ok)) fail(`stepped strips, sk ${sk}: purlin B of strip 2 not sized`);
     }
   }],

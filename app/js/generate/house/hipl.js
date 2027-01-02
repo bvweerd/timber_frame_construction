@@ -11,6 +11,8 @@ import { norm, add, mul, cross } from '../../core/geometry.js';
 import { underside } from './roofplan.js';
 import { hipTrusses, hipPositions, turnR } from './hiproof.js';
 import { trussShapes } from './trussshape.js';
+import { ORDER_END, closeMessage } from './trusstexts.js';
+import { valleyMessage } from './valley.js';
 import { ridgeCaps } from './ridgecaps.js';
 import { roofSurface, area } from './roofsurface.js';
 
@@ -76,15 +78,16 @@ export function geometry(h, R, s) {
 
 /** The trusses of a roof with wings: the main roof, each wing up to the main roof, its valley set on the main roof. */
 export function lTrusses(h, R, g) {
-  const { b } = h, s = g.s, L = s.hipL, T = turnR(h, R), D = Math.round(s.c1 - s.c0), m = hipTrusses(h, R, g);
+  const { b } = h, s = g.s, L = s.hipL, T = turnR(h, R), D = Math.round(s.c1 - s.c0), m = hipTrusses(h, R, g), sp = h.rules.framing.roof.truss_spacing_mm;
+  closeMessage(h); valleyMessage(h);
   b.infoLine(L.gable ? 'Truss order, gable roof with a valley' : 'Truss order, hip roof with a wing', L.gable
-    ? `main roof: ${m.full} W trusses (the gable truss at each end), span ${D} mm; pitch ${R.pitch}°, eaves overhang ${R.ov} mm; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`
-    : `main roof: ${m.full} W trusses and ${m.cut} with a flat top (the girder of each hip ${s.hip.g} mm from the end wall), span ${D} mm, ${m.ends} jack trusses from the end walls, ${m.sides} short jacks, ${m.hips} hip rafters; pitch ${R.pitch}°, eaves overhang ${R.ov} mm; the truss maker designs them for the loads on the drawing (snow ${h.loads.snow.s.toFixed(2)} kN/m²).`);
+    ? `main roof: ${m.full} W trusses (the gable truss at each end), span ${D} mm; pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${sp}; ${ORDER_END}`
+    : `main roof: ${m.full} W trusses and ${m.cut} with a flat top (the girder of each hip ${s.hip.g} mm from the end wall), span ${D} mm, ${m.ends} jack trusses from the end walls, ${m.sides} short jacks, ${m.hips} hip rafters; pitch ${R.pitch}°, eaves overhang ${R.ov} mm, c/c ${sp}; ${ORDER_END}`);
   L.wings.forEach((x, i) => {
     const W = x.strip, gW = geometry(h, T, W), w = hipTrusses(h, T, gW), v = layOns(h, R, T, g, gW, x), Wb = Math.round(x.wing.a1 - x.wing.a0);
     b.infoLine(`Truss order, wing ${i + 1}`, L.gable
-      ? `the girder at the main roof and ${w.full - 1} W trusses (the gable truss at its end), span ${Wb} mm; ${v} lay-on trusses (påstolar) for the valley`
-      : `the girder at the main roof, ${w.full - 1} W trusses and ${w.cut} with a flat top, span ${Wb} mm, ${w.ends} + ${w.sides} jack trusses, ${w.hips} hip rafters; ${v} lay-on trusses (påstolar) for the valley`);
+      ? `the girder at the main roof and ${w.full - 1} W trusses (the gable truss at its end), span ${Wb} mm, c/c ${sp}; ${v} lay-on trusses (påstolar) for the valley`
+      : `the girder at the main roof, ${w.full - 1} W trusses and ${w.cut} with a flat top, span ${Wb} mm, c/c ${sp}, ${w.ends} + ${w.sides} jack trusses, ${w.hips} hip rafters; ${v} lay-on trusses (påstolar) for the valley`);
   });
   if (L.gable) b.message('info', 'Gable roof with a valley: the set – the girder of a wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.', 'roof.lRoof');
   else b.message('info', 'Hip roof with a wing: the set – the hips of the main roof and the wing, the girder of the wing in line with the main wall carrying the ends of the main trusses over the opening, lay-on trusses (påstolar) on the main roof for the valley – is a proposal; the truss maker designs it and may divide it otherwise. The walls are checked with the loads of this division.', 'roof.hip');
@@ -138,7 +141,8 @@ export function lCovering(h, R, g, out) {
     const poly = (off) => f.poly.map((p) => A.p(p[0], p[1], z(p, off)));
     if (bt) b.shape({ name: 'Roof boarding (råspont)', role: ROLE.roofBoarding, poly: poly(0), n, axis, t: bt, colour: '#e3c590', layer: 'roof' });
     b.shape({ name: `Roof covering: ${R.roof.covering.replace(/_/g, ' ')}`, role: ROLE.roofCovering, poly: poly(bt), n, axis, t: R.build - bt, colour: cov.colour, layer: 'roof', kg: m2 * kg });
-    out.area += m2;
+    const down = f.poly.map((p) => p[0] * f.fall[0] + p[1] * f.fall[1]);
+    out.area += m2; out.slopes.push({ m2, up: (Math.max(...down) - Math.min(...down)) / R.ca });
   }
   eaves(h, R, g, S, zE, out);
   // caps on the ridges and hips, flashing in the valleys

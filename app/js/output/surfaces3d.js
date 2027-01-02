@@ -11,7 +11,7 @@ const BOARDS = new Set([ROLE.cladding, ROLE.claddingBoard, ROLE.coverBatten]), T
 export const painted = (d, colour, facade) => { const f = FACADES[facade]; return !f ? colour : BOARDS.has(d.role) ? f[0] : TRIM.has(d.role) ? f[1] : colour; };
 
 const CONCRETE = new Set([ROLE.slab, ROLE.footing, ROLE.thickenedStrip, ROLE.postPad, ROLE.foundationWall, ROLE.pier]), WOOL = new Set([ROLE.insulation, ROLE.looseFill, ROLE.groundInsulation]);
-const WOOD = new Set([ROLE.floorBoard, ROLE.roofBoarding, ROLE.floorSheet, ROLE.bracingSheet, ROLE.ridgeBatten, ROLE.railing, ...BOARDS, ...TRIM]);
+const WOOD = new Set([ROLE.floorBoard, ROLE.roofBoarding, ROLE.floorSheet, ROLE.bracingSheet, ROLE.ridgeBatten, ROLE.railing, ROLE.saunaPanel, ROLE.saunaBench, ...BOARDS, ...TRIM]);
 /** Which surface a part has. @param {any} d @param {string} covering the roof covering of the project */
 export const surfaceOf = (d, covering) => (d.role === ROLE.roofCovering ? covering : CONCRETE.has(d.role) ? 'concrete' : WOOL.has(d.role) ? 'wool' : WOOD.has(d.role) || layerOf(d) === LAYER.framing ? 'wood' : 'plain');
 

@@ -3,9 +3,12 @@
 //
 // A part is a convex polygon extruded over a thickness. `parts` holds timber only (it is cut, fixed, counted and
 // checked); everything else (piers, roofing, flashing, hardware) is a `shape`: drawn and weighed, not cut.
+import { minTip } from './catalog.js';
+import { stepRank } from './steporder.js';
 import { add, sub, mul, dot, cross, norm, centroid, inside, partBounds, cellKey } from './geometry.js';
 import { parseSize } from './catalog.js';
 import { ROLE } from './roles.js';
+import { percentOf } from './rounding.js';
 
 const EPS = 0.01;
 /** @typedef {(top: any, r: any, member: string, section: string) => string} Say the text of a strength result */
@@ -101,13 +104,16 @@ export class Builder {
     this.shapes = [];
     /** @type {any[]} screws and bolts */
     this.fixings = [];
+    /** @type {Map<string, string[]>} what the nails and staples on the list fix (generate/fixings.js) */
+    this.fastens = new Map();
     /** @type {any[]} loose items and bought units: { id, name, nameSv, count, priceEach, note } */
     this.items = [];
     /** @type {{ type: 'error'|'warning'|'info', text: string, code: string }[]} */
     this.messages = [];
     /** @type {string[]} */
     this.steps = [];
-    /** @type {string[]} */ this.insideSteps = [];
+    /** the id of each step (core/steporder.js) @type {string[]} */
+    this.stepIds = [];
     /** @type {{ label: string, value: string }[]} */
     this.info = [];
     /** @type {any[]} */
@@ -115,7 +121,10 @@ export class Builder {
     /** @type {any[]} structural checks (bending) */
     /** @type {Map<string, { id: string, amount: number, notes: Set<string> }>} materials by quantity */
     this.quantities = new Map();
+    /** @type {{ id: string, amount: number, note: string }[]} */ this._less = [];   // deduct()
     this.strength = [];
+    /** the roof asked for is refused and not built (an error says why): what it holds and is held by is not fixed yet */
+    this.roofless = false;
     /** @type {{ id: number, name: string, note: string, depth: number }[]} closed assemblies in order of making */
     this.assemblies = [];
     /** @type {any[]} open assemblies */
@@ -200,6 +209,7 @@ export class Builder {
     if (o.layer) d.layer = o.layer;
     if (o.opacity != null) d.opacity = o.opacity;
     if (o.hardware) d.hardware = o.hardware;
+    if (o.cast) d.cast = true;   // concrete cast on the site (ifcclasses.js)
     const path = this._path();
     if (path) d.assembly = path;
     this.shapes.push(d);
@@ -239,8 +249,10 @@ export class Builder {
       return;
     }
     const { pos, dir, through, receive = Infinity, type, label, penetration, existing } = o;
+    // more types to choose from: the first with a length that holds in the second part
+    if (Array.isArray(type)) { const f = this.cat.fitScrew(through, receive, type, penetration); this.screw({ ...o, type: f?.type ?? type[0], penetration: f?.penetration ?? penetration }); return; }
     const s0 = this.cat.fasteners.screws[type];
-    const wanted = through + (penetration ?? Math.max(8 * s0.diameter, through));
+    const wanted = through + Math.max(minTip(s0.diameter), penetration ?? Math.max(8 * s0.diameter, through));
     const maxL = through + receive - 5;
     let s = this.cat.chooseScrew(type, Math.min(wanted, maxL));
     if (s.L > maxL) {
@@ -289,6 +301,19 @@ export class Builder {
     this.quantities.set(id, q);
   }
 
+  /** Less of a material: what another part takes the place of. Taken off at the end (settle), whatever was added first. @param {string} id @param {number} amount @param {string} note */
+  deduct(id, amount, note) { if (amount > 0) this._less.push({ id, amount, note }); }
+
+  /** Take the deductions off the quantities; never below nothing. */
+  settle() {
+    for (const { id, amount, note } of this._less) {
+      const q = this.quantities.get(id); if (!q) continue;
+      q.amount -= amount; q.notes.add(note);
+      if (!(q.amount > 1e-9)) this.quantities.delete(id);
+    }
+    this._less = [];
+  }
+
   /**
    * A bought unit of its own size, priced per m² (a house window or door; a roof truss by its span with h = 1000).
    * @param {string} id @param {number} w @param {number} h @param {string} note @param {string} [label] instead of "w × h" in the name
@@ -310,11 +335,11 @@ export class Builder {
     return this.shape({ name, role: ROLE.hardware, poly: [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], n: N, axis: A, t, colour: '#3b3b3b', kg: 0, hardware: { id, label: name } });
   }
 
-  /** Angle bracket: two legs, normals nA and nB, corner c. */
-  angleBracket({ c, nA, nB, note = '', leg = 70, width = 40 }) {
+  /** Angle bracket: two legs, normals nA and nB, corner c; legB: the leg on face B where it is another length. */
+  angleBracket({ c, nA, nB, note = '', leg = 70, legB = leg, width = 40, id = 'angle_bracket_70', label = 'angle bracket 70' }) {
     const A = norm(nA), B = norm(nB);
-    this.hardware({ id: 'angle_bracket_70', pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label: 'angle bracket 70', note });
-    this.hardware({ id: 'angle_bracket_70', count: 0, pos: add(c, mul(A, leg / 2)), n: B, axis: A, size: [leg, width, 3], label: 'angle bracket 70', note });
+    this.hardware({ id, pos: add(c, mul(B, leg / 2)), n: A, axis: B, size: [leg, width, 3], label, note });
+    this.hardware({ id, count: 0, pos: add(c, mul(A, legB / 2)), n: B, axis: A, size: [legB, width, 3], label, note });
   }
 
   // ---------- messages and annotations ----------
@@ -324,10 +349,12 @@ export class Builder {
   adjusted(text) { this.message('warning', text, 'adjusted'); }
   /** @param {string} label @param {string} value */
   infoLine(label, value) { this.info.push({ label, value }); }
-  /** @param {string} text */
-  step(text) { this.steps.push(text); }
-  /** A step of the work inside, after the ceiling (insulated gables, a storage attic): it is known before the build sequence is written. */
-  insideStep(text) { this.insideSteps.push(text); }
+  /** A step of the build sequence, put at its place (core/steporder.js) whenever it is written. @param {string} id @param {string} text */
+  step(id, text) {
+    const r = stepRank(id); let i = this.stepIds.length;
+    while (i && stepRank(this.stepIds[i - 1]) > r) i--;
+    this.stepIds.splice(i, 0, id); this.steps.splice(i, 0, text);
+  }
   /** Dimension line. view: front|side|top ; dir: h|v ; side: top|bottom|left|right */
   dimension(view, p1, p2, dir, side, level = 0, text = undefined) { this.dimensions.push({ view, p1, p2, dir, side, level, text }); }
 
@@ -357,7 +384,7 @@ export class Builder {
    * @param {'beam'|'foundation'} kind @param {string} member @param {any} r @param {string} section
    * @param {{ code: string, ok?: (top: any, r: any) => boolean, text?: Say, info?: Say, error?: Say }} o
    */
-  strengthResult(kind, member, r, section, { code, ok = () => r.ok, text = (top) => `${member}: ${section}, utilisation ${Math.round(top.u * 100)} % (${top.check}).`, info = text, error = text }) {
+  strengthResult(kind, member, r, section, { code, ok = () => r.ok, text = (top) => `${member}: ${section}, utilisation ${percentOf(top.u)} % (${top.check}).`, info = text, error = text }) {
     if (!r) return undefined;
     let top;
     if (kind === 'foundation') {

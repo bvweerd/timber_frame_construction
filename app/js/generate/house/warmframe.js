@@ -31,19 +31,22 @@ export function pieces(p, q, at, max) {
 }
 
 /** Battens as deep as the cross-battened layer round a gable window: on the trimmers, the sill and the header; el: their place in the model; foot: the top of the wall plate, where a window stands on it. */
-export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/gable/${e}`, foot = -Infinity }) {
+export function windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el = `attic/gable/${e}`, foot = -Infinity, head = screw }) {
   const [name, label, note] = w.door ? ['Batten round the doorway of the attic partition', 'batten round the doorway – framing', 'on edge inside the trimmers and the header: carries the lining of the doorway and the edge of the plasterboard']
     : ['Batten round a gable window', 'batten round a gable window – framing', 'on edge inside the framing of the window: carries the lining and the edge of the plasterboard'];
   const lo = Math.min(g, g + dir * D2), hi = Math.max(g, g + dir * D2), x = { ...o, origin: 'rule:roof.crossBatten' };
-  const put = (c0, c1, z0, z1, key, at) => {
+  const put = (c0, c1, z0, z1, key, at, scr = screw) => {
     A.box(name, sec, [lo, c0, z0], [hi, c1, z1], { ...x, element: `${el}/${w.o.id}/${key}`, note });
-    for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...screw, label });
+    for (const [c, z] of at) A.screw([g + dir * D2, c, z], [-dir, 0, 0], { ...scr, label });
   };
   const zb = Math.max(foot, w.z0 - 45), zs = [w.z0 + 40, (w.z0 + w.z1) / 2, w.z1 - 40], cs = [w.c0 + 100, w.c1 - 100];
   put(w.c0 - 45, w.c0, zb, w.z1 + 45, 'left', zs.map((z) => [w.c0 - 22.5, z]));
   put(w.c1, w.c1 + 45, zb, w.z1 + 45, 'right', zs.map((z) => [w.c1 + 22.5, z]));
   if (w.z0 - 45 >= foot - 1) put(w.c0, w.c1, w.z0 - 45, w.z0, 'sill', cs.map((c) => [c, w.z0 - 22.5]));
-  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', cs.map((c) => [c, w.z1 + 22.5]));
+  // the header stands on the outside of the framing: where no screw is long enough for it, the head hangs between the side battens
+  const reach = !head.receive || A.b.cat.fitScrew(head.through, head.receive, [head.type].flat());
+  put(w.c0, w.c1, w.z1, w.z1 + 45, 'head', reach ? cs.map((c) => [c, w.z1 + 22.5]) : [], head);
+  if (!reach) for (const [c, d] of [[w.c0 - 45, 1], [w.c1 + 45, -1]]) A.screw([(lo + hi) / 2, c, w.z1 + 22.5], [0, d, 0], { through: 45, receive: 200, penetration: 60, type: 'structural_screw_6', label: w.door ? 'batten round the doorway – head batten (into its end)' : 'batten round a gable window – head batten (into its end)' });
 }
 
 /** Where the gable studs stand: c/c 600 from both eaves, one under the ridge where that leaves more. @param {any} s strip */
@@ -101,7 +104,7 @@ export function crossBattens(h, R, s, D2, zc, ins, doors = [null, null]) {
         for (const u of held(own, p, q).filter((u) => parts.some(([x0, x1]) => u > x0 + 79 && u < x1 - 79))) if (zU(Math.min(u, s.c0 + s.c1 - u)) > zi + 60) A.screw([g + dir * D2, u, zi + 22.5], [-dir, 0, 0], { ...screw, label: 'cross batten – gable stud' });
       }
     }
-    for (const w of wins) windowBattens(A, w, g, dir, D2, { o, sec, screw, e, el: `${id}/gable/${e}`, foot: w.door ? w.z0 : undefined });
+    for (const w of wins) windowBattens(A, w, g, dir, D2, { o, sec, screw, head: { through: D2 + 50, receive: 45, type: ['structural_screw_8', 'structural_screw_6'] }, e, el: `${id}/gable/${e}`, foot: w.door ? w.z0 : undefined });
   }
   b.end();
   return E;

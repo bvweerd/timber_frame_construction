@@ -9,6 +9,7 @@
 // Openings have the same form in both: a wall id and an offset of the centre from the middle of the wall.
 
 import { sanitize } from './sanitize.js';
+import { boundedBuilding, boundedSite } from './numbers.js';
 
 export const VERSION = 2;
 
@@ -35,6 +36,19 @@ export const LIMITS = {
   pitch: { min: 14, max: 35, step: 1 },
   overhang: { min: 150, max: 500, step: 10 },
 };
+
+/** Limits of the settings of a carport: the outside of its posts, the height under the low beam (docs/carport.md). */
+export const CARPORT_LIMITS = {
+  length: { min: 2700, max: 8000, step: 100 },
+  depth: { min: 2400, max: 9000, step: 100 },
+  clearHeight: { min: 2000, max: 3500, step: 10 },
+  pitch: { min: 6, max: 20, step: 1 },
+  overhang: { min: 200, max: 600, step: 10 },
+  pierDepth: { min: 600, max: 2500, step: 100 },
+  cars: { min: 1, max: 3, step: 1 },
+};
+/** Limits of the loads of the site: what the form lets in, and what a carport is calculated for. */
+export const SITE_LIMITS = { snowLoad: { min: 0.5, max: 6, step: 0.5 }, windSpeed: { min: 20, max: 30, step: 1 } };
 
 /**
  * The garden shed that is also the reference building: the default settings of Buildplans' `tuinhuis`
@@ -160,6 +174,7 @@ export function annex() {
   p.site.heating = 'direct_electric';
   Object.assign(p.building, {
     buildUps: { exterior: 'wall_standard_170', interior: 'interior_70' },
+    sheathing: 'osb',                                                          // the racking across the house: wall west has the window
     roof: { ...p.building.roof, pitch: 20, overhang: 400 },
     walls: [...box(X, Y), int('i1', [-300, -Y], [-300, Y]), int('i2', [-300, -350], [X, -350])],   // i2: the shower room 1.95 m deep, accessible (BFS 2024:12)
     openings: [
@@ -210,6 +225,30 @@ export function garage() {
 }
 
 /**
+ * A free-standing carport for two cars (docs/carport.md): 5.5 m between the outsides of the posts, the roof 5.94 × 5.04 m outside
+ * its boards (29.98 m², within the 30 m² of a permit-free outbuilding), mono-pitch with sheet metal. building.cars says for how
+ * many cars the room is checked; building.posts (in each row) is left to the calculation.
+ * @returns {Project}
+ */
+export function carport() {
+  return {
+    version: VERSION,
+    kind: /** @type {'carport'} */ ('carport'),
+    name: 'Carport for two cars (30 m²)',
+    settings: { buildingType: 'complement', fastenerMaterial: 'hot_dip_galvanised', safetyClass: 2 },
+    site: { snowLoad: 2.0, windSpeed: 24, terrain: 'III' },
+    heated: false,
+    building: {
+      length: 5500, depth: 4600, clearHeight: 2400, cars: 2,
+      foundation: /** @type {{kind: 'piers'}} */ ({ kind: 'piers' }),
+      roof: /** @type {any} */ ({ shape: 'mono', pitch: 6, overhang: 200, covering: 'sheet_metal' }),
+      openings: [],
+    },
+    pins: [],
+  };
+}
+
+/**
  * An extension against an existing house (*tillbyggnad*, permit-free up to 30 m²): 4.2 × 3.2 m outside the framing; the north
  * wall is the existing house wall (`existing: true`), not built – the new walls and the roof end on its face, the
  * ridge runs across it (the roof ends against the wall with a flashing). Heated; energy by the element U-values of
@@ -223,6 +262,7 @@ export function extension() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
+    buildUps: { exterior: 'wall_double_crossed', interior: 'interior_70' },     // with timber behind every sheet edge the 195 wall has U 0.19
     sheathing: 'osb',                                                          // little closed wall beside the openings
     roof: { ...p.building.roof, pitch: 27, overhang: 400, ridge: 'y' },
     walls,
@@ -253,7 +293,7 @@ export function leanTo() {
   const walls = box(X, Y);
   walls[2].existing = true;
   Object.assign(p.building, {
-    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0 },   // no raised heel under a mono-pitch roof
+    roof: { ...p.building.roof, shape: 'mono', pitch: 14, covering: 'sheet_metal', overhang: 400, ridge: 'x', existingAbove: 1500, heel: 0, insulation: 550 },   // no raised heel under a mono-pitch roof; 550 loose-fill over the trusses c/c 600 (the drifted snow)
     buildUps: { ...p.building.buildUps, exterior: 'wall_double_crossed' },   // the low wall carries the roof: more studs, a warmer build-up
     walls,
     openings: [
@@ -602,6 +642,18 @@ export function crawlHouse() {
   return p;
 }
 
+/**
+ * The house of crawlHouse() on an unheated basement (källare) in a slope: the plot falls 6 m over its 30 m from west to
+ * east, so on the east side the basement has a door and windows at the level of the ground (suterräng). @returns {HouseProject}
+ */
+export function basementHouse() {
+  const p = crawlHouse();
+  p.name = 'House on a basement in a slope (källare, suterräng)';
+  p.building.foundation = /** @type {any} */ ({ kind: 'basement', clear: 2400, groundwater: false });
+  p.site = /** @type {any} */ ({ ...p.site, floorLevel: 132.5, plot: { width: 30000, depth: 36000, levels: { sw: 134, se: 128, ne: 128, nw: 134 } } });
+  return p;
+}
+
 /** The reference house under a hip roof (valmat tak). @returns {HouseProject} */
 export function hipHouse() {
   const p = referenceHouse();
@@ -646,12 +698,14 @@ export function monoHouse() {
   const p = referenceHouse();
   p.name = 'House with a mono-pitch roof (pulpettak)';
   Object.assign(p.building.roof, { shape: 'mono', high: 'c1', pitch: 14, covering: 'sheet_metal' });
+  p.building.sheathing = 'osb';                                                // the wind on the high wall and the slope behind it (stability.js)
   return p;
 }
 
 /** The names of the templates: shown in the language of the app; a name the user gave stays as it is. */
 const TEMPLATE_NAMES = new Set([
   'Garden shed',
+  'Carport for two cars (30 m²)',
   'Reference house (1 storey, 120 m²)',
   'Annex to live in (komplementbostadshus, 30 m²)',
   'Garage (30 m², unheated)',
@@ -664,6 +718,7 @@ const TEMPLATE_NAMES = new Set([
   'Storey and a half with purlins (åsar, 1½-plan)',
   'Storey and a half, rafters on the floor (sparrtak, 1½-plan)',
   'House on a crawl space (krypgrund)',
+  'House on a basement in a slope (källare, suterräng)',
   'House with a hip roof (valmat tak)',
   'L-shaped house with a hip roof (vinkelhus)',
   'L-shaped house with a gable roof and a valley',
@@ -680,14 +735,39 @@ export const projectName = (name, t) => (TEMPLATE_NAMES.has(name) ? t(name) : na
  */
 export function normalise(doc) {
   doc = sanitize(doc);
+  if (doc?.purchase) doc.purchase = normalisePurchase(doc.purchase);
   if (doc && typeof doc === 'object' && (doc.kind === 'house' || doc.building?.walls)) return normaliseHouse(doc);
+  if (doc && typeof doc === 'object' && doc.kind === 'carport') return normaliseCarport(doc);
   return normaliseShed(doc);
 }
 
-/** @param {any} doc @returns {HouseProject} */
+/** A carport: what is missing from the template, nothing dropped. @param {any} doc @returns {Project} */
+function normaliseCarport(doc) {
+  const base = carport();
+  if ((doc.version ?? 0) > VERSION) throw new Error(`Project version ${doc.version} is newer than this app (${VERSION}).`);
+  const B = { ...base.building, ...(doc.building ?? {}) };
+  B.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
+  B.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
+  B.openings = [];                 // no walls to put them in
+  return { ...doc, version: VERSION, kind: 'carport', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: false, building: boundedBuilding(B, base.building), pins: pinsOf(doc) };
+}
+
+/** The prices and boards of the user (analysis/purchase.js): the shapes the page counts on, the values as they are. @param {any} p */
+function normalisePurchase(p) {
+  if (typeof p !== 'object' || Array.isArray(p)) return {};
+  const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  return { ...p, prices: obj(p.prices) ? Object.fromEntries(Object.entries(p.prices).filter(([, x]) => obj(x))) : {},
+    stock: (Array.isArray(p.stock) ? p.stock : []).filter(obj).map((s, i) => ({ ...s, id: String(s.id ?? `s${i + 1}`), group: String(s.group ?? ''), section: String(s.section ?? '') })) };
+}
+
 /** Building types and names of older projects: the friggebod and the attefall buildings are gone since 1 December 2025. */
 const OLD_TYPES = { friggebod: 'complement', attefall: 'complement', attefall_extension: 'extension' };
 const moved = (settings) => ({ ...settings, buildingType: OLD_TYPES[settings.buildingType] ?? settings.buildingType });
+
+/** The objects of a list; what is no list is the template's. @param {any} x @param {any[]} [or] @returns {any[]} */
+const listOf = (x, or = []) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : or);
+/** @param {any} doc */
+const pinsOf = (doc) => (Array.isArray(doc.pins) ? doc.pins.filter((p) => p && typeof p === 'object') : []);
 
 /** @param {any} doc */
 function normaliseHouse(doc) {
@@ -697,11 +777,11 @@ function normaliseHouse(doc) {
   b.buildUps = { ...base.building.buildUps, ...(B.buildUps ?? {}) };
   b.foundation = { ...base.building.foundation, ...(B.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(B.roof ?? {}) };
-  b.walls = (B.walls ?? base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
-  b.openings = (B.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  b.rooms = (B.rooms ?? []).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
-  if (Array.isArray(B.storeys)) b.storeys = B.storeys.map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: (S.walls ?? []).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: (S.openings ?? []).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: (S.rooms ?? []).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
-  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: (doc.pins ?? []).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
+  b.walls = listOf(B.walls, base.building.walls).map((w, i) => ({ id: w.id ?? `wall${i + 1}`, ...w, exterior: !!w.exterior }));
+  b.openings = listOf(B.openings, base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  b.rooms = listOf(B.rooms).map((r, i) => ({ id: r.id ?? `r${i + 1}`, ...r }));
+  if (Array.isArray(B.storeys)) b.storeys = listOf(B.storeys).map((S, k) => ({ ...S, id: S.id ?? `storey${k + 2}`, walls: listOf(S.walls).map((w, i) => ({ id: w.id ?? `s${k + 2}wall${i + 1}`, ...w, exterior: !!w.exterior })), openings: listOf(S.openings).map((o, i) => ({ id: o.id ?? `s${k + 2}o${i + 1}`, ...o, header: o.header ?? 'auto' })), rooms: listOf(S.rooms).map((r, i) => ({ id: r.id ?? `s${k + 2}r${i + 1}`, ...r })) }));
+  return { ...doc, version: VERSION, kind: 'house', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: doc.heated ?? base.heated, building: boundedBuilding(b, base.building), pins: pinsOf(doc).map((p, i) => ({ id: p.id ?? `pin${i + 1}`, ...p })) };
 }
 
 /** @param {any} doc */
@@ -712,8 +792,8 @@ function normaliseShed(doc) {
   const b = { ...base.building, ...(doc.building ?? {}) };
   b.foundation = { ...base.building.foundation, ...(doc.building?.foundation ?? {}) };
   b.roof = { ...base.building.roof, ...(doc.building?.roof ?? {}) };
-  b.openings = (doc.building?.openings ?? base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
-  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: { ...base.site, ...(doc.site ?? {}) }, heated: doc.heated ?? base.heated, building: b, pins: doc.pins ?? [] };
+  b.openings = listOf(doc.building?.openings, base.building.openings).map((o, i) => ({ id: o.id ?? `o${i + 1}`, ...o, header: o.header ?? 'auto' }));
+  return { ...doc, version: VERSION, kind: 'shed', name: doc.name ?? base.name, settings: moved({ ...base.settings, ...(doc.settings ?? {}) }), site: boundedSite({ ...base.site, ...(doc.site ?? {}) }, base.site), heated: doc.heated ?? base.heated, building: boundedBuilding(b, base.building), pins: pinsOf(doc) };
 }
 
 /**
@@ -748,7 +828,8 @@ export function bungalowTorsby() {
       // whose nailing plates at the heel and the butt joints do not hold the thrust: the deep ones are chosen
       ceilingJoist: '45x220', raisedFoot: 195 },   // the hatch in the hall: across the corridor there is no room to stand before the ladder
     walls: [
-      ...box(X, Y),
+      // OSB on the two gables: the wind along them would use nearly all of the wind barrier board (stability.js)
+      ...box(X, Y).map((w) => (['east', 'west'].includes(w.id) ? { ...w, sheathing: 'osb' } : w)),
       // the walls along the ridge carry the ceiling joists (45 × 95, load-bearing): i1 from the hall to the east gable,
       // i2 from the west gable to the hall (the kitchen opens to the living room through a passage), i3
       int('i1', [W.hall, W.cS], [X, W.cS], { buildUp: 'interior_95' }),      // living (a short piece) and bedrooms 1, 2 | corridor

@@ -1,6 +1,6 @@
 // The pipeline in a module worker, so the page stays responsive while a house is generated (run() needs no DOM).
 // The page posts the catalogue and the rules once ({ init }), then a project per change ({ id, project }); the
-// result goes back as plain data (structured clone).
+// result goes back as plain data (structured clone). It says { ready } when it has loaded: a worker that stays silent is given up (READY_MS).
 import { Catalog } from '../core/catalog.js';
 import { run } from '../analysis/index.js';
 import { brief } from '../analysis/brief.js';
@@ -10,7 +10,7 @@ import { brief } from '../analysis/brief.js';
 
 self.onmessage = (e) => {
   const m = e.data;
-  if (m.init) { cat = new Catalog(m.init.timber, m.init.fasteners, m.init.materials); rules = m.init.rules; return; }
+  if (m.init) { cat = new Catalog(m.init.timber, m.init.fasteners, m.init.materials); rules = m.init.rules; self.postMessage({ ready: true }); return; }
   try {
     const res = run(m.project, /** @type {Catalog} */ (cat), rules);
     if (m.brief) { self.postMessage({ id: m.id, res: brief(res) }); return; }   // the fixes and the comparison: a few numbers

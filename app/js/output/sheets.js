@@ -1,17 +1,20 @@
 // The drawing set on A3 sheets (420 × 297 mm, landscape): every view at a true scale chosen from the scales a builder
 // expects (the first one that fits its cell), a frame and a title block. A view that does not fit at any of its scales
 // is placed at the last one and reported in `problems` – never cut off silently. docs/plan.md §2, phase 8.
+import { saunaLayers } from './saunadrawing.js';
 import { projectName } from '../core/project.js';
 import { planDrawing } from './plandrawing.js';
 import { elevationDrawing, sectionDrawing } from './elevation.js';
 import { roofFramingPlan } from './framingplan.js';
 import { slabPlan } from './slabplan.js';
+import { basementPlan } from './basementdrawing.js';
 import { excavationPlan, reinforcementPlan } from './groundplan.js';
 import { heatingPlan } from './heatingplan.js';
 import { airPlan, radiatorPlan, sewagePlan } from './servicesplan.js';
 import { ceilingPlan } from './ceilingplan.js';
 import { windowSchedule } from './windowschedule.js';
 import { terraceDrawing } from './terracedrawing.js';
+import { carportPlan, carportRow, carportSection } from './carportdrawing.js';
 import { buildUpDrawing, horizontalBuildUps, intermediateFloor } from './buildupdrawing.js';
 import { projectRules, wallBuildUp } from '../core/buildups.js';
 import { wallDrawing } from './walldrawing.js';
@@ -22,10 +25,13 @@ import { detailDrawings } from './details.js';
 import { permitMissing, permitSheets } from './permitset.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 import { gablesOf, gableDrawing } from './gabledrawing.js';
-import { esc } from './svgkit.js';
+import { CSP, esc, toScale, wrapText } from './svgkit.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block
+
+/** The smallest text on a sheet, mm (practice: 1.8 to 2.5 mm to read on site). */
+const LEAST = 1.8;
 
 /** viewBox and px-per-mm of a view's SVG. @param {string} svg */
 function measure(svg) {
@@ -46,27 +52,25 @@ export function place(svg, scales, cell) {
   const scale = scales.find((d) => { const [w, h] = size(d); return w <= cell.w + 0.01 && h <= cell.h + 0.01; }) ?? scales[scales.length - 1];
   const [w, h] = size(scale), fits = w <= cell.w + 0.01 && h <= cell.h + 0.01;
   const x = cell.x + Math.max(0, (cell.w - w) / 2), y = text ? cell.y : cell.y + Math.max(0, (cell.h - h) / 2);
-  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  const font = /font-family="([^"]+)"/.exec(svg)?.[1] ?? 'sans-serif';
+  // no figure under 1.8 mm on paper
+  const least = text ? 0 : (LEAST * m.w) / w, inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/font-size="([\d.]+)"/g, (all, v) => (Number(v) < least - 0.01 ? `font-size="${least.toFixed(2)}"` : all));
+  const own = Number(/^<svg[^>]*?font-size="([\d.]+)"/.exec(svg)?.[1] ?? 11), font = /font-family="([^"]+)"/.exec(svg)?.[1] ?? 'sans-serif';
   return {
     scale, fits, w, h,
-    svg: `<svg x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" viewBox="0 0 ${m.w} ${m.h}" font-family="${font}" font-size="11" class="view">${inner}</svg>`
+    svg: `<svg x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" viewBox="0 0 ${m.w} ${m.h}" font-family="${font}" font-size="${Math.max(own, least).toFixed(2)}" class="view">${inner}</svg>`
       + (text ? '' : `<text x="${(x + w).toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="3" font-family="sans-serif">1:${scale}</text>`),
     text,
   };
 }
 
+/** px per paper mm of the plans and walls drawn for one scale: their figures of 10 px are 2 mm high, 9 px 1.8 mm. */
+const PX = 5;
+const fit = (make, scales, cell) => toScale((d) => make(PX / d), scales, cell);
+
 /** Split the drawing area into a grid of cells. */
 function grid(cols, rows) {
   const g = 6, w = (AREA.w - (cols - 1) * g) / cols, h = (AREA.h - (rows - 1) * g) / rows, out = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: AREA.x + c * (w + g), y: AREA.y + r * (h + g), w, h });
-  return out;
-}
-
-/** Text in lines of at most n characters. */
-function wrap(text, n) {
-  const out = [];
-  for (const w of text.split(' ')) if (out.length && `${out.at(-1)} ${w}`.length <= n) out[out.length - 1] += ` ${w}`; else out.push(w);
   return out;
 }
 
@@ -78,7 +82,7 @@ function sheet(id, title, views, meta, t) {
   const tb = { x: 230, y: 253, w: 178, h: 34 }, S = meta.site ?? {}, A = id.startsWith('A') && meta.missing;
   const cell = (x, y, label, value, size = 3) => `<text x="${tb.x + x}" y="${tb.y + y}" font-size="2.1">${esc(t(label))}</text><text x="${tb.x + x + 21}" y="${tb.y + y}" font-size="${size}">${esc(value || '–')}</text>`;
   const status = !A ? (id.startsWith('G') ? '' : t('Preliminary construction document')) : meta.permit ? t('Building permit document (bygglovshandling)') : t('Draft building permit document');
-  const need = A && meta.missing.length ? wrap(`${t('Still to fill in')}: ${meta.missing.join('; ')}.`, 125) : [];
+  const need = A && meta.missing.length ? wrapText(`${t('Still to fill in')}: ${meta.missing.join('; ')}.`, 125) : [];
   const rule = (y) => `<line x1="${tb.x}" y1="${tb.y + y}" x2="${tb.x + tb.w}" y2="${tb.y + y}" stroke="#000" stroke-width="0.2"/>`;
   // a scale bar for each scale on the sheet, so a print that is not at true size can still be measured
   const bars = [...new Set(placed.filter((p) => !p.text).map((p) => p.scale))].slice(0, 2).map((d, i) => {
@@ -110,24 +114,28 @@ ${bars}
  * @returns {{ id: string, title: string, scales: string, svg: string, problems: string[] }[]}
  */
 export function drawingSet(res, rules, t = (x) => x, o = {}) {
-  const M = res.model, P = res.project, house = P.kind === 'house';
+  const M = res.model, P = M.layout?.sheathing ? { ...res.project, building: { ...res.project.building, sheathing: M.layout.sheathing } } : res.project, house = P.kind === 'house';
   const north = P.site?.north ?? 0, full = [AREA], quad = grid(2, 2), two = grid(1, 2);
   const list = [];
   const add = (id, title, views) => list.push([id, title, views.filter(([svg]) => svg)]);
   const nextK = () => `K-${String(list.filter(([id, , v]) => id.startsWith('K') && v.length).length + 1).padStart(2, '0')}`;
   const storeys = M.layout?.storeys?.length ?? 1;
   if (!house) {
-    add('A-01', 'Floor plan', [[planDrawing(M, t), [50, 100, 200], full[0]]]);
+    add('A-01', 'Floor plan', [fit((s) => (M.layout?.carport ? carportPlan(M, t, { framing: false, s }) : planDrawing(M, t, { s })), [20, 25, 50, 100, 200], full[0])]);
     add('A-02', 'Elevations', ['S', 'E', 'N', 'W'].map((d, i) => [elevationDrawing(M, d, t, { north }), [50, 100, 200], quad[i]]));
+    if (M.layout?.carport) {
+      add('K-01', 'Framing plan', [fit((s) => carportPlan(M, t, { s }), [20, 25, 50, 100], full[0])]);
+      add('K-02', 'Section and row of posts', [carportSection(M, t), carportRow(M, t)].map((x, i) => [x, [50, 100], grid(2, 1)[i]]));
+    }
     const shed = detailDrawings(M, t);
-    for (let i = 0; i < shed.length; i += 2) add(`D-${String(i / 2 + 1).padStart(2, '0')}`, 'Details', shed.slice(i, i + 2).map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
+    for (let i = 0; i < shed.length; i += 2) add(`D-${String(i / 2 + 1).padStart(2, '0')}`, 'Details', shed.slice(i, i + 2).map((d, j) => toScale(d.draw, d.scales, grid(2, 1)[j])));
   } else {
     // the A sheets are the drawings of the building permit; K and D are for the builder and the engineer
     for (const [id, title, views] of permitSheets(M, P, rules, t, { full: full[0], quad })) add(id, title, views);
     const ext = projectRules(P, rules).buildUps[P.building.buildUps.exterior], int = rules.buildUps[P.building.buildUps.interior], H = horizontalBuildUps(projectRules(P, rules), M.layout?.slab, M.layout?.roofFrame), crawl = M.layout?.slab?.kind === 'crawl';
     const notes = [`${t('Roof')}: ${t(P.building.roof.covering.replace(/_/g, ' '))} ${P.building.roof.pitch}°, ${t(P.building.roof.structure === 'ridge_beam' && P.building.roof.shape === 'mono' ? 'mono-pitch roof, rafters on limträ purlins and a knee wall' : P.building.roof.structure === 'ridge_beam' ? 'rafters on a limträ ridge beam' : P.building.roof.structure === 'attic_truss' ? 'attic trusses (vindsstolar)' : P.building.roof.structure === 'rafter_tie' ? (P.building.storeys?.length ? 'rafters with the floor as tie (sparrtak)' : (P.building.roof.loft?.kind === 'warm' ? 'rafter pairs with the ceiling joists as tie (sparrtak), insulated storage attic up to the collar ties' : 'rafter pairs with the ceiling joists as tie (sparrtak), cold attic'))  : P.building.roof.structure === 'site_truss' ? 'site-built trusses with plywood gussets' : 'trusses (takstolar)')}${collarNote(M, t)}`, `${t('Exterior walls')}: ${t(ext?.name ?? '')}`, ceilingNote(M, P, H, t), `${t(crawl ? 'Floor' : 'Slab')}: ${H.slab.slice(1).map((l) => `${l.t} ${t(l.name.replace(/ \(.*\)|,.*$| on a .*$/, ''))}`).join(' · ')}`];
-    add('K-01', 'Roof framing plan', [[roofFramingPlan(M, t), [50, 100, 200], full[0]]]);
-    for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [[planDrawing(M, t, { storey: k }), [50, 100, 200], full[0]]]);
+    add('K-01', 'Roof framing plan', [fit((s) => roofFramingPlan(M, t, { s }), [50, 100, 200], full[0])]);
+    for (let k = 0; k < storeys; k++) add(nextK(), k ? 'Wall framing plan, upper storey' : 'Wall framing plan', [fit((s) => planDrawing(M, t, { s, storey: k }), [50, 100, 200], full[0])]);
     for (const page of windowSchedule(M, t)) add(nextK(), 'Windows and doors', [[page, [50, 100], full[0]]]);
     for (const x of M.layout.terraces ?? []) add(nextK(), 'Terrace', [[terraceDrawing(x, t), [20, 25, 50, 100], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
@@ -142,15 +150,16 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
       [dormerDrawing(M, D, t, { cut: true }), [20, 25, 50], grid(2, 1)[1]],
     ]);
-    if (M.layout?.floor) add(nextK(), 'Floor framing plan, upper storey', [[roofFramingPlan(M, t, { floor: 'storey' }), [50, 100, 200], full[0]]]);
+    if (M.layout?.floor) add(nextK(), 'Floor framing plan, upper storey', [fit((s) => roofFramingPlan(M, t, { s, floor: 'storey' }), [50, 100, 200], full[0])]);
     if (M.layout?.stairs) add(nextK(), 'Stair', [
       [stairSide(M.layout.stairs, M.layout.floor, t), [20, 25, 50], { x: AREA.x, y: AREA.y, w: 262, h: AREA.h }],
       [stairSection(M.layout.stairs, t), [10, 20, 25], { x: AREA.x + 268, y: AREA.y, w: AREA.w - 268, h: AREA.h }],
     ]);
-    if (!crawl) add(nextK(), 'Foundation plan', [[slabPlan(M, t), [50, 100, 200], full[0]]]);
+    if (!crawl) add(nextK(), 'Foundation plan', [fit((s) => slabPlan(M, t, { s }), [50, 100, 200], full[0])]);
+    if (M.layout?.slab?.basement) add(nextK(), 'Basement plan', [fit((s) => basementPlan(M, t, { s }), [50, 100, 200], full[0])]);
     add(nextK(), 'Setting out, excavation and drain', [[excavationPlan(M, t), [50, 100, 200], full[0]]]);
     add(nextK(), 'Reinforcement of the foundation', [[reinforcementPlan(M, t), [50, 100, 200], full[0]]]);
-    if (crawl) add(nextK(), 'Floor framing plan', [[roofFramingPlan(M, t, { floor: true }), [50, 100, 200], full[0]]]);
+    if (crawl) add(nextK(), 'Floor framing plan', [fit((s) => roofFramingPlan(M, t, { s, floor: true }), [50, 100, 200], full[0])]);
     for (const H of M.layout?.heating ?? []) add(nextK(), 'Floor heating plan', [[heatingPlan(M, H, t), [50, 100, 200], full[0]]]);
     const Sv = M.layout?.services;
     for (let k = 0; k < storeys; k++) if (k ? Sv?.sewer?.upper.length : Sv?.sewer) add(nextK(), 'Water and sewage', [[sewagePlan(M, k, t), [50, 100, 200], full[0]]]);
@@ -163,23 +172,24 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
       [buildUpDrawing(`${t('Exterior wall')}: ${t(ext?.name ?? '')}`, mixed?.[0] ?? ext, { t }), [5, 10, 20], quad[0]],
       [buildUpDrawing(`${t('Interior wall')}: ${t(int?.name ?? '')}`, int, { t }), [5, 10, 20], quad[1]],
       vaulted(M, P, t, quad[2]) ?? [buildUpDrawing(t('Ceiling under the cold attic'), H.ceiling, { vertical: true, t }), [10, 20], quad[2]],
-      [buildUpDrawing(t(crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
+      [buildUpDrawing(t(crawl && M.layout.slab.basement ? 'Floor over the basement' : crawl ? 'Floor over the crawl space' : 'Slab on ground'), H.slab, { vertical: true, t }), [10, 20], quad[3]],
     ]);
     const fl = M.layout?.floor, pair = grid(2, 1), extra = [
       ...(mixed ? [[buildUpDrawing(t('Walls {walls}: with OSB on the studs').replace('{walls}', own.join(', ')), mixed[1], { t }), [5, 10, 20]]] : []),
+      ...saunaLayers(M.layout).map((x, _, all) => [buildUpDrawing(`${t('Lining of the sauna, in front of the wall')}${all.length > 1 ? `: ${x.names.map((n) => t(n)).join(', ')}` : ''}`, x.layers, { t }), [5, 10, 20]]),
       ...(fl ? [[buildUpDrawing(t('Floor between the storeys'), intermediateFloor(rules, fl, P), { vertical: true, t }), [10, 20]]] : []),
     ];
-    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 1 ? pair[j] : full[0]]));
+    if (extra.length) add('D-02', 'Build-ups', extra.map(([svg, sc], j) => [svg, sc, extra.length > 4 ? grid(3, 2)[j] : extra.length > 2 ? quad[j] : extra.length > 1 ? pair[j] : full[0]]));
     const all = detailDrawings(M, t), pairs = (list) => list.flatMap((d, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
     let n = extra.length ? 2 : 1;
     for (const [title, list] of [['Details', all.filter((d) => !d.structure)], ['Construction details', all.filter((d) => d.structure)]]) {
-      for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => [d.svg, d.scales, grid(2, 1)[j]]));
+      for (const pr of pairs(/** @type {any[]} */ (list))) add(`D-${String(++n).padStart(2, '0')}`, title, pr.map((d, j) => toScale(d.draw, d.scales, grid(2, 1)[j])));
     }
   }
   const walls = [...(M.members?.keys() ?? [])], k0 = list.filter(([id, , v]) => id.startsWith('K') && v.length).length;
   for (let i = 0; i < walls.length; i += 2) {
     const k = String(k0 + 1 + i / 2).padStart(2, '0');
-    add(`K-${k}`, `Wall drawings ${walls.slice(i, i + 2).join(', ')}`, walls.slice(i, i + 2).map((w, j) => [wallDrawing(w, M, t), [50, 100], two[j]]));
+    add(`K-${k}`, `Wall drawings ${walls.slice(i, i + 2).join(', ')}`, walls.slice(i, i + 2).map((w, j) => fit((s) => wallDrawing(w, M, t, { s }), [20, 25, 50, 100], two[j])));
   }
   stepsText(M.steps ?? [], o.tm ?? t).forEach((svg, i) => add(`G-${String(i + 1).padStart(2, '0')}`, 'Build sequence', [[svg, null, full[0]]]));
   const kept = list.filter(([, , views]) => views.length);      // a roof the generator rejected has no framing plan
@@ -236,7 +246,7 @@ function stepsText(steps, t) {
 
 /** All sheets as one HTML document that prints as A3 landscape pages (the browser's print to PDF). */
 export function printableSet(sheets, title, lang = 'en') {
-  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">${CSP}<title>${esc(title)}</title>
 <style>@page { size: A3 landscape; margin: 0; } body { margin: 0; } .page { width: 420mm; height: 297mm; page-break-after: always; overflow: hidden; } .page:last-child { page-break-after: auto; } svg.sheet { display: block; }
 @media screen { body { background: #888; } .page { margin: 10px auto; box-shadow: 0 0 6px #333; } }</style></head><body>
 ${sheets.map((s) => `<div class="page">${s.svg}</div>`).join('\n')}

@@ -33,6 +33,13 @@ export const checks = [
       if (JSON.stringify(project.normalise(same)) !== JSON.stringify(same)) fail(`${make.name}: a project of the app itself is changed`);
     }
   }],
+  ['an impossible roof pitch in a file does not hang the app', (fail) => {
+    for (const pitch of [0, 90, -400, 'x', null]) {
+      const p = project.normalise({ ...project.storeyAndHalfTie(), building: { ...project.storeyAndHalfTie().building, roof: { ...project.storeyAndHalfTie().building.roof, pitch: /** @type {any} */ (pitch) } } }), got = p.building.roof.pitch;
+      if (!(got >= 2 && got <= 70)) fail(`${pitch} became ${got}`);
+      if (pitch === 0 && !run(p, cat, rules).model.messages.some((x) => x.type === 'error' && /pitch/.test(x.text))) fail('no error about the pitch');
+    }
+  }],
   ['a text of the user is escaped in every drawing, list and panel', (fail) => {
     for (const make of [project.storeyAndHalfTie, project.gardenShed]) {
       const p = project.normalise(spoil(make(), true)), res = run(p, cat, rules), m = res.model, t = (s) => s;

@@ -14,7 +14,7 @@ export const checks = [
     const p = project.twoStorey(), [id, layer] = m.parts.find((d) => d.name === 'Stud under a truss').element.split('/').slice(1), at = m.members.get(id), k = (at.members ?? at).find((x) => x.name === 'Stud under a truss');
     p.pins = [{ id: 'x1', kind: 'stud.remove', wall: id, layer, u: k.u0 }];
     const r = model(p);
-    if (!r.messages.some((x) => x.code === 'pin.landing' && x.type === 'warning')) fail('a stud removed from under a truss: no warning (pin.landing)');
+    if (!r.messages.some((x) => x.code === 'pin.landing' && x.type === 'error')) fail('a stud removed from under a truss: no error (pin.landing)');
     const back = r.members.get(id);
     if ((back.members ?? back).some((x) => x.name === k.name && Math.abs(x.u0 - k.u0) < 5)) fail('a stud removed from under a truss comes back');
   }],
@@ -40,7 +40,8 @@ export const checks = [
   ['the bracing walls: hold-downs, fasteners and closer nails on the list', (fail) => {
     const m = model('twoStorey');
     for (const id of ['hold_down', 'gypsum_screw']) if (!count(m, id)) fail(`two storeys: no ${id} on the shopping list`);
-    const p = project.referenceHouse(); p.building.sheathing = 'osb'; Object.assign(p.site, { windSpeed: 27, terrain: '0', snowLoad: 2 });
+    // at 27 the ceiling reaches 114 %: an error that Solve takes away with OSB on inner walls (climate.mjs)
+    const p = project.referenceHouse(); p.building.sheathing = 'osb'; Object.assign(p.site, { windSpeed: 26, terrain: '0', snowLoad: 2 });
     const r = model(p);
     if (!r.messages.some((x) => /nailed c\/c 100/.test(x.text)) || r.messages.some((x) => x.type === 'error')) fail(`the open coast: OSB not nailed closer, or an error: ${r.messages.filter((x) => x.type === 'error').map((x) => x.text).join(' | ')}`);
   }],

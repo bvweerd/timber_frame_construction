@@ -43,7 +43,7 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R16 | B | The screws and nails of the sheets, on which the racking rests, were not on the shopping list | added per m² of sheet |
 | R17 | B | Roof uplift without the pressure under the overhang; the ceiling counted as weight there | both corrected; two anchors per bearing where one is not enough |
 | R18 | B | Wind leading: the floor load combined with the ψ0 of snow | the larger ψ0 |
-| R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 from `truss_spacing_close`, and always on a load-bearing interior wall |
+| R19 | A | Much snow × span: a truss c/c 1200 crushes the plates under it | trusses c/c 600 where the real reaction does not fit (R58), and always on a load-bearing interior wall |
 | R20 | B | `wall_double_parallel` has no board on its load-bearing frame: it does not brace the house (125–141 %) | an error that names OSB; no longer hidden by R13 |
 | R21 | C | The annex failed its racking by R13/R14 | its west window 1400 instead of 1600, out of the middle |
 | R22 | A | Rafters on seats: the screw from above ended at the top plate and the rafter anchor (170) reached the rafter only about 33 mm: next to nothing against wind uplift | the screw goes into the seat; nailing plates tie the rafter to the seat where the anchor reaches less than 60 mm up it (practice; the engineer checks the capacity) |
@@ -73,6 +73,30 @@ Severity: **A** a part could be overloaded, or was missing; **B** a check or a q
 | R46 | B | No railing along an edge of the stairs opening on a load-bearing wall below, although the floor runs on behind it | a railing on every edge except where the flight arrives and where a wall of the upper storey stands |
 | R47 | C | The verge had no batten for the barge board and was not checked | batten 45 × 70, open or boxed-in underside (`verge.js`); the råspont over the gable under snow and under a person of 1.0 kN (17 §), spread over 600 mm by the batten (assumption) |
 | R48 | C | The gable studs 45 × 95 were drawn 45 × 45, so what stands against them inside was not seen to clash; under the ridge of a tie roof the last two stood up to 1000 apart | drawn 95 deep, flat beside the heel blocks; a stud under the ridge where the gap is more than 600; a drawing of each gable (`gabledrawing.js`) |
+| R49 | A | Over a crawl space nothing but the chipboard stood under a post or a wall across the joists, and the beam under it was sized for the even load only: a post of 54 kN on a beam 90 × 225 with 1.3 kN/m (about 330 % by hand) | blocking and blocks on end (`crawlblocks.js`); beams, piers, footing and block wall with every load at its place (`crawlload.js`) |
+| R50 | A | The trimmers beside the stairs, a storage loft on the trusses and the headers of the upper storey came down as an even line load or not at all: header under a stairs trimmer 117 %, loft 3.2 kN per truss missing | one list of landings per wall (`landings.js`, `floorload.js`, `loadpath.js`), read by everything below |
+| R51 | A | A post at an exterior wall stood at the rim of its pad: the pad tips | the slab edge as a beam on the EPS, checked against Hetényi (`slabbeams.js`, `npm run calc-check`) |
+| R52 | B | The weight of the floor joists (0.1 kN/m²) and of tiles upstairs (0.55 kN/m², assumed) left out | added to the walls below and to the strength of the joists; not to their vibration |
+| R53 | A | A post on a wall that runs across the wall below touches it on 95 × 95 mm only: 58 kN, 205 % (`storeyAndHalf`) | a steel plate 15 mm on the squash blocks (`crossplate.js`) |
+| R54 | A | Headers of planks at stairs openings and dormers counted sideways as one solid beam, although screws between planks cannot carry that shear: 71 % was 105 %, the stairs header 222 %; the thrust over a stairs opening had no joints | each plank on its own, glulam where that is not enough (`headerpack.js`); nailing plates tail joist – header – trimmer |
+| R55 | A | A lean-to truss on 35 mm of ledger: 171 % across the grain in the untouched template, no row for the ledger or its screws | ledger and screws calculated for one whole truss (`leanledger.js`); trusses c/c 600: 86 % |
+| R56 | A | No drifted snow in the valley of an L: girder 68.7 kN, with the drift 84; trusses at 123 % | valley by analogy with EN 1991-1-3 5.3.4 in every reaction and the order (`valley.js`) |
+| R57 | A | Site-built trusses: the nails at a chord that runs through counted for the largest web alone, 4 where 7 are needed | the vector sum of the webs (`sitetruss.js`) |
+| R58 | B | c/c 600 followed from sk × span, without the drift; no row for the plate under a truss; the order texts left out loads | the real reaction decides (`trussbearing.js`), a row per wall; one order for all roofs (`trussorder.js`) |
+| R59 | A | The top plate under a ridge beam on an interior wall never checked: 127 % in the untouched `storeyAndHalf` (58.0 kN on 190 + 60 mm) | checked under every beam and post; a steel plate over the whole pack where the timber is too soft (`seatplate.js`): 96 %; `npm run check -- loadseats` |
+| R60 | A | The pads beside a wide opening got half of the header each: 118 % where the stairs stand on one side | what comes down on each side (`slabbeams.js besideOpening`); `npm run check -- loadseats` |
+| R61 | A | L roofs from sk 2.5: the slab edge under the girder posts at 231 to 321 % | bars at the top across the edge, deeper stone, up to 1200 wide (`edgeacross.js`): passes to sk 3.5 and 4; `npm run check -- loadseats` |
+| R62 | B | List and calculation of the steel plate in a floor differed (15 mm ordered, 20 or 25 asked) | an item per thickness, its size on the drawing; `npm run check -- loadseats` |
+| R63 | B | Studs of a post not fixed to each other; a free-standing post in front of a door | screws c/c 600; the post out of the way, or a warning; `npm run check -- loadseats` |
+| R64 | B | The end of a floor beam in the foundation wall not checked: 107 % and more in the blocks | checked, a cast block under it (`crawlload.js pockets`); `npm run check -- loadseats` |
+| R65 | C | The bed counted twice where two edges cross in a corner; strips bent up with 2 bars at the top (143 %) | half of it for each; as many bars as it needs; `npm run check -- loadseats` |
+| R66 | B | Pads beside two neighbouring wide openings lay in each other, each checked alone: together 102 % | one pad under both loads, its middle under theirs (`slabpads.js`); `npm run check -- clashes` |
+| R67 | B | Dormer header 38 mm into the top plate of a wall; posts of a beam beside a wall or in a door; studs missing under a refused opening; battens, backing studs and screws through or past a part | the header fits over the wall, or an error that says what to change; `npm run check -- clashes` |
+| R68 | B | Screws of a gable rafter on a 43° roof ended in the rafter (300 mm for 301 mm of timber) | the plate counted as thick as it is along the screw; `npm run check -- clashes` |
+| R69 | A | Studs taken out or moved by pins: the studs beside them were still sized for their own spacing, and a truss on a plate with no stud near was a warning | the wider strip on those studs (`studloads.js pinnedBay`); the plate is an error and a failed entry of the strength tab |
+| R70 | A | A truss, joist or post on the king stud, past the end of the header, was not counted in the studs beside the opening (d2 of the reference house in heavy snow: 55 % where it is 96 %) | `sideStuds()` takes what lands on the whole pack; `openings.js` puts it down where it stands |
+| R71 | B | Studs under a post in an exterior wall were checked without the wind across the wall; the foundation wall of a crawl space without a post near its end | both combined as for the other studs (`studCombos`); `crawlwalls.js` |
+| R72 | B | Two purlins a side, interior walls of 120 mm and very low openings left parts loose or through each other | posts flush with the pack, the wall under the ridge flat at its lowest rafter; `npm run check -- hidden` |
 
 ## Construction drawings
 
@@ -139,6 +163,29 @@ details of the garden shed. They are crops of the model; drawing them showed fou
 The detail of the exterior wall at the intermediate floor of a house with a smaller upper storey showed the wall under the lean-to roof; it now
 shows one with a wall on it. `tools/checks/detailset.mjs` checks which details each building must have, and these points.
 
+**Joints of the walls** (2026-12-31, second audit). The bracing was calculated in the walls, not in the joints that bring the wind in and out:
+
+- Gable trusses, eaves walls and rim joists on the top plates: no joint, or toe screws ø5 c/c 600 that held about half. Now sized for the force of
+  each wall (`walltops.js`), on the drawing of the wall.
+- Interior walls between two trusses or joists were screwed to noggins that did not exist; they are now parts with angle brackets.
+- Bolts, plugs, screws and straps were numbers on the list; they now have a place, clear of the studs, on the drawings (`wallfeet.js`).
+- Hold-downs of an upper storey ended in the floor; steel straps now go on to the studs below (`floorstraps.js`).
+- The detail of the hold-down was cut at the wrong stud where the panel ends beside a door.
+
 ## What the engineer still has to do
 
 See [open-work.md](open-work.md#2-structure-and-variants-waits-for-the-engineer): the ground itself, the product data marked `verify`, the reinforcement of the slab edge.
+
+## Wind and stability review (2026-12-31)
+
+An audit of the sideways load path, recalculated by hand; the checks are in `tools/checks/stability.mjs`.
+
+| No | Sev. | Finding | Done |
+|---|---|---|---|
+| U1 | A | The twist of the building was put only on the walls along the wind; a narrow garage passed at 81 % | on every bracing wall for both winds, forces per wall in `h.windForces` ([architecture.md](architecture.md)); the same garage is an error, 197 % |
+| U2 | A | Without a ceiling (garage) nothing brought the wind from the long walls to the gables | crosses of steel strap and runners under the trusses, sized and on the list (`windbracing.js`); an error where they do not fit |
+| U3 | A | The ceiling and the floor were taken as stiff plates without a check | shear calculated, closer screws where it asks for them (`diaphragm.js`) |
+| U7 | A | Mono-pitch roofs took the wind and the uplift of a gable roof | own coefficients, the high wall in the wind, straps and anchors along the walls |
+| U9 | A | The garden shed had no wind calculation; its cladding braces nothing | strap crosses, hold-down and pads under the piers (`shedwind.js`) |
+| U10 | A | In windy places the reference house failed on racking and on two screws per stud end | OSB added by itself where nobody chose, nails c/c 100, 75 or 50, four screws or an angle bracket at the stud ends (`studends.js`), Solve for hold-downs and the ceiling; every municipality at terrain 0–IV is checked (`climate.mjs`) |
+| W1, W2, W5, W6 | B | Uplift beside wide openings and under an attic truss, the weight of a partition on its hold-down, kmod of the sheets | per wall and storey; partition 0.22 kN/m²; √(kmod timber · kmod sheet), a second face of another kind at 50 % |

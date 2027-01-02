@@ -3,6 +3,7 @@
 import { bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { mapped, pl, rect, BLUE } from './detailkit.js';
+import { percentOf } from '../core/rounding.js';
 
 /** The hatch with its well and its framing, the ladder folded up. */
 export function loftHatch(model, t) {
@@ -25,8 +26,8 @@ export function loftHatch(model, t) {
     notes: [
       { at: [(a0 + a1) / 2, z0 - 15], to: [box[0] + 60, z0 - 200], text: warm ? t('loft ladder with its lid (vindstrappa): the attic is insulated, the lid closes it against draught and fire') : tv('loft ladder with an insulated lid (vindstrappa), U {u} W/m²K – counted as its own part of the envelope; its seal all round airtight', { u: K.U }) },
       { at: [a0 - 2, z0 + 5], to: [box[0] + 60, z0 - 110], text: t('vapour barrier (blue) taped to the frame of the ladder all round: the weakest place of the ceiling for air') },
-      { at: [wb[0] + 6, (z0 + top) / 2 + 60], to: [box[0] + 60, top + 120], text: warm ? t('well (sarg) of OSB 12 round the opening, on the framing') : t('well (sarg) of OSB 12 round the opening up to the top of the loose-fill: it holds the wool back from the hatch') },
-      { at: [a1 + 22, z0 + 110], to: [box[2] - 60, top + 120], text: `${t('trimmer and noggins round the hatch in angle brackets; the ceiling joists or chords beside it are not cut')}${N ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: Math.round(N.utilisation * 100), ref: 'EN 1995-1-1' }) : ''}` },
+      { at: [wb[0] + 6, (z0 + top) / 2 + 60], to: [box[0] + 60, top + 120], text: warm ? t('well (sarg) of OSB 11 round the opening, on the framing') : t('well (sarg) of OSB 11 round the opening up to the top of the loose-fill: it holds the wool back from the hatch') },
+      { at: [a1 + 22, z0 + 110], to: [box[2] - 60, top + 120], text: `${t('trimmer and noggins round the hatch in angle brackets; the ceiling joists or chords beside it are not cut')}${N ? tv(' – {u} % of its capacity ({ref}, planning basis)', { u: percentOf(N.utilisation), ref: 'EN 1995-1-1' }) : ''}` },
     ] };
 }
 

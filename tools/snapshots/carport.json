@@ -1,0 +1,114 @@
+{
+ "messages": [
+  "[info] strength.rafter: Rafters: 45x220 C24 c/c at most 300, 5390 mm between the beams, utilisation 71 % (final deflection).",
+  "[info] strength.rafter: Rafters over the posts: 45x220, two over every post, with a knee brace at each end, utilisation 24 % (rafter in the frame: bending and axial force (wind uplift)).",
+  "[info] strength.beam: Beams on the posts (bärlinor): limträ 140x180 GL30c over 6 posts, 884 mm between them, utilisation 21 % (shear (wind leading, snow)).",
+  "[info] strength.post: Posts: 12 limträ 140x180 GL30c, up to 2813 mm long, utilisation 35 % (compression with buckling and bending both ways (wind leading, snow)).",
+  "[info] strength.brace: Knee braces (snedsträvor): 45x145 C24 at 45°, bolted 1350 mm from the post, on both faces of every post, and one along the row in every bay, utilisation 92 % (2 bolts M10 at each end (wind leading, snow)).",
+  "[info] strength.joint: Joints of post, beam and rafter: nailing plates, angle brackets, rafter anchors and screws, utilisation 77 % (post – beam, uplift and both forces sideways at the same time: the shares added (wind leading, snow)).",
+  "[info] strength.postBase: Post bases (stolpskor): 12 for a post 140 wide, cast into the piers, utilisation 80 % (along the post and sideways at the same time: the shares added (wind uplift)).",
+  "[warning] carport.postBase: Post bases (stolpskor): their capacity has to come from the approval (ETA) of the shoe you choose, for a post 140 mm wide. It has to carry at least 9.9 kN down and 5.5 kN up, with 1.6 kN sideways at the same time as 4.0 kN up, and 2.2 kN sideways, the most, at the same time as 8.3 kN down (design values). Counted here with 45, 10 and 4 kN from memory (rules/structure.yaml canopy.post_base).",
+  "[info] strength.foundation: Piers under the posts: ø200 on pads 500 × 500 × 200, 1500 mm in the ground, utilisation 83 % (uplift against 0.9 · the weight of pier, pad and the fill on it).",
+  "[info] foundation.ground: Ground: not known, 100 kPa assumed. The piers are worked out in friction soil (sand, gravel, till) that is drained: the groundwater stays under the pads. When it can rise higher, say so under Foundation – the fill then holds much less.",
+  "[warning] foundation.frost: Frost: the ground is not known and can heave when it freezes, to about 1.6 m here where the snow is cleared away. The pads therefore stand 1700 mm deep, under the frost. Fill round the piers with gravel or crushed stone: frozen ground also grips a pier at its side and lifts it. On sand, gravel or rock less is enough: find out which ground you have.",
+  "[info] carport.wind: Wind on an open roof: the coefficients of SS-EN 1991-1-4 7.3 were written down from memory, not read at the source (rules/structure.yaml canopy, verify) – the engineer checks them.",
+  "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide.",
+  "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
+  "[info] type.area: Building area 30.0 m²: a carport counts as a building, and open area counts too (SS 21054:2020). Taken here is the outside of the roof with its boards, the safe side: whether an overhang counts depends on how deep it is and how low its lowest point lies above the ground – ask the municipality when the area is close to a limit. Nearer than 30 m to the middle of a railway track, or 4.5 m to the boundary, it asks a permit (PBL 9 kap. 34 §).",
+  "[info] fire.distance: Fire: no distance to another building entered. Nearer than 8 m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it."
+ ],
+ "parts": [
+  "1 Beam on the posts (bärlina) 140x180 5000 ×2",
+  "2 Carport post 140x180 2813.4 ×6",
+  "3 Carport post 140x180 2250 ×6",
+  "4 Knee brace across (snedsträva) 45x145 2223.3 ×12",
+  "5 Knee brace across (snedsträva) 45x145 2209.7 ×12",
+  "6 Knee brace along (snedsträva) 45x145 1356.9 ×5",
+  "7 Knee brace along (snedsträva) 45x145 1353.6 ×5",
+  "8 Rafter seat (bevelled block) 45x145 140 ×48",
+  "9 Rafter 45x220 5955.6 ×24"
+ ],
+ "fixings": [
+  [
+   "bolt M10×110",
+   48
+  ],
+  [
+   "bolt M10×200",
+   40
+  ],
+  [
+   "bolt M10×300",
+   24
+  ],
+  [
+   "structural_screw_5×60",
+   96
+  ],
+  [
+   "structural_screw_8×350",
+   72
+  ]
+ ],
+ "items": [
+  "post_base_140 ×12",
+  "concrete_pier ×36",
+  "nail_plate_300 ×24",
+  "anchor_nail_40 ×1200",
+  "angle_bracket_170 ×24",
+  "truss_anchor ×96",
+  "roof_underlay ×4",
+  "downpipe_75_3000 ×1",
+  "gutter_outlet_100 ×1",
+  "downpipe_bend_75 ×2",
+  "downpipe_offset_75 ×1",
+  "downpipe_clip_75 ×3",
+  "downpipe_shoe_75 ×1",
+  "gutter_100_3000 ×1",
+  "gutter_100_2000 ×1",
+  "gutter_joint_100 ×1",
+  "gutter_end_100 ×2",
+  "gutter_hook_100 ×9",
+  "wire_nail_75 ×2693",
+  "batten_screw ×381",
+  "sheet_screw ×97",
+  "roofing_nails ×2",
+  "panel_nail ×30"
+ ],
+ "cutting": [
+  "glulam 140x180: 2×9600, 2×8400, 1×7200",
+  "structural 45x145: 11×5100, 1×4800, 2×4500, 1×2700",
+  "structural_long 45x220: 24×6000"
+ ],
+ "costs": {
+  "timber": 33508,
+  "fixings": 3470,
+  "items": 23866,
+  "units": 0,
+  "materials": 21296,
+  "total": 82140
+ },
+ "weight": 2104,
+ "geometry": {
+  "rule:carport.beam": "2 b251b646d33a",
+  "rule:carport.brace": "34 2796933eab7f",
+  "rule:carport.post": "12 5bf7e414ce62",
+  "rule:carport.rafter": "24 dbea3d2ac547",
+  "rule:carport.seat": "48 d7a3d760c140",
+  "shape: Barge board (vindskiva)": "2 7f0a61d653c6",
+  "shape: Concrete pier": "12 f2f09713b242",
+  "shape: Downpipe 75 mm": "3 ce940d8a7fb4",
+  "shape: Eaves flashing (fotplåt)": "1 a81321f4a47f",
+  "shape: Fascia": "2 12a604551e00",
+  "shape: Gutter 100 mm": "4 b669a5c7ad90",
+  "shape: Gutter bracket 100 mm": "45 5fe668a9233e",
+  "shape: Pad under a pier": "12 d6777d5d9c7c",
+  "shape: Roof boarding (råspont)": "1 b092b2d7c000",
+  "shape: Roof covering: sheet metal": "1 322f72187f9e",
+  "shape: angle bracket post – beam": "48 ede9bae6f54b",
+  "shape: nailing plate post – beam": "24 11ec2b0e2800",
+  "shape: post base": "24 b726fdec835e",
+  "shape: rafter anchor": "96 fe60c6885c6b"
+ },
+ "wallMembers": {}
+}

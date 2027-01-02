@@ -9,7 +9,8 @@ const plan = (d) => { const xs = d.bottom.map((p) => p[0]), ys = d.bottom.map((p
 export const checks = [
   ['the panels do not hold the walls down', (fail) => {
     for (const k of ['twoStorey', 'storeyAndHalfTie', 'referenceHouse']) {
-      const pull = (/** @type {any} */ solar) => { const p = project[k](); p.building.roof.solar = solar; return run(p, cat, rules).model.strength.filter((x) => /^Hold-downs|^Sheathed/.test(x.member)).map((x) => x.section).join(); };
+      // (the trusses equally far apart: the weight of the panels may bring them closer)
+      const close = { ...rules, framing: { ...rules.framing, roof: { ...rules.framing.roof, truss_spacing_mm: 600 } } }, pull = (/** @type {any} */ solar) => { const p = project[k](); p.building.roof.solar = solar; return run(p, cat, close).model.strength.filter((x) => /^Hold-downs|^Sheathed/.test(x.member)).map((x) => x.section).join(); };
       if (pull({ slopes: 'all' }) !== pull(undefined)) fail(`${k}: the hold-downs change with the panels`);
     }
   }],

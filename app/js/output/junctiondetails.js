@@ -5,6 +5,7 @@ import { cut, project, bbox } from './project2d.js';
 import { coldRoof } from './roofdetails.js';
 import { ROLE, STUDS, TRUSS } from '../core/roles.js';
 import { WOOD, WARM, BLUE, RED, GREEN, mapped, dot, dim, pl, area, rect, frameAcross, layerAt } from './detailkit.js';
+import { percentOf } from '../core/rounding.js';
 
 const ROOF_FRAME = new Set([...TRUSS, ROLE.rafter, ROLE.collar, ROLE.collarBrace, ROLE.purlinPost, ROLE.ridgePost]);
 const ON_ROOF = new Set([ROLE.roofLadder, ROLE.snowGuard]);
@@ -130,7 +131,7 @@ function crawlSill(model, t) {
   const A = L.wallAxes[w], F = frameAcross(A), o = dot(A.o, F.r), n0 = dot(A.o, F.n), zS = S.zSill, k0 = o - 10, k1 = k0 + 105, floor = 15;
   const framing = model.parts.filter((q) => q.role === ROLE.joist), c = clear(framing, F, n0 + d.u0 + 150, n0 + d.u1 - 150, (b) => b[0] < o + 600 && b[2] > o + 60) ?? n0 + (d.u0 + d.u1) / 2 + 40;
   const HIDE = new Set([ROLE.door, ROLE.window, ROLE.casing, ROLE.coverBatten, ROLE.cladding, ROLE.cavityBatten]), cl = layerAt(model, F, n0 + d.u0 - 200, -60, ROLE.cladding, o)?.[0] ?? o - 59;
-  return { title: t('Sill of an outside door (tröskel) over the crawl space'), F, c, box: [o - 620, zS - 330, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role) || (q.role === ROLE.windBarrier && Math.max(...[...q.bottom, ...q.top].map((p) => p[2])) > 60),
+  return { title: t(S.basement ? 'Sill of an outside door (tröskel) over the basement' : 'Sill of an outside door (tröskel) over the crawl space'), F, c, box: [o - 620, zS - 330, o + 620, 330], hide: (q) => HIDE.has(q.role) || ON_ROOF.has(q.role) || (q.role === ROLE.windBarrier && Math.max(...[...q.bottom, ...q.top].map((p) => p[2])) > 60),
     marks: (g) => [
       rect(g, o - 9, zS - 20, o, -2, '#e9e4da'), rect(g, cl, zS - 20, cl + 22, -45, WOOD),
       rect(g, k1 + 2, 0, o + 640, floor, '#efe3c8'), rect(g, k0, 8, k1, floor + 13, '#b9a27a'), rect(g, k0 + 30, floor + 17, k0 + 85, 340, WOOD), rect(g, k0 + 48, floor + 40, k0 + 68, 340, WARM, 'none'),
@@ -173,7 +174,7 @@ function heel(model, t) {
       ...(block ? [{ at: [(boxAt(block, F)[0] + boxAt(block, F)[2]) / 2, (boxAt(block, F)[1] + boxAt(block, F)[3]) / 2], to: [E.c0 - 230, jb - 60], text: post ? tv('stub post (kortling) {s} on the joist over the wall plate: the raised foot; the thrust bends it, so it is a cantilever', { s: block.section.replace('x', ' × ') }) : t('heel block (fotklack) on the joist: the raised foot leaves room for the insulation') }] : []),
       ...(gb ? [{ at: [gb[2] - 40, (gb[1] + jt) / 2], to: [E.c0 + 360, jb - 190], text: tv('plywood gusset 15 on both faces, glued and nailed (kamspik 2.8 × 50) into the rafter, the post and the joist: {n} nails a face, on the sheet with the nail patterns', { n: R0(model) }) }] : []),
       ...(pb ? [{ at: [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2], to: [E.c0 + 360, jb - 190], text: tv('nailing plates (hålplåt) on both faces, {n} at this heel; the nails and their places are on the sheet with the nailing plates', { n }) }] : []),
-      { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: Math.round(H.utilisation * 100) }) : ''}` },
+      { at: [E.c0 + 60, jb - 22], to: [E.c0 - 230, jb - 190], text: `${t('top plate of the wall, an anchor at every joist')}${H ? tv(' – the joint of the heel: {u} % of its capacity (planning basis)', { u: percentOf(H.utilisation) }) : ''}` },
     ] };
 }
 /** The nails of one stub post gusset (in all, from the nailing rows). */

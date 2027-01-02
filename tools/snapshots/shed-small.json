@@ -1,7 +1,13 @@
 {
  "messages": [
   "[info] strength.header: Header d1 (back, opening 1000 mm): 2 × 45x95 C24 on 1 jack stud each side, utilisation 33 % (bending (medium); line load 5.35 kN/m ULS).",
+  "[info] strength.racking: Racking of the shed, wind along x: wind 6.2 kN (design), crosses in: front (1), back (1), utilisation 82 % (strap crosses of the back wall, with the twist of the building).",
+  "[info] strength.racking: Racking of the shed, wind along y: wind 8.4 kN (design), crosses in: left (2), right (2), utilisation 76 % (racking: crosses of steel strap in the walls along the wind).",
+  "[error] strength.diaphragm: Strength: Straps on the top plates of the shed – 2 crosses under the ties, bays of 2378 × 3556 mm, 3 anchor nails at each end reaches 115 % in top plate of a gable wall, bent sideways; a smaller shed or lower walls – ask the engineer.",
+  "[info] strength.anchor: The shed held down against the wind: own weight 12.6 kN without the piers, wind uplift 10.1 kN (design), a concrete pad 400 × 400 × 150 mm under each of the 10 piers, utilisation 87 % (pull on a corner pier: its weight, its pad and the soil on it).",
+  "[info] strength.racking: Wind on the shed: the cladding boards, one screw in every stud, are not counted as bracing. The steel straps go on the frame before the cladding. The shingles, the boarding and the studs under wind are not calculated for a shed.",
   "[info] type.info: Outbuilding or annex, inside a detailed plan (komplementbyggnad, komplementbostadshus): up to 30 m² and 4.0 m ridge height; at least 4.5 m from the boundary (closer only with the neighbours' written consent). No building permit (bygglov) when it is smaller than the building it goes with and the permit-free ones on the plot stay within 45 m² together; ventilation, a fireplace, water or sewage need a notification (anmälan). Protected areas and the detailed plan can ask a permit.",
+  "[info] fire.distance: Fire: no distance to another building entered. Nearer than 8 m the walls that face each other need protection against fire; a closed garage and an annex to live in need it towards your own house too (BFS 2024:7 6 kap. 5 and 8 §§). Enter the distance and the app checks it.",
   "[info] basis: Planning basis: checked against the rules named in each message, not an approved structural design. The structural engineer and the municipality decide."
  ],
  "parts": [
@@ -79,7 +85,7 @@
    36
   ],
   [
-   "structural_screw_8×160",
+   "structural_screw_6×180",
    36
   ],
   [
@@ -92,14 +98,17 @@
   "concrete_pier ×10",
   "expansion_bolt ×10",
   "nail_plate ×18",
-  "roof_underlay ×3",
+  "roof_underlay ×4",
   "shingles ×12",
   "roofing_nails ×4",
   "drip_edge ×10",
+  "tension_strap ×12",
+  "concrete_bag_25 ×30",
+  "anchor_nail_40 ×208",
   "door_outbuilding ×1",
   "frame_screw ×8",
-  "panel_nail ×27",
-  "anchor_nail_40 ×88"
+  "panel_nail ×49",
+  "sheet_screw ×5"
  ],
  "cutting": [
   "boards 22x145: 2×5100, 2×4200",
@@ -115,11 +124,11 @@
  ],
  "costs": {
   "timber": 25131,
-  "fixings": 2756,
-  "items": 8651,
+  "fixings": 2656,
+  "items": 11851,
   "units": 4990,
-  "materials": 351,
-  "total": 41879
+  "materials": 7034,
+  "total": 51662
  },
  "weight": 1974,
  "geometry": {
@@ -146,9 +155,12 @@
   "shape: Door d1": "1 97fcdd89d2d1",
   "shape: Drip edge (droppkantsplåt)": "6 377bbf4593a0",
   "shape: Insect mesh": "16 ac3ef43c407f",
+  "shape: Pad under a pier": "10 b20521f0570b",
   "shape: Shingles on underlay": "2 c660da838e32",
+  "shape: Wind bracing strap": "16 76259380cd1e",
   "shape: angle bracket 70": "20 269298c0d8eb",
-  "shape: nail plate (ridge)": "18 4f3f2649f84f"
+  "shape: nail plate (ridge)": "18 4f3f2649f84f",
+  "shape: steel strap": "12 c5dbc457164e"
  },
  "wallMembers": {
   "front": [

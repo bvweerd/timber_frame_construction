@@ -16,7 +16,7 @@ the points on these walls.
 
 What this app places and needs electricity goes along as a point (`generate/house/consumers.js`, result
 `layout.services.power`; `withInstallations`): the heat source, the ventilation unit or exhaust fan, the cooker hood, the
-manifold of the floor heating, towel radiators with an element and electric radiators.
+manifold of the floor heating, towel radiators with an element, electric radiators and the heater of a sauna (circuit `Sauna`).
 
 - Each is a *fixed connection* (`tf-…`, pinned) on a wall of its room, clear of openings and timber when there is such a
   place within 600 mm. Electric radiators are together on groups of at most 2000 W (`Heating 1`, …).

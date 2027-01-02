@@ -7,6 +7,8 @@
 // jack rafters of the roof from the valley rafter up to the upper header. Valley flashing (*ränndalsplåt*) on a valley
 // board in the boarding. Snow drifted into the valleys (EN 1991-1-3 5.3.4) counts on the whole dormer roof and on the
 // jack rafters of the roof beside it: on the safe side, as it falls towards the ridges.
+import { rafterScrew } from './toescrews.js';
+import { underlay } from '../common.js';
 import { cladShape, windBarrier } from './facade.js';
 import { hanger } from './connections.js';
 import { lineLoad } from '../../structure/loads.js';
@@ -15,6 +17,7 @@ import { ROLE } from '../../core/roles.js';
 import { positions } from './floorgeom.js';
 import { turnR } from './hiproof.js';
 import { ridgeCaps } from './ridgecaps.js';
+import { clsOf } from '../common.js';
 
 /**
  * A gable dormer: its ridge beam (*kupnock*, plies of 45 × rafter depth, from the front gable to the upper header; the
@@ -26,7 +29,7 @@ import { ridgeCaps } from './ridgecaps.js';
  * line load of a cheek on its trimmer (N/mm), jacks the line load of the jack rafters of the roof on the header.
  */
 export function gableMembers(h, R, d, G, { gD, sD, hD, spD }) {
-  const { rules, loads } = h, S = rules.structure, T = S.timber, m = T.C24, sc = loads.serviceClass, hr = R.tieInfo.rafter.depth, sf = loads.safetyClass;
+  const { rules, loads } = h, S = rules.structure, T = S.timber, hr = R.tieInfo.rafter.depth, m = T[clsOf(h, hr)], mD = T[clsOf(h, hD)], sc = loads.serviceClass, sf = loads.safetyClass;
   const qa = lineLoad(S, { g: gD, q: sD, width: 1, safetyClass: sf }), keys = ['uls', 'ulsPermanent', 'G', 'Q'], by = (f) => Object.fromEntries(keys.map((k) => [k, f(qa[k])]));
   const kh = (x) => Math.min(m.kh_max, Math.max(1, (m.kh_ref / x) ** m.kh_exp)), w2 = G.w2, Lr = G.xh0 - G.sb, Lp = Math.hypot(G.xh0 - G.xm, w2);
   const W = by((q) => (q * (G.xh0 - G.xm) * w2) / 2);       // all the load on one valley rafter (N)
@@ -57,7 +60,7 @@ export function gableMembers(h, R, d, G, { gD, sD, hD, spD }) {
   // notch over the support, kv = 1): shear on what is left
   const cG = Math.cos(Math.atan(G.tG)), hef = Math.min(hD, hr * cG);
   for (const [k, dur, cn] of [['uls', S.snow.duration, 'snow'], ['ulsPermanent', 'permanent', 'permanent']]) {
-    const fv = (T.kmod[sc][dur] * m.f_v_k) / m.gamma_M, tau = (1.5 * ((qa[k] * spD * w2) / 2) * cG) / (T.k_cr * 45 * hef);
+    const fv = (T.kmod[sc][dur] * mD.f_v_k) / mD.gamma_M, tau = (1.5 * ((qa[k] * spD * w2) / 2) * cG) / (T.k_cr * 45 * hef);
     ridge.checks.push({ check: `dormer rafter end in its hanger, notched to ${Math.round(hef)} mm: shear (${cn})`, ref: 'EN 1995-1-1 6.5.2', value: tau, limit: fv, u: tau / fv, unit: 'N/mm²' });
   }
   const jacks = lineLoad(S, { g: loads.gRoof, q: Math.max(loads.snow.s, sD), width: (G.xh0 - G.xm) / 2, safetyClass: sf });
@@ -122,7 +125,7 @@ export function buildGable(h, R, geo, d) {
     rafter(t, k, k ? 2 * am - e0 : e0, 'Dormer rafter', 'notched over the top plate of the cheek, in a joist hanger on the ridge beam (its end notched to the depth of the beam)');
     // on the outer half of the plate (the rafter notched over it there), and an anchor on its side against uplift
     const ac = k ? d.aR + 30 : d.aL - 30;
-    A.screw([ac, x(t + 22.5), zu(ac) + G.hd], [0, 0, -1], { through: G.hd, receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' });
+    rafterScrew(b, { foot: A.p(ac, x(t + 22.5), Math.min(G.zf, zu(ac))), top: A.p(ac, x(t + 22.5), zu(ac) + G.hd), receive: 45, penetration: 25, type: 'structural_screw_8', label: 'dormer rafter – top plate of the cheek' }, { side: A.d(0, 1, 0), along: A.d(1, 0, 0), gap: Math.max(0, zu(ac) - G.zf), offs: [-7, 7] });
     b.hardware({ id: 'truss_anchor', pos: A.p(k ? d.aR : d.aL, x(t + 46), G.zf + 20), n: A.d(0, -sd, 0), axis: A.d(0, 0, 1), size: [170, 40, 2], label: 'rafter anchor', note: `dormer rafter to the top plate of the cheek of dormer ${d.id} (uplift)` });
   }
   // (the first where the valley rafter has started, clear of the trimmer)
@@ -132,7 +135,7 @@ export function buildGable(h, R, geo, d) {
     const a0 = av(t + 45, !k) + (k ? -wa : wa);
     if (k ? a0 - aB[1] < 60 : aB[0] - a0 < 60) continue;
     rafter(t, k, a0, 'Jack rafter (dormer)', 'from the valley rafter to the ridge beam: its foot cut to the valley, screwed through into it; in a joist hanger on the beam');
-    A.screw([a0 + (k ? -40 : 40), x(t + 22.5), zu(a0) + G.hd / 2], [k ? 1 : -1, 0, 0], { through: 40, receive: 90, penetration: 60, type: 'structural_screw_6', label: 'jack rafter – valley rafter' });
+    A.screw([a0 + (k ? -40 : 40), x(t + 22.5), zu(a0) + G.hd / 2], [k ? 1 : -1, 0, 0], { through: 45 + Math.abs(av(t + 45, !k) - av(t + 22.5, !k)), receive: 80, penetration: 40, type: 'structural_screw_6', label: 'jack rafter – valley rafter' });
   }
   valleys(h, R, geo, d, Lg);
   return gableShapes(h, R, d, Lg, { ext, lo, e0 });
@@ -240,7 +243,7 @@ function gableShapes(h, R, d, Lg, { ext, lo, e0 }) {
   const ridge = (G.xh0 - f) / 1000, valley = Math.hypot(Math.hypot(am - d.aL, G.xh0 - xv(d.aL)), tp(am) - tp(d.aL)) / 1000, eaves = 2 * (xv(e0) - f) / 1000;
   const t = m2.toFixed(1), cl = (cheek + gable).toFixed(1), id = d.id;
   b.quantity('roof_boarding_23', m2, `dormer ${id} roof ${t} m²`);
-  b.item('roof_underlay', Math.ceil((m2 * 1.15) / 10), `dormer ${id}: ${t} m² + overlap`);
+  b.item('roof_underlay', underlay(h.rules.framing.underlay, [false, true].map((to) => ({ m2: m2 / 2, up: (am - e0) / cG, to }))).rolls, `dormer ${id}: ${t} m² + overlap`);
   if (cov.counter_batten) b.quantity('counter_batten_25', m2 / 0.6, `dormer ${id}, over each rafter`);
   if (cov.batten) b.quantity('tile_batten_38', m2 / (cov.batten_spacing_mm / 1000), `dormer ${id}, c/c ${cov.batten_spacing_mm}`);
   if (kind === 'concrete_tiles') { b.quantity('concrete_tile', m2, `dormer ${id} roof ${t} m²`); b.quantity('ridge_tile', ridge, `dormer ${id}: its ridge`); }
@@ -254,7 +257,7 @@ function gableShapes(h, R, d, Lg, { ext, lo, e0 }) {
   b.quantity('batten_28x70', ((cheek + gable) / 0.6) * 1.1, `dormer ${id}: cavity battens on the cheeks and the gable c/c 600`);
   if (b.cat.material('mineral_wool_95')) b.quantity('mineral_wool_95', (cheek + gable) * 0.9, `dormer ${id}: between the cheek and gable studs`);
   b.quantity('gypsum_13', cheek, `dormer ${id}: inside of the cheeks`);
-  b.infoLine(`Dormer ${id}`, `gable dormer${sb ? ` set back ${sb} mm from the facade` : ''}, ${kind.replace(/_/g, ' ')} ${d.pitch}°, ${Math.round(d.aR - d.aL)} mm between the cheeks, window ${d.win.width} × ${d.win.height}; dormer rafters 45 × ${C.hD} c/c ${Math.round(C.spD)} on a ridge beam ${C.gab.ridge.n} × 45 × ${C.gab.ridge.depth}, valley rafters ${C.gab.valley.n} × 45 × ${C.gab.valley.depth}, upper header ${C.hdr.n} × 45 × ${C.hdr.depth}, trimmers 2 × 45 × ${R.tieInfo.rafter.depth} on doubled joists`);
+  b.infoLine(`Dormer ${id}`, `gable dormer${sb ? ` set back ${sb} mm from the facade` : ''}, ${kind.replace(/_/g, ' ')} ${d.pitch}°, ${Math.round(d.aR - d.aL)} mm between the cheeks, window ${d.win.width} × ${d.win.height}; dormer rafters 45 × ${C.hD} c/c ${Math.round(C.spD)} on a ridge beam ${C.gab.ridge.n} × 45 × ${C.gab.ridge.depth}, valley rafters ${C.gab.valley.n} × 45 × ${C.gab.valley.depth}, upper header ${C.hdr.pack.text}, trimmers 2 × 45 × ${R.tieInfo.rafter.depth} on doubled joists`);
   // the roof beside the valleys, between the cheek and the ridge end, is put back by roof.js (tri, on the roof plane)
   const zt = (a) => (tp(a) - zM(0)) / R.tan, a0 = d.aL - 47.5, a1 = d.aR + 47.5;
   return { sd, a0, a1, x1: G.xh0, ...(sb ? { x0: sb - lo } : {}), tri: [[[a0, zt(a0)], [a0, G.xh0], [am, G.xh0]], [[a1, zt(a1)], [am, G.xh0], [a1, G.xh0]]], area: m2, ceiling: ceil,

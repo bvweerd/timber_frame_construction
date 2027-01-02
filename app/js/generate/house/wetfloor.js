@@ -3,6 +3,7 @@
 // levelling compound under tiles on a timber floor where no fall mortar is laid.
 import { ROLE } from '../../core/roles.js';
 import { finishOf } from '../../core/finishes.js';
+import { clsOf } from '../common.js';
 
 /**
  * The joists under a storey's floor (a timber floor: the intermediate floor or over a crawl space), or null on a slab.
@@ -42,10 +43,11 @@ export function allowedSpan(T, depth, cc, cls) {
  * spacing of the floor: a joist between every two in the bay under the room (c/c 300 from 600, 200 from 400) where the
  * table then allows the span. Returns the extra positions for bay k of band g and records the c/c per room (fl.wetCc).
  * @param {any} h lower storey @param {any} fl the floor between the storeys @param {any} g band @param {number} k bay @param {number[]} pos the joist positions
+ * @param {(a: number) => boolean} [noPlate] a joist there would lie on no plate (floorgeom.js offPlate)
  */
-export function denseUnderWet(h, fl, g, k, pos) {
+export function denseUnderWet(h, fl, g, k, pos, noPlate = (/** @type {number} */ _a) => false) {
   const W = h.rules.services?.wet_rooms, T = W?.joist_table; if (!T || fl.attic || !h.project.heated) return [];
-  const span = g.sup[k + 1] - g.sup[k], cls = W.joist_class ?? 'C24', cc = fl.spacing;
+  const span = g.sup[k + 1] - g.sup[k], cls = clsOf(h, fl.depth), cc = fl.spacing;
   if (span <= allowedSpan(T, fl.depth, cc, cls).max || span > allowedSpan(T, fl.depth, cc / 2, cls).max) return [];
   const rooms = tiledWet(W, h.project.building.storeys?.[0]?.rooms);
   const out = new Set();
@@ -55,6 +57,7 @@ export function denseUnderWet(h, fl, g, k, pos) {
     let n = 0;
     for (let i = 0; i + 1 < pos.length; i++) {
       const m = (pos[i] + pos[i + 1]) / 2; if (pos[i + 1] - pos[i] < 2 * 45 + 100 || m < a0 + 300 || m + 45 > a1 - 300) continue;     // under the room, clear of its walls (the plan polygon runs to their lines)
+      if (noPlate(m)) continue;   // inside the thickness of the exterior wall, no plate under its ends
       // clear of the squash blocks under a post on a wall at the ends of the bay
       if ((fl.cuts ?? []).some((x) => x.a1 > m - 1 && x.a0 < m + 46 && x.c1 > g.sup[k] - 200 && x.c0 < g.sup[k + 1] + 200)) continue;
       out.add(Math.round(m)); n++;
@@ -73,8 +76,8 @@ export function joistTable(h, W, x) {
   const T = W.joist_table, J = joistPartsUnder(h, x.storey); if (!T || !J?.length) return;
   const xs = x.net.map((p) => p[0]), ys = x.net.map((p) => p[1]), B = [Math.min(...xs) + 50, Math.min(...ys) + 50, Math.max(...xs) - 50, Math.max(...ys) - 50];
   const under = J.filter((j) => j.box[0] < B[2] && j.box[2] > B[0] && j.box[1] < B[3] && j.box[3] > B[1] && /^45x\d+$/.test(j.section)); if (!under.length) return;
-  const cc = x.storey ? h.floor.wetCc?.[x.id] ?? h.floor.spacing : h.rules.framing.house.crawl?.joist_spacing_mm ?? 600, cls = W.joist_class ?? 'C24';
-  const j = under.reduce((p, q) => (q.length > p.length ? q : p)), depth = Number(j.section.split('x')[1]), span = Math.round(spanUnder(h, x) ?? j.length - (W.joist_bearing_mm ?? 45));
+  const cc = x.storey ? h.floor.wetCc?.[x.id] ?? h.floor.spacing : h.rules.framing.house.crawl?.joist_spacing_mm ?? 600;
+  const j = under.reduce((p, q) => (q.length > p.length ? q : p)), depth = Number(j.section.split('x')[1]), cls = clsOf(h, depth), span = Math.round(spanUnder(h, x) ?? j.length - (W.joist_bearing_mm ?? 45));
   const where = x.storey ? 'the floor between the storeys' : 'the floor over the crawl space', sizes = Object.keys(T).map(Number).sort((a, b) => a - b);
   const { row, max } = allowedSpan(T, depth, cc, cls), dense = x.storey && h.floor.wetCc?.[x.id] ? `, laid closer under the room: a joist between every two of c/c ${h.floor.spacing}` : '';
   if (row == null) { h.b.message('warning', `Room ${x.name}: tiles on joists 45 × ${depth} c/c ${cc} of ${where} – GVK Säkra Våtrum 2026 5.1.1 gives spans for 45 × ${sizes.join(' and 45 × ')} only; a load calculation by the engineer shows the floor is stiff enough under ceramics, or choose wet room vinyl (5.1: no reinforcement needed).`, 'wet.joists'); return; }
@@ -106,8 +109,8 @@ const tiledWet = (W, rooms) => (rooms ?? []).filter((r) => r.poly?.length >= 3 &
  */
 export function wetDepth(h, C, groups) {
   const W = h.rules.services?.wet_rooms, T = W?.joist_table; if (!T || !h.project.heated || h.project.kind !== 'house' || !tiledWet(W, h.project.building.rooms).length) return 0;
-  const L = Math.max(0, ...groups.map((g) => g.L ?? 0)), cls = W.joist_class ?? 'C24';
-  const d = C.joist_depths.find((x) => allowedSpan(T, x, C.joist_spacing_mm, cls).max >= L + (W.joist_bearing_mm ?? 45));
-  if (d) h.b.message('info', `Crawl space: joists 45 × ${d} under the whole floor, for the tiled wet room – GVK Säkra Våtrum 2026 5.1.1 allows ${(allowedSpan(T, d, C.joist_spacing_mm, cls).max / 1000).toFixed(1)} m at c/c ${C.joist_spacing_mm} for the span of ${(L / 1000).toFixed(2)} m.`, 'wet.crawlDepth');
+  const L = Math.max(0, ...groups.map((g) => g.L ?? 0));
+  const d = C.joist_depths.find((x) => allowedSpan(T, x, C.joist_spacing_mm, clsOf(h, x)).max >= L + (W.joist_bearing_mm ?? 45));
+  if (d) h.b.message('info', `Crawl space: joists 45 × ${d} under the whole floor, for the tiled wet room – GVK Säkra Våtrum 2026 5.1.1 allows ${(allowedSpan(T, d, C.joist_spacing_mm, clsOf(h, d)).max / 1000).toFixed(1)} m at c/c ${C.joist_spacing_mm} for the span of ${(L / 1000).toFixed(2)} m.`, 'wet.crawlDepth');
   return d ?? 0;
 }

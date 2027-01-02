@@ -6,14 +6,15 @@ const WORKING = new Set(['cat', 'groups', 'fastenerMaterial']);
 
 /**
  * @param {any} b the builder after generating and checking
- * @returns {import('../types').Model} the results, with the colour and the name of every timber group resolved;
+ * @returns {import('../types').Model} the results, with the colour, the name and the strength classes of every timber group resolved;
  *   the object is frozen (a result is read, never edited: an edit goes into the project)
  */
 export function freezeModel(b) {
   const m = /** @type {any} */ ({});
   for (const [k, v] of Object.entries(b)) if (!k.startsWith('_') && !WORKING.has(k) && typeof v !== 'function') m[k] = v;
   const groups = [...new Set(b.parts.map((d) => d.group))];
-  m.groups = Object.fromEntries(groups.map((g) => [g, { name: b.cat.groupName(g), colour: b.cat.colour(g) }]));
+  const classes = (g) => Object.fromEntries([...new Set(b.parts.filter((d) => d.group === g).map((d) => d.section))].map((s) => [s, b.cat.strengthClass(g, s)]).filter(([, c]) => c));
+  m.groups = Object.fromEntries(groups.map((g) => [g, { name: b.cat.groupName(g), colour: b.cat.colour(g), classes: classes(g) }]));
   return Object.freeze(m);
 }
 

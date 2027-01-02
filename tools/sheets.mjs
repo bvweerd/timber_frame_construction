@@ -35,12 +35,15 @@ const CASES = [
   ['gable roof on an L', project.lGableHouse()],
   ['annex', project.annex()],
   ['garage', project.garage()],
+  ['carport', project.carport()],
   ['extension', project.extension()],
   ['lean-to roof', project.leanTo()],
   ['mono-pitch roof over two storeys', (() => { const p = project.twoStorey(); p.building.roof = { ...p.building.roof, shape: 'mono', pitch: 14 }; return p; })()],
   ['lean-to roof on its own wall', (() => { const p = project.leanTo(); p.building.roof.leanSupport = 'wall'; return p; })()],
   ['lean-to roof on posts', (() => { const p = project.leanTo(); p.building.roof.leanSupport = 'posts'; return p; })()],
   ['crawl space', project.crawlHouse()],
+  ['basement in a slope', project.basementHouse()],
+  ['basement on a level plot', (() => { const p = project.basementHouse(); delete p.site.plot; delete p.site.floorLevel; return p; })()],
   ['crawl space with a wall under the middle', (() => { const p = project.crawlHouse(); p.building.foundation.support = 'wall'; return p; })()],
   ['two storeys with heat recovery', (() => { const p = project.twoStorey(); p.site.ventilation = 'ftx'; return p; })()],
   ['bungalow with the cooker hood on the ventilation unit', (() => { const p = project.bungalowTorsby(); p.building.services = { cooker: 'unit' }; return p; })()],
@@ -85,7 +88,8 @@ for (const [name, p] of CASES.filter(([n]) => !process.env.SHEETS_ONLY || n.incl
   const need = p.kind === 'house' ? ['A-01', 'A-02', 'A-03', 'A-04', 'A-05', 'A-06', 'K-01', 'D-01'] : ['A-01', 'A-02'];
   for (const id of need) if (!set.some((s) => s.id === id)) fails.push(`${name}: sheet ${id} missing`);
   const counts = readDxf(planDxf(res.model));
-  if (!counts['POLYLINE:TIMBER'] || !counts['POLYLINE:OPENINGS']) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);
+  // a carport has glulam posts and no openings
+  if (!counts['POLYLINE:TIMBER'] || (p.kind !== 'carport' && !counts['POLYLINE:OPENINGS'])) fails.push(`${name}: DXF without timber or openings (${JSON.stringify(counts)})`);
   await page.setContent(printableSet(set, name));
   const bad = await page.evaluate(() => {
     const issues = [];

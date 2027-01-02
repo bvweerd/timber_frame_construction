@@ -1,4 +1,5 @@
 // The build-ups of an insulated storage attic (warmattic.js): its sloping ceiling, its gables and the ceiling under its collar ties.
+import { digitsOver } from '../../core/rounding.js';
 import { uValue } from '../../physics/thermal.js';
 
 /**
@@ -24,7 +25,7 @@ export function warmBuildUp(h, R) {
   const batten = Number(C.batten.split('x')[0]), fill = WA.collar_fill_mm;
   const collar = [{ name: 'loose-fill on the collar ceiling', d: fill, lambda: M.loose_fill_wool.lambda, mu: 1 }, inner[0], { name: `ceiling battens ${C.batten} (air)`, d: batten, R: Math.min(M.air_unventilated.R_max, batten * M.air_unventilated.R_per_mm), lambda: M.timber.lambda, mu: 1 }, inner[1]];
   const uc = u(collar, S.Rsi.up);
-  if (us.U > WA.target_u) b.message('warning', `Storage attic: the sloping ceiling reaches U ${us.U.toFixed(3)} W/m²K with the deepest cross-battened layer (45 × ${D2}) – more than the ${WA.target_u} aimed at (rules warm_attic.target_u).`, 'roof.warmAttic');
+  if (us.U > WA.target_u) b.message('warning', `Storage attic: the sloping ceiling reaches U ${us.U.toFixed(digitsOver(us.U, WA.target_u, 3))} W/m²K with the deepest cross-battened layer (45 × ${D2}) – more than the ${WA.target_u} aimed at (rules warm_attic.target_u).`, 'roof.warmAttic');
   R.warmBU = { th, D2, layers, U: us.U, gable, Ug: ug.U, collar, Uc: uc.U, fill };
   return R.warmBU;
 }

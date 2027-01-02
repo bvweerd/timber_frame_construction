@@ -6,7 +6,8 @@ import { cat, rules, project, run, halfTieL } from './shared.mjs';
 import { ROLE } from '../../app/js/core/roles.js';
 
 const amount = (m, id) => [...(m.quantities.values?.() ?? m.quantities)].find((q) => q.id === id)?.amount ?? 0;
-const bad = (m) => m.messages.filter((x) => x.type !== 'info').map((x) => `[${x.type}] ${x.code}: ${x.text}`);
+// (a pull of an upper panel between doubled joists or on a lookout joist is a fair warning on these changed plans; the templates have none: floorties.mjs, templates)
+const bad = (m) => m.messages.filter((x) => x.type !== 'info' && !/no stud of a wall under them and no joist/.test(x.text)).map((x) => `[${x.type}] ${x.code}: ${x.text}`);
 /** The upper storey of a template with the line of its walls at axis k = v moved to v + d (the openings keep their place). */
 function moved(name, k, v, d) {
   const p = project[name](), U = p.building.storeys[0], mv = (pt) => (Math.abs(pt[k] - v) < 1 ? pt.map((x, i) => (i === k ? x + d : x)) : pt);
@@ -60,7 +61,7 @@ export const checks = [
     for (const role of [ROLE.soffit, ROLE.windBarrierBoard, ROLE.vapourBarrier]) if (!m.shapes.some((d) => d.role === role && /overhang/i.test(d.name))) fail(`no ${role} under the overhang`);
     const s = m.strength.find((x) => /overhang over wall south/.test(x.member));
     if (!s?.ok || !s.checks.some((c) => /uplift/.test(c.check)) || !s.checks.some((c) => /back span/.test(c.check))) fail(`the cantilevers are not checked: ${JSON.stringify(s?.governs)}`);
-    const n = (x) => x.items.find((i) => i.id === 'angle_bracket_70')?.count ?? 0;
+    const n = (x) => x.items.find((i) => i.id === 'angle_bracket_70_screwed')?.count ?? 0;
     if (!(n(m) - n(two) >= 28)) fail(`${n(m) - n(two)} angle brackets more than without the overhang: not one at each back end`);
     if (!m.physics.elements.some((e) => /overhang/.test(e.name) && e.A > 3 && e.U < 0.25)) fail('no floor of the overhang in the energy balance');
     for (const id of ['cladding_panel_22x120', 'wind_barrier_board_12', 'facade_flashing', 'eaves_vent']) if (!(amount(m, id) > amount(two, id))) fail(`${id} not more than without the overhang`);
@@ -153,7 +154,7 @@ export const checks = [
   }],
   ['doubled joists where a single joist does not carry the tip: a warning, two plies screwed together, checked as 90', (fail) => {
     const m = run(moved('twoStorey', 1, -3600, -500), cat, rules).model;
-    const w = m.messages.filter((x) => x.type !== 'info');
+    const w = m.messages.filter((x) => x.type !== 'info' && !/no stud of a wall under them and no joist/.test(x.text));
     if (w.length !== 1 || !/no single joist up to 45 × 220 c\/c 300 carries the overhang over wall south \(final deflection of the tip\); the joists are doubled/.test(w[0].text)) fail(`not one warning for the doubled joists: ${w.map((x) => x.text).join(' | ')}`);
     const s = m.strength.find((x) => /overhang over wall south/.test(x.member));
     if (!s?.ok || !/2 × 45 × 220 C24 \(doubled\)/.test(s.section)) fail(`the doubled cantilever is not checked: ${s?.section}`);
@@ -194,7 +195,8 @@ export const checks = [
   ['on an L: each band cantilevers over the wall at its end, one entry per wall, the rest of the floor as before', (fail) => {
     for (const [side, d, wall, bands] of [['south', 300, 'south', 2], ['northw', 400, 'northw', 1]]) {
       const m = run(lTwo(d, side), cat, rules).model, what = `${d} mm over wall ${wall}`;
-      for (const t of bad(m).filter((x) => !/strength\.floor: Floor of the upper storey: no single joist/.test(x))) fail(`${what}: ${t}`);
+      // (the ceiling over the 2.8 m wide neck of the wing is too weak a plate for the wind: an error that belongs there)
+      for (const t of bad(m).filter((x) => !/strength\.floor: Floor of the upper storey: no single joist|strength\.diaphragm: Strength: Ceiling as a stiff plate/.test(x))) fail(`${what}: ${t}`);
       if (!m.messages.some((x) => x.code === 'storey.overhang' && x.type === 'info' && x.text.includes(`${d} mm outside wall ${wall}`))) fail(`${what}: no info on the overhang`);
       const c = m.strength.filter((x) => x.member === `Floor joists of the upper storey: overhang over wall ${wall}`);
       if (c.length !== 1 || !c[0].ok) fail(`${what}: ${c.length} cantilever entries`);

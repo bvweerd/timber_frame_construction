@@ -4,6 +4,7 @@
 //
 // The candidates of a message come in the order of how little they change the house; the first one that helps is the
 // fix. What a fix says is made in ui/fixtext.js from its id and vars.
+import { onTimberFloor } from '../core/ground.js';
 import { views } from '../core/objects.js';
 import { setStairs, addWall } from '../core/planedit.js';
 
@@ -62,7 +63,7 @@ function thicker(p, rules, ids) {
   const outer = !ids.length || ids.some((w) => w.exterior) ? list(false, B.buildUps.exterior).map((k) => change('exterior', (q) => { q.building.buildUps.exterior = k; }, { value: rules.buildUps[k].name })) : [];
   return [...inner, ...outer];
 }
-const osb = (p) => (p.kind === 'house' && !p.building.sheathing ? [change('osb', (q) => { q.building.sheathing = 'osb'; })] : []);
+const osb = (p) => (p.kind === 'house' && p.building.sheathing !== 'osb' ? [change('osb', (q) => { q.building.sheathing = 'osb'; })] : []);
 
 /** OSB on the exterior walls of one direction only: the two or more walls that brace the house against that wind. */
 const osbAlong = (p, dir) => {
@@ -119,7 +120,7 @@ function energy(p, rules) {
   const P = rules.physics, s = p.site, B = p.building, eps = B.foundation?.eps ?? rules.framing.house.slab.eps_mm;
   return [...others(P.heating.systems, s.heating ?? P.heating.default).map(([k, v]) => site('heating', 'heating', k, v.name)),
     ...others(P.ventilation.systems, s.ventilation ?? 'exhaust').map(([k, v]) => site('ventilation', 'ventilation', k, v.name)),
-    ...[300, 400].filter((v) => v > eps && B.foundation?.kind !== 'crawl').map((v) => change('eps', (q) => { q.building.foundation.eps = v; }, { value: v })),
+    ...[300, 400].filter((v) => v > eps && !onTimberFloor(p)).map((v) => change('eps', (q) => { q.building.foundation.eps = v; }, { value: v })),
     ...thicker(p, rules, [])];
 }
 
@@ -143,9 +144,13 @@ export function candidates(project, m, rules) {
   if (code === 'roof.ladder') return B.roof.ladder === false ? [roof('ladder', 'ladder', true)] : [];
   if (/^(energy|moisture)\./.test(code)) return [...(code === 'energy.system' || code === 'energy.ep' ? [] : r('fill')), ...energy(p, rules)];
   if (/^heating\./.test(code)) return others(rules.physics.heating.systems, p.site.heating).map(([k, v]) => site('heating', 'heating', k, v.name));
-  if (code === 'strength.racking') { const dir = /wind along y/.test(m.text) ? 'y' : 'x'; return [...osbAlong(p, dir), ...osb(p), ...osbInner(p, dir), ...r('structure')]; }
+  if (/^strength\.(racking|holdDown|diaphragm)$/.test(code)) {
+    // a hold-down does not name its wind: across the ridge first, the side of the roof
+    const dirs = /wind along x/.test(m.text) ? ['x'] : /wind along y/.test(m.text) ? ['y'] : (B.roof?.ridge ?? 'x') === 'x' ? ['y', 'x'] : ['x', 'y'];
+    return [...dirs.flatMap((d) => osbAlong(p, d)), ...osb(p), ...dirs.flatMap((d) => osbInner(p, d)), ...(code === 'strength.racking' ? [] : r('pitch', 'covering')), ...r('structure')];
+  }
   if (code === 'strength.stud') return [...osb(p), ...thicker(p, rules, walls), ...r('covering', 'purlins', 'pitch', 'structure')];
-  if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(B.foundation?.kind === 'crawl' ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
+  if (code === 'strength.floor') return [...(all[1] ? beams(p) : []), ...(onTimberFloor(p) ? [change('slab', (q) => { q.building.foundation.kind = 'slab'; })] : []), ...r('structure').filter((c) => c.vars.value === 'attic_truss')];
   if (code === 'strength.roof' && /ceiling joists/i.test(m.text) && !all[1] && B.roof.structure === 'rafter_tie') return [...beams(p, [(B.roof.ridge ?? 'x') === 'x' ? 0 : 1]), ...r('loft', 'pitch', 'covering', 'structure')];
   if (code === 'roof.loft') return r('pitch', 'loft');
   if (/^storey\./.test(code)) return r('structure');
@@ -154,34 +159,36 @@ export function candidates(project, m, rules) {
 }
 
 // ---------- trying them ----------
-const MAX = 45;                      // candidates per message: a run takes 50–150 ms
+const MAX = 45;                      // candidates per message: a run takes 0.5 to 1.5 s
 
 /**
  * The first change that solves message m, or null. `evaluate` runs the pipeline on a project and gives its brief();
  * `stopped` ends the search (the project changed meanwhile).
  * @param {any} project @param {any} before brief of project @param {any} m @param {any} rules
- * @param {(p: any) => any | Promise<any>} evaluate @param {() => boolean} [stopped] @returns {Promise<Fix | null>}
+ * @param {(p: any) => any | Promise<any>} evaluate @param {() => boolean} [stopped] @param {number} [at] runs at the same time @returns {Promise<Fix | null>}
  */
-export async function findFix(project, before, m, rules, evaluate, stopped = () => false) {
-  for (const c of candidates(project, m, rules).slice(0, MAX)) {
+export async function findFix(project, before, m, rules, evaluate, stopped = () => false, at = 1) {
+  const list = candidates(project, m, rules).slice(0, MAX), runs = /** @type {Map<number, { p: any, after: Promise<any> }>} */ (new Map());
+  // `at` of them run at the same time; the first in the list that solves it is taken, whichever is ready first
+  const start = (/** @type {number} */ i) => { if (runs.has(i) || !list[i]) return; const p = structuredClone(project); list[i].apply(p); runs.set(i, { p, after: (async () => evaluate(p))().catch(() => null) }); };
+  for (const [i, c] of list.entries()) {
     if (stopped()) return null;
-    const p = structuredClone(project);
-    c.apply(p);
-    let after;
-    try { after = await evaluate(p); } catch { continue; }   // a change the generators cannot build is no fix
+    for (let k = i; k < i + at; k++) start(k);
+    const { p, after: run } = /** @type {any} */ (runs.get(i)), after = await run; runs.delete(i);
+    if (!after) continue;   // a change the generators cannot build is no fix
     if (solves(before, after, m)) return { id: c.id, vars: c.vars ?? {}, project: p, brief: after };
   }
   return null;
 }
 
 /** Fix after fix until no error is left that the app can solve. @returns {Promise<{ steps: Fix[], project: any, brief: any }>} */
-export async function fixAll(project, before, rules, evaluate, stopped = () => false) {
+export async function fixAll(project, before, rules, evaluate, stopped = () => false, at = 1) {
   const steps = [], hopeless = new Set();
   let p = project, now = before;
   while (now.errors && steps.length < 12 && !stopped()) {
     const m = now.messages.find((x) => x.type === 'error' && !hopeless.has(messageKey(x)));
     if (!m) break;
-    const f = await findFix(p, now, m, rules, evaluate, stopped);
+    const f = await findFix(p, now, m, rules, evaluate, stopped, at);
     if (!f) { hopeless.add(messageKey(m)); continue; }
     steps.push(f); p = f.project; now = f.brief; hopeless.clear();
   }

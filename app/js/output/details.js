@@ -13,6 +13,7 @@ import { junctionDetails } from './junctiondetails.js';
 import { foundationDetails } from './foundationdetails.js';
 import { kneeWall } from './kneedetail.js';
 import { roofDetails, coldEaves } from './roofdetails.js';
+import { carportDetails } from './carportdrawing.js';
 import { shedDetails } from './sheddetails.js';
 import { wallDetails } from './walldetails.js';
 
@@ -44,7 +45,7 @@ function eaves(model, t) {
       `<line x1="${g.X(cx + 330)}" y1="${g.Z(H)}" x2="${g.X(cx + 330)}" y2="${g.Z(Math.min(H + E.ins, zI(cx + 330)))}" stroke="#222" stroke-width="0.7"/><text x="${g.X(cx + 330) + 4}" y="${g.Z(H + 60)}" paint-order="stroke" stroke="#fff" stroke-width="3">${Math.round(Math.min(E.ins, zI(cx + 330) - H))}</text>`,
     ].join(''),
     notes: [
-      { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens, underlay (green) on råspont 23') },
+      { at: [c0 + 400, zT(c0 + 400) + 80], to: [c0 + 330, zT(c0 + 330) + 250], text: tv('roof covering on battens and counter battens c/c 600 (also between trusses c/c 1200), underlay (green) on råspont 23') },
       { at: [c0 + 140, zI(c0 + 140)], to: [c0 + 30, zT(c0 + 30) + 270], text: tie ? tv('wind deflector (vindavledare) between the rafters, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) : tv('wind deflector (vindavledare) between the trusses, {gap} mm ventilation gap to the råspont, to {a} mm over the loose-fill', { gap, a: E.above }) },
       { at: [c0 - 2, H + lift + 40], to: [c0 - 230, zT(c0 - 230) + 220], text: lift > 0 && tie && post ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the stub posts; the deflector folded down to it and taped – no air into the wool') : lift > 0 && tie ? t('wind barrier and cladding carried up over the blocking between the ceiling joists and the heel blocks; the deflector folded down to it and taped – no air into the wool') : lift > 0 ? t('wind barrier and cladding carried up over the heel posts; the deflector folded down to it and taped – no air into the wool') : t('the deflector folded down to the wind barrier of the wall and taped to it – no air into the wool') },
       ...(fin.boxed ? [] : [{ at: [cl, (zc + zT(cl)) / 2], to: [cl - 190, H - 40], text: tie ? t('eaves ventilation strip with insect mesh between the rafters (red: the air into the attic)') : t('eaves ventilation strip with insect mesh between the trusses (red: the air into the attic)') }]), ...fin.notes,
@@ -101,7 +102,7 @@ function slopingEaves(model, t) {
       `<line x1="${g.X(cl - 90)}" y1="${g.Z(zT(cl - 90) - 22)}" x2="${g.X(c0 + 520)}" y2="${g.Z(zT(c0 + 520) - 22)}" stroke="${RED}" stroke-width="1" stroke-dasharray="6 3"/><path d="M ${g.P([c0 + 520, zT(c0 + 520) - 22])} l -8 0 l 5 7 z" fill="${RED}"/>`,
     ].join(''),
     notes: [
-      { at: [c0 + 330, zT(c0 + 330) + 80], to: [c0 + 230, zT(c0 + 230) + 280], text: t('roof covering on battens and counter battens, underlay on råspont 23') },
+      { at: [c0 + 330, zT(c0 + 330) + 80], to: [c0 + 230, zT(c0 + 230) + 280], text: t('roof covering on battens and counter battens c/c 600 (also between trusses c/c 1200), underlay on råspont 23') },
       { at: [c0 + 420, zU(c0 + 420) + (th + 2) / ca], to: [c0 + 40, zT(c0 + 40) + 260], text: tv('wind-tight board or deflector (vindavledare, green) between the rafters over the wool, {gap} mm ventilation gap to the råspont, folded down to the wind barrier of the wall and taped', { gap }) },
       { at: [c0 + 560, zU(c0 + 560) + th / 2 / ca], to: at ? [c0 + 470, zU(c0 + 470) - 215] : [c0 + 690, zU(c0 + 690) - 170], text: tv('mineral wool {th} mm between the rafters, over the wall plate to the wind barrier', { th }) },
       { at: at ? [vb, H + 90] : [vb + 130, zU(vb + 130)], to: [vb + 210, Hw - (at ? 90 : 170)], text: at ? t('vapour barrier (ångspärr, blue) of the wall in strips between the joists, inside the wool at their ends, taped to the joists and the heel blocks; from there up under the cross-battened layer') : E.tie ? t('vapour barrier (ångspärr, blue) under the rafters, strips between the joists at the end of the floor, inside the insulation there, taped to the joists, the wall and the roof') : t('vapour barrier (ångspärr, blue) of the wall lapped at least 200 mm with that of the sloping ceiling and taped, unbroken behind the service cavity') },
@@ -158,7 +159,7 @@ function foot(model, t) {
   const tv = mapped(t), [ew, ed] = S.edge, zg = L.groundZ, eps = model.shapes.filter((d) => d.role === ROLE.groundInsulation).map((d) => bbox([cut(d, F, c).length ? cut(d, F, c) : [[0, 0]]])).sort((a, b) => a[1] - b[1])[0], zb = eps?.[1] ?? -400;
   const vb = layerAt(model, F, c, 300, ROLE.vapourBarrier, o)?.[0], bp = bbox(model.parts.filter((d) => d.role === ROLE.bottomPlate).map((d) => cut(d, F, c)).filter((p) => p.length && Math.abs(bbox([p])[0] - o) < 5 && bbox([p])[1] < 5)), td = Number.isFinite(bp[2]) ? bp[2] - o : 195, inn = layerAt(model, F, c, 300, ROLE.plasterboard, o)?.[1] ?? layerAt(model, F, c, 300, ROLE.bracingSheet, o)?.[1] ?? o + td, edge = 100;
   return { title: t('Foot of the wall on the slab (sockel)'), F, c, box: [o - 480, zb - 260, o + 1050, 480],
-    under: (g) => rect(g, o - 500, zb - 270, o + 1060, zg, '#e7dfd0', 'none') + rect(g, o - edge - 120, zb - 150, o + 1060, zb, '#d8d0c4') + rect(g, o - edge, zb, o, -5, '#dfe9f7') ,
+    under: (g) => rect(g, o - 500, zb - 270, o + 1060, zg, '#e7dfd0', 'none') + rect(g, o - edge - 120, zb - 150, o + 1060, zb, '#d8d0c4') + area(g, [[o - edge, zb], [o, zb], [o, -5], [o - 60, -5], [o - edge, -30]], '#dfe9f7'),
     marks: (g) => [
       rect(g, o, -ed, o + ew, 0, '#c9c9c9'), pl(g, [[o + ew, -100], [o + ew, -1]], '#c9c9c9', 2),
       ...[[o + 50, -ed + 50], [o + ew - 50, -ed + 50], [o + 50, -50], [o + ew - 50, -50]].map((p) => `<circle cx="${g.X(p[0])}" cy="${g.Z(p[1])}" r="2.4" fill="#222"/>`),
@@ -174,11 +175,11 @@ function foot(model, t) {
       { at: [o + td * 0.77, 3], to: [o + 470, 110], text: t('sill seal (syllisolering, green) under the bottom plate') },
       { at: [o + td / 2, 50], to: [o + 480, 230], text: tv('expansion bolt M10 × 120 through the bottom plate, at most {s} c/c (K sheets)', { s: 1200 }) },
       ...(vb == null ? [] : [{ at: [vb, 260], to: [Math.max(vb, inn) + 150, 400], text: t('vapour barrier (ångspärr, blue) folded in and sealed to the slab') }]),
-      { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
+      { at: [o - edge / 2, -200], to: [o - 330, -260 < zg - 60 ? -260 : zg - 90], text: tv('edge element of EPS (kantelement) {e} mm with a rendered face, its top bevelled in front of the cladding so that no water stands on it, the slab edge {w} × {d} in it (product; the engineer decides the reinforcement)', { e: edge, w: ew, d: ed }) },
       { at: [o + 650, -55], to: [o + 800, 120], text: t('concrete slab 100 with mesh, floor finish on it') },
       { at: [o + 700, (zb - 100) / 2], to: [o + 900, (zb - 100) / 2 - 60], text: tv('EPS under the slab {n} mm in staggered layers, {e} under the thickened edge (by calculation)', { n: Math.round(-100 - zb), e: S.edgeEps ?? 'S100' }) },
       { at: [o + 500, zb - 75], to: [o + 760, zb - 190], text: tv('capillary-breaking crushed stone (makadam) {n} on geotextile, drain beside it', { n: S.ground?.stone ?? 150 }) },
-      { at: [o - 380, zg], to: [o - 400, zg + 110], text: tv('ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m', { z: Math.round(-zg) }) },
+      { at: [o - 380, zg], to: [o - 400, zg + 110], text: tv(-zg < 300 ? 'ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m; paving or a deck against the wall splashes: at least 300 mm under the cladding there, or a strip of gravel (practice)' : 'ground {z} mm under the floor, falling away from the house at least 1:20 over 3 m', { z: Math.round(-zg) }) },
     ] };
 }
 
@@ -193,7 +194,7 @@ function windowDetail(model, t) {
   let w = null, o = null;
   for (const k of Object.keys(L.wallAxes)) if (!o && L.exterior[k]) { o = (L.openings[k] ?? []).find((x) => x.kind === 'window' && !x.gable && x.z1 - x.z0 > 500); if (o) w = k; }
   if (!o) return null;
-  const A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], mid = (o.u0 + o.u1) / 2;
+  const cold = !model.quantities.has('window_board'), A = L.wallAxes[w], F = frameAcross(A), out = dot(A.o, F.r), base = A.o[2], mid = (o.u0 + o.u1) / 2;
   // just before a short stud over or under the window, so that it shows behind the cut
   const cu = (model.members?.get(w) ?? []).filter((m) => [ROLE.crippleStud, ROLE.sillCripple].includes(m.role) && m.u0 > o.u0 + 100 && m.u1 < o.u1).map((m) => m.u0 - 40).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
   const c = dot(A.o, F.n) + (cu ?? mid + 40);
@@ -249,8 +250,8 @@ function windowDetail(model, t) {
       { at: [k0 + 12, zh - 5], to: [cl - 150, zh - 75], text: t('outer part of the joint left open, at least 15 mm deep all round: drained and ventilated, no sealant outside') },
       { at: [k0 + 60, zh - 35], to: [out + 440, zh + 150], text: t('window frame (karm) 20 mm smaller than the opening, on packers, wedged at the hinges and the lock, frame screws; strip insulation (drevremsa) in the middle of the joint; the instructions of the window maker decide') },
       { at: [k1 - 8, zh - 5], to: [out + 430, zh - 60], text: t(vb == null ? 'inside airtight: sealant (purple) on a backing strip (bottningslist)' : 'inside airtight: sealant (purple) on a backing strip (bottningslist), the vapour barrier (blue) unbroken up to the frame') },
-      { at: [k0 + 45, zm + 60], to: [cl - 150, zm + 60], text: t('triple glazing, low point drained outwards (the maker decides)') },
-      { at: [cap, z0 + 25], to: [out + 540, z0 + 120], text: t('window board and lining') },
+      { at: [k0 + 45, zm + 60], to: [cl - 150, zm + 60], text: t(cold ? 'glazing, low point drained outwards (the maker decides)' : 'triple glazing, low point drained outwards (the maker decides)') },
+      { at: [cap, z0 + 25], to: [out + 540, z0 + 120], text: t(cold ? 'inside of the opening: left open in an unheated building; a lining and a window board if you want them' : 'window board and lining') },
       { at: [cl - 25, z0 + 18], to: [cl - 150, z0 + 60], text: t('sill flashing (fönsterbleck, red) from the groove in the front of the frame, at least 14° out, 30–40 mm past the cladding, turned up at the ends') },
       { at: [cw, z0 - 20], to: [cl - 150, z0 - 130], text: t('wind barrier tape (green) from the wall round the edge to the frame: a second drained layer under the flashing') },
       { at: [out + 90, z0 - 22], to: [out + 430, z0 - 140], text: t('sill plate on cripple studs') },
@@ -260,14 +261,18 @@ function windowDetail(model, t) {
 
 /**
  * The details of a house. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
- * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[] }[]}
+ * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[], draw: (d?: number) => string }[]} draw: the detail for scale 1:d
  */
 export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
+  if (model.layout?.kind === 'carport') return carportDetails(model, t);
   if (model.layout?.kind !== 'house') return shedDetails(model, t);
   if (!model.layout.wallAxes) return [];
   return [['eaves', eaves], ['foot', foot], ['gable', gable], ['window', windowDetail], ...junctionDetails, ['knee', kneeWall], ...roofDetails, ...wallDetails, ...existingDetails, ...loftDetails, ...foundationDetails, ...structureDetails].flatMap(([id, f]) => {
     if (id === 'verge' && gable(model, t)) return [];                       // the cold attic has its own
     const D = /** @type {any} */ (f)(model, t);
-    return D ? [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales: D.scales ?? [10, 20], svg: crop(D.model ?? model, D, D.s ?? s) }] : [];
+    if (!D) return [];
+    // at a smaller scale than its first one the texts keep their size on paper
+    const scales = D.scales ?? [10, 20], draw = (d = scales[0]) => crop(D.model ?? model, D, ((D.s ?? s) * scales[0]) / d);
+    return [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales, svg: draw(), draw }];
   });
 }

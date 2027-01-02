@@ -21,7 +21,7 @@ function layerName(l) {
  */
 export function horizontalBuildUps(rules, foundation, frame = undefined) {
   const C = rules.framing.house_roof.ceiling, S = rules.framing.house.slab, site = frame?.find((f) => f.site);
-  const ch = site?.chord ?? frame?.find((f) => f.bottom)?.bottom ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? rules.framing.roof.truss_spacing_mm;
+  const ch = site?.chord ?? frame?.find((f) => f.bottom)?.bottom ?? rules.framing.house_roof.truss.bottom_chord, sp = site?.spacing ?? frame?.find((f) => f.kind === 'trusses')?.spacing ?? rules.framing.roof.truss_spacing_mm;
   return {
     ceiling: [
       { name: `loose-fill mineral wool (${site ? 'site-built trusses' : 'trusses'} ${ch.replace('x', ' × ')} c/c ${sp})`, t: C.insulation_mm, fill: LAYER_FILL.loose },
@@ -63,8 +63,9 @@ function crawlFloor(C, f, heated) {
     { name: heated ? 'grooved floor chipboard with heating pipes and aluminium plates' : 'floor chipboard, glued and screwed', t: C.floor_board, fill: LAYER_FILL.sheet },
     { name: `joists 45 × ${f.joistDepth} c/c ${C.joist_spacing_mm} + mineral wool`, t: f.joistDepth, fill: LAYER_FILL.insulation },
     { name: 'wind barrier board (asfaboard)', t: C.wind_barrier, fill: '#8a7356' },
+    ...(f.basement ? [] : [
     { name: 'ventilated crawl space', t: Math.round(clear), fill: LAYER_FILL.cavity },
-    { name: 'EPS on a moisture barrier, on the ground', t: C.ground_eps_mm, fill: LAYER_FILL.eps },
+    { name: 'EPS on a moisture barrier, on the ground', t: C.ground_eps_mm, fill: LAYER_FILL.eps }]),
   ];
 }
 

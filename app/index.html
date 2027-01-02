@@ -6,7 +6,8 @@
   <title>Timber Frame Construction</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 8 8 2l7 6M3 7v7h10V7M6 14V9h4v5' fill='none' stroke='%23a0692b' stroke-width='1.6'/%3E%3C/svg%3E">
   <!-- only scripts of this site; pdf.js and Tesseract (plan import) from jsDelivr. The hash is that of the import map (npm run check) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sQ1fXw3cT5GfzhslxdJGJcSWuc+I2QEH1I6CkuleTwA=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://accounts.google.com/gsi/client https://apis.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/ https://www.googleapis.com; frame-src https://accounts.google.com https://docs.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sQ1fXw3cT5GfzhslxdJGJcSWuc+I2QEH1I6CkuleTwA=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://accounts.google.com/gsi/client https://apis.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/ https://www.googleapis.com; frame-src https://accounts.google.com https://docs.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com https://docs.google.com">
+  <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
   {
@@ -20,11 +21,14 @@
   <!-- modules: made by tools/preload.mjs -->
   <link rel="modulepreload" href="js/analysis/brief.js">
   <link rel="modulepreload" href="js/analysis/budget.js">
+  <link rel="modulepreload" href="js/analysis/carbon.js">
   <link rel="modulepreload" href="js/analysis/checks.js">
   <link rel="modulepreload" href="js/analysis/deliveries.js">
   <link rel="modulepreload" href="js/analysis/fixes.js">
   <link rel="modulepreload" href="js/analysis/index.js">
   <link rel="modulepreload" href="js/analysis/lists.js">
+  <link rel="modulepreload" href="js/analysis/progress.js">
+  <link rel="modulepreload" href="js/analysis/purchase.js">
   <link rel="modulepreload" href="js/core/builder.js">
   <link rel="modulepreload" href="js/core/buildups.js">
   <link rel="modulepreload" href="js/core/catalog.js">
@@ -33,23 +37,36 @@
   <link rel="modulepreload" href="js/core/furnishplan.js">
   <link rel="modulepreload" href="js/core/geom2d.js">
   <link rel="modulepreload" href="js/core/geometry.js">
+  <link rel="modulepreload" href="js/core/ground.js">
   <link rel="modulepreload" href="js/core/model.js">
+  <link rel="modulepreload" href="js/core/numbers.js">
   <link rel="modulepreload" href="js/core/objects.js">
   <link rel="modulepreload" href="js/core/planedit.js">
   <link rel="modulepreload" href="js/core/plot.js">
   <link rel="modulepreload" href="js/core/project.js">
   <link rel="modulepreload" href="js/core/roles.js">
+  <link rel="modulepreload" href="js/core/rounding.js">
   <link rel="modulepreload" href="js/core/sanitize.js">
+  <link rel="modulepreload" href="js/core/saunaplan.js">
+  <link rel="modulepreload" href="js/core/steporder.js">
+  <link rel="modulepreload" href="js/generate/carport/frame.js">
+  <link rel="modulepreload" href="js/generate/carport/geometry.js">
+  <link rel="modulepreload" href="js/generate/carport/index.js">
+  <link rel="modulepreload" href="js/generate/carport/input.js">
+  <link rel="modulepreload" href="js/generate/carport/joints.js">
+  <link rel="modulepreload" href="js/generate/carport/sizing.js">
   <link rel="modulepreload" href="js/generate/cladding.js">
   <link rel="modulepreload" href="js/generate/common.js">
   <link rel="modulepreload" href="js/generate/fixings.js">
   <link rel="modulepreload" href="js/generate/foundation.js">
   <link rel="modulepreload" href="js/generate/house/attictruss.js">
+  <link rel="modulepreload" href="js/generate/house/basement.js">
   <link rel="modulepreload" href="js/generate/house/bracing.js">
   <link rel="modulepreload" href="js/generate/house/ceilingbattens.js">
   <link rel="modulepreload" href="js/generate/house/ceilingline.js">
   <link rel="modulepreload" href="js/generate/house/ceilingtie.js">
   <link rel="modulepreload" href="js/generate/house/chimneybay.js">
+  <link rel="modulepreload" href="js/generate/house/chordbearing.js">
   <link rel="modulepreload" href="js/generate/house/collar.js">
   <link rel="modulepreload" href="js/generate/house/conduits.js">
   <link rel="modulepreload" href="js/generate/house/connections.js">
@@ -57,14 +74,22 @@
   <link rel="modulepreload" href="js/generate/house/cooker.js">
   <link rel="modulepreload" href="js/generate/house/cornerboards.js">
   <link rel="modulepreload" href="js/generate/house/crawl.js">
+  <link rel="modulepreload" href="js/generate/house/crawlblocks.js">
   <link rel="modulepreload" href="js/generate/house/crawlinner.js">
+  <link rel="modulepreload" href="js/generate/house/crawlload.js">
   <link rel="modulepreload" href="js/generate/house/crawlwalls.js">
+  <link rel="modulepreload" href="js/generate/house/crossplate.js">
+  <link rel="modulepreload" href="js/generate/house/diaphragm.js">
   <link rel="modulepreload" href="js/generate/house/dormer.js">
   <link rel="modulepreload" href="js/generate/house/drainage.js">
   <link rel="modulepreload" href="js/generate/house/ducts.js">
   <link rel="modulepreload" href="js/generate/house/eavescladding.js">
   <link rel="modulepreload" href="js/generate/house/eavesfinish.js">
+  <link rel="modulepreload" href="js/generate/house/edgeacross.js">
   <link rel="modulepreload" href="js/generate/house/electrical.js">
+  <link rel="modulepreload" href="js/generate/house/endstuds.js">
+  <link rel="modulepreload" href="js/generate/house/escape.js">
+  <link rel="modulepreload" href="js/generate/house/exhaustpump.js">
   <link rel="modulepreload" href="js/generate/house/facade.js">
   <link rel="modulepreload" href="js/generate/house/fire.js">
   <link rel="modulepreload" href="js/generate/house/fittings.js">
@@ -72,7 +97,10 @@
   <link rel="modulepreload" href="js/generate/house/floorceiling.js">
   <link rel="modulepreload" href="js/generate/house/floorgeom.js">
   <link rel="modulepreload" href="js/generate/house/floorheating.js">
+  <link rel="modulepreload" href="js/generate/house/floorload.js">
   <link rel="modulepreload" href="js/generate/house/floorparts.js">
+  <link rel="modulepreload" href="js/generate/house/floorstraps.js">
+  <link rel="modulepreload" href="js/generate/house/floorties.js">
   <link rel="modulepreload" href="js/generate/house/footpost.js">
   <link rel="modulepreload" href="js/generate/house/frame.js">
   <link rel="modulepreload" href="js/generate/house/freeposts.js">
@@ -81,6 +109,7 @@
   <link rel="modulepreload" href="js/generate/house/gablewarm.js">
   <link rel="modulepreload" href="js/generate/house/groundwork.js">
   <link rel="modulepreload" href="js/generate/house/hatchframe.js">
+  <link rel="modulepreload" href="js/generate/house/headerpack.js">
   <link rel="modulepreload" href="js/generate/house/heatedfloors.js">
   <link rel="modulepreload" href="js/generate/house/heatingfill.js">
   <link rel="modulepreload" href="js/generate/house/heatinglayout.js">
@@ -91,14 +120,18 @@
   <link rel="modulepreload" href="js/generate/house/holddowns.js">
   <link rel="modulepreload" href="js/generate/house/index.js">
   <link rel="modulepreload" href="js/generate/house/joints.js">
+  <link rel="modulepreload" href="js/generate/house/kingends.js">
   <link rel="modulepreload" href="js/generate/house/kneeframe.js">
   <link rel="modulepreload" href="js/generate/house/landings.js">
   <link rel="modulepreload" href="js/generate/house/layers.js">
   <link rel="modulepreload" href="js/generate/house/leanbeam.js">
+  <link rel="modulepreload" href="js/generate/house/leanledger.js">
   <link rel="modulepreload" href="js/generate/house/leanrafters.js">
   <link rel="modulepreload" href="js/generate/house/leanto.js">
   <link rel="modulepreload" href="js/generate/house/leanwall.js">
   <link rel="modulepreload" href="js/generate/house/leanwarm.js">
+  <link rel="modulepreload" href="js/generate/house/loadbook.js">
+  <link rel="modulepreload" href="js/generate/house/loadpath.js">
   <link rel="modulepreload" href="js/generate/house/loft.js">
   <link rel="modulepreload" href="js/generate/house/loftfloor.js">
   <link rel="modulepreload" href="js/generate/house/loftladder.js">
@@ -123,8 +156,10 @@
   <link rel="modulepreload" href="js/generate/house/rafternotch.js">
   <link rel="modulepreload" href="js/generate/house/rafterparts.js">
   <link rel="modulepreload" href="js/generate/house/railing.js">
+  <link rel="modulepreload" href="js/generate/house/raketops.js">
   <link rel="modulepreload" href="js/generate/house/ridgebeam.js">
   <link rel="modulepreload" href="js/generate/house/ridgecaps.js">
+  <link rel="modulepreload" href="js/generate/house/rimblocks.js">
   <link rel="modulepreload" href="js/generate/house/risers.js">
   <link rel="modulepreload" href="js/generate/house/roof.js">
   <link rel="modulepreload" href="js/generate/house/roofgable.js">
@@ -135,13 +170,21 @@
   <link rel="modulepreload" href="js/generate/house/roofwindow.js">
   <link rel="modulepreload" href="js/generate/house/rooms.js">
   <link rel="modulepreload" href="js/generate/house/roomtruss.js">
+  <link rel="modulepreload" href="js/generate/house/sauna.js">
+  <link rel="modulepreload" href="js/generate/house/saunaair.js">
+  <link rel="modulepreload" href="js/generate/house/saunaescape.js">
   <link rel="modulepreload" href="js/generate/house/screens.js">
+  <link rel="modulepreload" href="js/generate/house/seatplate.js">
   <link rel="modulepreload" href="js/generate/house/servicefrost.js">
   <link rel="modulepreload" href="js/generate/house/services.js">
   <link rel="modulepreload" href="js/generate/house/setback.js">
+  <link rel="modulepreload" href="js/generate/house/sheetframe.js">
   <link rel="modulepreload" href="js/generate/house/showerheat.js">
   <link rel="modulepreload" href="js/generate/house/sitetruss.js">
   <link rel="modulepreload" href="js/generate/house/slab.js">
+  <link rel="modulepreload" href="js/generate/house/slabbeams.js">
+  <link rel="modulepreload" href="js/generate/house/slabpads.js">
+  <link rel="modulepreload" href="js/generate/house/slope.js">
   <link rel="modulepreload" href="js/generate/house/solar.js">
   <link rel="modulepreload" href="js/generate/house/sound.js">
   <link rel="modulepreload" href="js/generate/house/stability.js">
@@ -151,18 +194,31 @@
   <link rel="modulepreload" href="js/generate/house/stairquarter.js">
   <link rel="modulepreload" href="js/generate/house/stairrail.js">
   <link rel="modulepreload" href="js/generate/house/stairs.js">
+  <link rel="modulepreload" href="js/generate/house/stairstep.js">
   <link rel="modulepreload" href="js/generate/house/stairwall.js">
   <link rel="modulepreload" href="js/generate/house/stairwinder.js">
   <link rel="modulepreload" href="js/generate/house/stepgable.js">
+  <link rel="modulepreload" href="js/generate/house/steps.js">
   <link rel="modulepreload" href="js/generate/house/stepwall.js">
   <link rel="modulepreload" href="js/generate/house/storey.js">
   <link rel="modulepreload" href="js/generate/house/stove.js">
+  <link rel="modulepreload" href="js/generate/house/studends.js">
+  <link rel="modulepreload" href="js/generate/house/studloads.js">
   <link rel="modulepreload" href="js/generate/house/studsplice.js">
   <link rel="modulepreload" href="js/generate/house/suction.js">
   <link rel="modulepreload" href="js/generate/house/terrace.js">
   <link rel="modulepreload" href="js/generate/house/tieroof.js">
+  <link rel="modulepreload" href="js/generate/house/toescrews.js">
+  <link rel="modulepreload" href="js/generate/house/trussbearing.js">
+  <link rel="modulepreload" href="js/generate/house/trussorder.js">
   <link rel="modulepreload" href="js/generate/house/trussshape.js">
+  <link rel="modulepreload" href="js/generate/house/trusstexts.js">
+  <link rel="modulepreload" href="js/generate/house/valley.js">
   <link rel="modulepreload" href="js/generate/house/verge.js">
+  <link rel="modulepreload" href="js/generate/house/wallblocks.js">
+  <link rel="modulepreload" href="js/generate/house/wallfeet.js">
+  <link rel="modulepreload" href="js/generate/house/wallfix.js">
+  <link rel="modulepreload" href="js/generate/house/walltops.js">
   <link rel="modulepreload" href="js/generate/house/warmattic.js">
   <link rel="modulepreload" href="js/generate/house/warmbuildup.js">
   <link rel="modulepreload" href="js/generate/house/warmframe.js">
@@ -172,18 +228,24 @@
   <link rel="modulepreload" href="js/generate/house/wetlining.js">
   <link rel="modulepreload" href="js/generate/house/wetrooms.js">
   <link rel="modulepreload" href="js/generate/house/windbeam.js">
+  <link rel="modulepreload" href="js/generate/house/windbracing.js">
   <link rel="modulepreload" href="js/generate/house/windowrules.js">
   <link rel="modulepreload" href="js/generate/index.js">
   <link rel="modulepreload" href="js/generate/layout.js">
   <link rel="modulepreload" href="js/generate/roof.js">
+  <link rel="modulepreload" href="js/generate/shedwind.js">
   <link rel="modulepreload" href="js/generate/summary.js">
   <link rel="modulepreload" href="js/generate/walls.js">
   <link rel="modulepreload" href="js/import/detect.js">
   <link rel="modulepreload" href="js/import/electrical.js">
   <link rel="modulepreload" href="js/import/geom2d.js">
   <link rel="modulepreload" href="js/import/rooms.js">
+  <link rel="modulepreload" href="js/output/basementdrawing.js">
   <link rel="modulepreload" href="js/output/buildupdrawing.js">
+  <link rel="modulepreload" href="js/output/carbontable.js">
+  <link rel="modulepreload" href="js/output/carportdrawing.js">
   <link rel="modulepreload" href="js/output/ceilingplan.js">
+  <link rel="modulepreload" href="js/output/csv.js">
   <link rel="modulepreload" href="js/output/detailkit.js">
   <link rel="modulepreload" href="js/output/details.js">
   <link rel="modulepreload" href="js/output/dormerdrawing.js">
@@ -197,6 +259,8 @@
   <link rel="modulepreload" href="js/output/groundplan.js">
   <link rel="modulepreload" href="js/output/hatchsymbol.js">
   <link rel="modulepreload" href="js/output/heatingplan.js">
+  <link rel="modulepreload" href="js/output/ifc.js">
+  <link rel="modulepreload" href="js/output/ifcclasses.js">
   <link rel="modulepreload" href="js/output/junctiondetails.js">
   <link rel="modulepreload" href="js/output/kneedetail.js">
   <link rel="modulepreload" href="js/output/loftdetails.js">
@@ -211,11 +275,14 @@
   <link rel="modulepreload" href="js/output/project2d.js">
   <link rel="modulepreload" href="js/output/report.js">
   <link rel="modulepreload" href="js/output/roofdetails.js">
+  <link rel="modulepreload" href="js/output/saunadrawing.js">
   <link rel="modulepreload" href="js/output/servicesplan.js">
+  <link rel="modulepreload" href="js/output/settingout.js">
   <link rel="modulepreload" href="js/output/sheddetails.js">
   <link rel="modulepreload" href="js/output/sheets.js">
   <link rel="modulepreload" href="js/output/slabplan.js">
   <link rel="modulepreload" href="js/output/stairdrawing.js">
+  <link rel="modulepreload" href="js/output/stepfile.js">
   <link rel="modulepreload" href="js/output/stovedetails.js">
   <link rel="modulepreload" href="js/output/structuredetails.js">
   <link rel="modulepreload" href="js/output/surfaces3d.js">
@@ -224,18 +291,25 @@
   <link rel="modulepreload" href="js/output/terracedrawing.js">
   <link rel="modulepreload" href="js/output/trussdrawing.js">
   <link rel="modulepreload" href="js/output/viewer3d.js">
+  <link rel="modulepreload" href="js/output/walkscene.js">
+  <link rel="modulepreload" href="js/output/walkspace.js">
   <link rel="modulepreload" href="js/output/walldetails.js">
   <link rel="modulepreload" href="js/output/walldrawing.js">
+  <link rel="modulepreload" href="js/output/wallmarks.js">
   <link rel="modulepreload" href="js/output/windowschedule.js">
   <link rel="modulepreload" href="js/physics/energy.js">
   <link rel="modulepreload" href="js/physics/heating.js">
   <link rel="modulepreload" href="js/physics/thermal.js">
+  <link rel="modulepreload" href="js/structure/canopy.js">
   <link rel="modulepreload" href="js/structure/continuous.js">
+  <link rel="modulepreload" href="js/structure/elastic.js">
   <link rel="modulepreload" href="js/structure/frame.js">
+  <link rel="modulepreload" href="js/structure/groundwall.js">
   <link rel="modulepreload" href="js/structure/loads.js">
   <link rel="modulepreload" href="js/structure/members.js">
   <link rel="modulepreload" href="js/structure/nailplate.js">
   <link rel="modulepreload" href="js/structure/notch.js">
+  <link rel="modulepreload" href="js/structure/racking.js">
   <link rel="modulepreload" href="js/structure/screws.js">
   <link rel="modulepreload" href="js/structure/timber.js">
   <link rel="modulepreload" href="js/structure/truss.js">
@@ -261,13 +335,17 @@
   <link rel="modulepreload" href="js/ui/importer.js">
   <link rel="modulepreload" href="js/ui/main.js">
   <link rel="modulepreload" href="js/ui/objectpanel.js">
+  <link rel="modulepreload" href="js/ui/offline.js">
   <link rel="modulepreload" href="js/ui/panel.js">
   <link rel="modulepreload" href="js/ui/planeditor.js">
   <link rel="modulepreload" href="js/ui/planview.js">
+  <link rel="modulepreload" href="js/ui/purchasetab.js">
   <link rel="modulepreload" href="js/ui/runner.js">
+  <link rel="modulepreload" href="js/ui/sitetab.js">
   <link rel="modulepreload" href="js/ui/store.js">
   <link rel="modulepreload" href="js/ui/trial.js">
   <link rel="modulepreload" href="js/ui/variants.js">
+  <link rel="modulepreload" href="js/ui/walk.js">
   <link rel="modulepreload" href="vendor/js-yaml.mjs">
   <link rel="modulepreload" href="vendor/three/OrbitControls.js">
   <link rel="modulepreload" href="vendor/three/three.core.min.js">
@@ -301,6 +379,7 @@
     <div id="out" class="pop" popover>
       <button data-tab-of="drawings" data-icon="drawings"><span><span data-t>Drawing set</span><small data-t>A3 sheets at a true scale, building permit, DXF</small></span></button>
       <button id="export-calc" data-icon="results"><span><span data-t>Calculation report</span><small data-t>Loads and every strength check as a printable report</small></span></button>
+      <button id="export-ifc" data-icon="building"><span><span data-t>3D model as IFC</span><small data-t>For the structural engineer's BIM software</small></span></button>
       <button id="export-el" class="house-only" data-icon="share"><span><span data-t>Export for electrical plans</span><small data-t>The floor plan as a home_electrical_plans project, with the connections of the heat pump, ventilation, cooker hood and electric radiators</small></span></button>
     </div>
     <div id="menu" class="pop" popover>
@@ -309,6 +388,7 @@
       <button data-for="variant-compare" class="narrow" data-icon="compare"><span data-t>Compare variants</span></button>
       <button data-for="share" class="narrow" data-icon="share"><span data-t>Share link</span></button>
       <hr class="narrow">
+      <button data-tab-of="site" class="narrow" data-icon="tasks"><span data-t>Building site</span></button>
       <button id="new" data-icon="fresh"><span data-t>New</span></button>
       <label class="file" data-icon="open"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
       <label class="file house-only" data-icon="import" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
@@ -316,6 +396,7 @@
       <hr class="narrow">
       <button data-tab-of="drawings" class="narrow" data-icon="drawings"><span data-t>Drawing set</span></button>
       <button data-for="export-calc" class="narrow" data-icon="results"><span data-t>Calculation report</span></button>
+      <button data-for="export-ifc" class="narrow" data-icon="building"><span data-t>3D model as IFC</span></button>
       <button data-for="export-el" class="narrow house-only" data-icon="share"><span data-t>Export for electrical plans</span></button>
       <hr>
       <label class="lang"><select id="lang" aria-label="Language"></select></label>
@@ -326,6 +407,8 @@
       <div id="other-tab" role="alert" hidden><span data-t>This variant was changed in another tab too. A change here replaces that one; a reload here opens it.</span>
         <button type="button" id="other-copy" data-t>Keep mine as a variant of its own</button>
         <button type="button" id="other-close" data-t>Close</button></div>
+      <div id="no-room" role="alert" hidden data-t>This browser has no room left to save: save the project to a file and delete a variant.</div>
+      <div id="unread" role="alert" hidden><span></span> <button type="button" id="unread-close" data-t>Close</button></div>
       <div class="viewbar"><div class="seg" role="group">
         <button type="button" data-view="plan" aria-pressed="false" data-t>Floor plan</button>
         <button type="button" data-view="3d" aria-pressed="false" data-t>3D</button>
@@ -335,6 +418,7 @@
       <div class="stage" data-show="both">
         <div id="plan"></div>
         <div class="solid"><div id="view3d"><button type="button" id="uncut" hidden data-t>Show the whole house</button></div>
+          <button type="button" id="walk-in" hidden data-icon="door"><span data-t>Walk through the house</span></button><div id="walk" hidden></div>
           <details class="layers"><summary data-icon="layers"><span id="layers-name" data-t>Layers in 3D</span></summary><div role="group" aria-labelledby="layers-name">
             <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
             <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>
@@ -363,6 +447,7 @@
         <button role="tab" id="tabbtn-cutting" data-tab="cutting" aria-controls="tab-cutting" aria-selected="false" data-t>Cutting plan</button>
         <button role="tab" id="tabbtn-shopping" data-tab="shopping" aria-controls="tab-shopping" aria-selected="false" data-t>Shopping list</button>
         <button role="tab" id="tabbtn-budget" data-tab="budget" aria-controls="tab-budget" aria-selected="false" data-t>Budget</button>
+        <button role="tab" id="tabbtn-site" data-tab="site" aria-controls="tab-site" aria-selected="false" data-t>Building site</button>
         <button role="tab" id="tabbtn-compare" data-tab="compare" aria-controls="tab-compare" aria-selected="false" data-t>Compare variants</button>
       </div>
       <div id="tab-checks" class="tab on" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-checks"></div>
@@ -375,6 +460,7 @@
       <div id="tab-cutting" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-cutting"></div>
       <div id="tab-shopping" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-shopping"></div>
       <div id="tab-budget" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-budget"></div>
+      <div id="tab-site" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-site"></div>
       <div id="tab-compare" class="tab" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-compare"></div>
     </section>
   </main>

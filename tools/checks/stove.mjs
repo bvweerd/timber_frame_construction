@@ -73,9 +73,13 @@ export const checks = [
     applyAction(c, sel, 'delete'); if ('stove' in p.building) fail('still there after deleting');
   }],
   ['partition walls that do not brace: no hold-downs in them, the exterior walls asked for more', (fail) => {
-    const go = (osb) => { const p = project.bungalowTorsby(); p.building.innerBracing = false; if (osb) for (const w of p.building.walls) if (['east', 'west'].includes(w.id)) w.sheathing = 'osb'; return run(p, cat, rules).model; };
+    const go = (osb) => { const p = project.bungalowTorsby(); p.building.innerBracing = false; for (const w of p.building.walls) if (['east', 'west'].includes(w.id)) w.sheathing = osb ? 'osb' : 'none'; return run(p, cat, rules).model; };
     const bare = go(false), osb = go(true), inner = (m) => m.layout.holdDowns.filter((x) => !m.layout.loadBearing[x.wall]).map((x) => x.wall);
     if (!bad(bare).some((x) => /Racking, wind along y/.test(x))) fail('the wind barrier alone carries the wind on the long side');
     if (bad(osb).length || inner(osb).length || osb.messages.some((x) => /a thickening of/.test(x.text))) fail(`with OSB on the gables: ${bad(osb)[0] ?? inner(osb).join(', ')}`);
+  }],
+  ['no stove in a garage or a workshop, a warning in a storage room', (fail) => {
+    const of = (type, name) => { const p = project.referenceHouse(); Object.assign(p.building.rooms.find((x) => x.id === 'r4'), { type, name }); p.building.stove = { at: [4000, -600], dir: 's' }; return run(p, cat, rules).model.messages.filter((x) => x.code === 'stove.room' && /15 §/.test(x.text)).map((x) => x.type).join(); };
+    for (const [type, name, want] of [['garage', 'Garage', 'error'], ['storage', 'Verkstad', 'error'], ['storage', 'Förråd', 'warning'], ['living', 'Living room', '']]) if (of(type, name) !== want) fail(`${name}: ${of(type, name) || 'nothing'}, expected ${want || 'nothing'}`);
   }],
 ];

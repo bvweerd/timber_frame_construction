@@ -8,7 +8,8 @@ import { hatchSymbol, stoveSymbol } from './hatchsymbol.js';
 import { cut, viewFrame, PLAN_CUT as CUT } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
-import { esc, sec } from './svgkit.js';
+import { esc, sec, wrapText } from './svgkit.js';
+import { rowDepth, settingOut, settingRow } from './settingout.js';
 
 /** Boards (cladding, corner, roof, barge and floor boards): drawn lighter than the framing in the cut. */
 const BOARDS = new Set([ROLE.claddingBoard, ROLE.cornerBoard, ROLE.roofBoarding, ROLE.bargeBoard, ROLE.floorBoard]);
@@ -39,9 +40,10 @@ function terraceMarks(list, { X, Y, t }) {
 /**
  * @param {any} model the builder after generation
  * @param {(s: string) => string} [t] translation
- * @param {{ width?: number, storey?: number }} [o] width of the drawing in px; storey: 0 ground, 1 the upper storey
+ * @param {{ width?: number, storey?: number, s?: number }} [o] width of the drawing in px; storey: 0 ground, 1 the upper
+ * storey; s: px per mm in place of the width (a sheet, where the texts keep their size on paper)
  */
-export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {}) {
+export function planDrawing(model, t = (s) => s, { width = 900, storey = 0, s: fixed = 0 } = {}) {
   const L = model.layout;
   if (!L?.wallAxes) return '';
   const st = L.storeys?.[storey] ?? { z: 0 }, multi = (L.storeys?.length ?? 1) > 1;
@@ -62,12 +64,20 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
   const roof = L.roofOutline;
   const x0 = Math.min(...xs, roof?.[0] ?? Infinity), x1 = Math.max(...xs, roof?.[2] ?? -Infinity);
   const y0 = Math.min(...ys, roof?.[1] ?? Infinity), y1 = Math.max(...ys, roof?.[3] ?? -Infinity);
-  const pad = 80, s = (width - 2 * pad) / (x1 - x0);
+  // the dimension lines outside the walls and the rows of the setting out, inside the drawing with their figures
+  const chains = wallDims(L, wallAxes, openingsOf), dx = chains.flatMap((c) => [c.a[0], c.b[0]]), dy = chains.flatMap((c) => [c.a[1], c.b[1]]);
+  for (const p of L.outline ?? []) { dx.push(p[0]); dy.push(p[1]); }
+  const e = [Math.min(x0, ...dx), Math.min(y0, ...dy), Math.max(x1, ...dx), Math.max(y1, ...dy)];
+  const G = settingOut(model, { storey, walls: true }), inner = G.some && (L.storeys?.[storey]?.walls ?? []).some((id) => !L.exterior?.[id]);
+  const left = 20 + (inner ? rowDepth(G.y) : 0), top = 44 + (inner ? rowDepth(G.x) : 0);
+  const s = fixed || (width - left - 20) / (e[2] - e[0]), W = left + (e[2] - e[0]) * s + 20;
   // plan seen from above: x to the right, y up (front wall at the bottom of the sheet)
-  const X = (x) => pad + (x - x0) * s, Y = (y) => pad + (y1 - y) * s;
+  const X = (x) => left + (x - e[0]) * s, Y = (y) => top + (e[3] - y) * s;
   const P = (p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`;
-  const H = (y1 - y0) * s + 2 * pad + 30;
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H.toFixed(0)}" style="max-width:${width}px" class="plan-drawing" data-s="${s}" font-family="sans-serif" font-size="11">`];
+  const notes = [t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'), ...(rooms?.length ? [t('Room areas on this drawing are measured to the lines of the walls; the net areas stand on the floor plan of the permit (A-01).')] : []),
+    ...(inner ? [t('Green: setting out, running dimensions from the front left corner of this storey to the near face of the bottom plate of each interior wall; | is a free end of a wall.')] : [])].flatMap((x) => wrapText(x, Math.floor((W - 24) / 5.2)));
+  const H = Y(e[1]) + 24 + notes.length * 13;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="max-width:${W.toFixed(0)}px" class="plan-drawing" data-s="${s}" font-family="sans-serif" font-size="11">`];
   const title = multi ? `${t(storey ? 'Upper floor plan' : 'Ground floor plan')}` : t('Floor plan');
   out.push(`<text x="12" y="20" font-size="14" font-weight="bold">${esc(title)} – ${esc(t('section at'))} ${CUT} mm ${esc(t('above the floor'))}</text>`);
   // the stairs: drawn in both plans (the opening in the floor above, the flight below), treads at the going
@@ -162,34 +172,37 @@ export function planDrawing(model, t = (s) => s, { width = 900, storey = 0 } = {
     out.push(`<g class="ceiling-box" stroke="#c0392b" stroke-width="0.8"><title>${esc(x.id)} ${esc(t(x.type))}</title><circle cx="${cx}" cy="${cy}" r="4" fill="${x.ok ? '#fff' : '#e74c3c'}"/><path d="M ${cx - k},${cy - k} l ${2 * k},${2 * k} M ${cx - k},${cy + k} l ${2 * k},${-2 * k}"/></g>`);
   }
   // dimension chains outside each wall: openings (first line) and the overall frame (second line)
-  const dim = (a, b, off, labels) => {
-    const n = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(...n) || 1, k = [(n[0] / l) * off, (n[1] / l) * off];
-    const A2 = [a[0] + k[0], a[1] + k[1]], B2 = [b[0] + k[0], b[1] + k[1]];
-    out.push(`<line x1="${X(A2[0])}" y1="${Y(A2[1])}" x2="${X(B2[0])}" y2="${Y(B2[1])}" stroke="#333" stroke-width="0.6"/>`);
-    for (const p of [A2, B2]) out.push(`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="1.6" fill="#333"/>`);
-    if (labels) {
-      const m = [(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2], ang = (Math.atan2(-(B2[1] - A2[1]), B2[0] - A2[0]) * 180) / Math.PI;
-      const up = ang > 90 || ang < -90 ? ang + 180 : ang;
-      out.push(`<text transform="translate(${X(m[0]).toFixed(1)},${Y(m[1]).toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))}</text>`);
-    }
+  for (const { a, b, text } of chains) {
+    out.push(`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="#333" stroke-width="0.6"/>`, ...[a, b].map((p) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="1.6" fill="#333"/>`));
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ang = (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI, up = ang > 90 || ang < -90 ? ang + 180 : ang;
+    out.push(`<text transform="translate(${X(m[0]).toFixed(1)},${Y(m[1]).toFixed(1)}) rotate(${up.toFixed(1)})" y="-3" text-anchor="middle" font-size="10">${text}</text>`);
+  }
+  if (inner) out.push(...settingRow(G.x, { to: (v) => X(G.x0 + v), at: Y(e[3]) - 14, upright: false }), ...settingRow(G.y, { to: (v) => Y(G.y0 + v), at: X(e[0]) - 14, upright: true }));
+  notes.forEach((n, i) => out.push(`<text x="12" y="${(H - 10 - 13 * (notes.length - 1 - i)).toFixed(0)}" font-size="10">${esc(n)}</text>`));
+  out.push(...hatchSymbol(L, storey, { P, X, Y, t }), ...stoveSymbol(L, storey, { P, X, Y, t }));
+  out.push('</svg>');
+  return out.join('');
+}
+
+/** The dimension lines outside the exterior walls: the openings on the first line, the whole wall on the second. */
+function wallDims(L, wallAxes, openingsOf) {
+  const out = [], dim = (a, b, off) => {
+    const n = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(n[0], n[1]) || 1, k = [(n[0] / l) * off, (n[1] / l) * off];
+    out.push({ a: [a[0] + k[0], a[1] + k[1]], b: [b[0] + k[0], b[1] + k[1]], text: Math.round(l) });
   };
   for (const [wall, A] of Object.entries(wallAxes)) {
-    if (L.exterior && !L.exterior[wall]) continue;                    // interior walls: their openings only (phase 8)
+    if (L.exterior && !L.exterior[wall]) continue;                    // interior walls: the rows of the setting out
     // a house: the wall line (outside of the framing) end to end; a shed: the frame of the wall
-    const [f0, f1] = L.lengths ? [0, L.lengths[wall]] : L.frames[wall];
-    const w = (u) => [A.o[0] + u * A.u[0], A.o[1] + u * A.u[1]];
+    const [f0, f1] = L.lengths ? [0, L.lengths[wall]] : L.frames[wall], w = (u) => [A.o[0] + u * A.u[0], A.o[1] + u * A.u[1]];
     // outside = −v; the normal of dim() points left of a→b, so order the ends so that left is outside
     const left = (u0, u1) => (A.u[0] * -A.v[1] - A.u[1] * -A.v[0] > 0 ? [w(u0), w(u1)] : [w(u1), w(u0)]);
     const stops = [f0, ...openingsOf[wall].flatMap((o) => [o.u0, o.u1]), f1];
     // outside the roof outline of a house (its overhang is wider than the space beside a shed)
     const clad = L.cladding ?? -(L.spans?.[wall]?.[0] ?? 0) + 400, off1 = clad + 380, off2 = clad + (L.lengths ? 700 : 560);
-    if (stops.length > 2) for (let i = 0; i < stops.length - 1; i++) dim(...left(stops[i], stops[i + 1]), off1, true);
-    dim(...left(f0, f1), off2, true);
+    if (stops.length > 2) for (let i = 0; i < stops.length - 1; i++) { const [a, b] = left(stops[i], stops[i + 1]); dim(a, b, off1); }
+    const [a, b] = left(f0, f1); dim(a, b, off2);
   }
-  out.push(`<text x="12" y="${(H - 10).toFixed(0)}" font-size="10">${esc(t('Dimensions in mm: outside of the wall frames and rough openings. Exterior doors open outwards. Dashed: roof outline.'))}</text>`);
-  out.push(...hatchSymbol(L, storey, { P, X, Y, t }), ...stoveSymbol(L, storey, { P, X, Y, t }));
-  out.push('</svg>');
-  return out.join('');
+  return out;
 }
 
 /** The flight built on site in a plan: every tread (above the cut dashed in the ground plan), the walking line with an

@@ -2,7 +2,9 @@
 // with the important choices first and the rest under "More options", and the overview of every object. One object is
 // edited in its own panel (objectpanel.js). Pure: it reads the project, the rules and the translations and returns HTML;
 // panel.js puts it in the page and handles the edits. A field names its place in the project in data-path.
-import { LIMITS } from '../core/project.js';
+import { onTimberFloor } from '../core/ground.js';
+import { LIMITS, CARPORT_LIMITS, SITE_LIMITS } from '../core/project.js';
+import { postCounts } from '../generate/carport/sizing.js';
 import { all, nameOf, placeOf } from '../core/objects.js';
 import { esc } from '../output/svgkit.js';
 import { t } from './i18n.js';
@@ -15,6 +17,11 @@ import { designTemperature } from '../generate/common.js';
 export function formHtml(c) {
   const { project, open } = c, B = project.building, house = project.kind === 'house';
   const n = all(project).length;
+  if (project.kind === 'carport') return `<p class="hint">${t('The app sizes the posts, beams, rafters, knee braces and piers from these settings and the loads of the site.')}</p>
+    ${carportGroup(c)}
+    ${roofGroup(c)}
+    ${carportFoundation(c)}
+    ${siteGroup(c)}`;
   return `<p class="hint">${t('Click a wall, door, window or room in the plan or the 3D view to change it. The settings of the whole building are here.')}</p>
     ${house ? houseGroup(c) : shedGroup(c)}
     ${roofGroup(c)}
@@ -64,6 +71,26 @@ function shedGroup(c) {
     ${more('house-more', heatedField(project) + safetyField(project), open)}`, open);
 }
 
+/** The size of a carport: the outside of its posts, the height under the low beam. */
+function carportGroup(c) {
+  const { project, rules, open } = c, B = project.building, fit = postCounts({ project, rules }), own = B.posts && !fit.includes(B.posts) ? [[String(B.posts), `${B.posts} (${t('does not fit')})`]] : [];
+  return group('house', t('Carport'), `${B.length} × ${B.depth} mm`, `${templateField(c, 'carport')}
+    ${typeField(c)}
+    ${select(t('Room for'), [['1', 'one car'], ['2', 'two cars'], ['3', 'three cars']], String(B.cars ?? 1), { 'data-path': 'building.cars', 'data-number': true }, { help: t('checks the free width between the posts, 2.5 m for each car; the size stays as you set it') })}
+    ${number(t('Width over the posts'), B.length, { ...CARPORT_LIMITS.length, 'data-path': 'building.length' }, { help: t('the cars stand side by side in this direction; the roof falls along it') })}
+    ${number(t('Depth over the posts'), B.depth, { ...CARPORT_LIMITS.depth, 'data-path': 'building.depth' })}
+    ${number(t('Clear height under the low beam'), B.clearHeight, { ...CARPORT_LIMITS.clearHeight, 'data-path': 'building.clearHeight' })}
+    ${more('house-more', select(t('Posts in each row'), [['', 'auto'], ...fit.map((n) => [String(n), String(n)]), ...own], String(B.posts ?? ''), { 'data-path': 'building.posts', 'data-number': true }, { help: t('auto: the cheapest number that passes every check; only the numbers with room for the knee braces are listed') }) + safetyField(project), open)}`, open);
+}
+
+/** The piers of a carport and the ground they stand in. */
+function carportFoundation({ project, rules, open }) {
+  const F = project.building.foundation, ground = rules.structure.foundation.ground;
+  return group('foundation', t('Foundation'), t('piers (plintar)'), `${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide' })}
+    ${number(t('Depth of the piers (mm)'), F?.depth ?? '', { ...CARPORT_LIMITS.pierDepth, 'data-path': 'building.foundation.depth', 'data-empty': true, placeholder: t('auto') }, { unit: '', help: t('to the top of the pad; empty: the shallowest that holds the wind and stands under the frost where the ground heaves or is not known. The app goes deeper, and says so, when yours does not hold the wind') })}
+    ${F?.ground === 'rock' ? '' : check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater that can rise above the pads: pier, pad and fill then hold much less against the uplift') })}`, open);
+}
+
 /** Storeys, wall heights and build-ups of a house. */
 function houseGroup(c) {
   const { project, rules, open } = c, B = project.building, kind = storeyKind(rules, B), U = B.storeys?.[0];
@@ -77,7 +104,7 @@ function houseGroup(c) {
     ${select(t('Exterior walls'), buildUps(false), B.buildUps?.exterior, { 'data-path': 'building.buildUps.exterior' }, { cls: 'wide' })}
     ${U?.stairs ? `<div class="actions"><button type="button" data-pick="stairs:stairs">${t('Change the stairs')}</button></div>` : ''}
     ${more('house-more', `${select(t('Interior walls'), buildUps(true), B.buildUps?.interior, { 'data-path': 'building.buildUps.interior' }, { cls: 'wide' })}
-      ${project.heated ? select(t('Bracing of the exterior walls'), [['', 'wind barrier'], ['osb', 'wind barrier and OSB on the studs']], B.sheathing ?? '', { 'data-path': 'building.sheathing' }, { cls: 'wide', help: t('OSB 12 mm on the inside of the load-bearing studs, outside the vapour barrier: it braces the house against wind. The plasterboard on the service battens does not') }) : ''}
+      ${project.heated ? select(t('Bracing of the exterior walls'), [['', 'automatic: OSB where the wind asks for it'], ['none', 'wind barrier'], ['osb', 'wind barrier and OSB on the studs']], B.sheathing ?? '', { 'data-path': 'building.sheathing' }, { cls: 'wide', help: t('OSB 11 mm on the inside of the load-bearing studs, outside the vapour barrier: it braces the house against wind. The plasterboard on the service battens does not') }) : ''}
       ${U ? select(t('Ceiling under the floor between the storeys'), [['', 'battens and one layer of plasterboard'], ['channel', 'resilient channels and two layers of plasterboard (quieter)']], B.floorCeiling ?? '', { 'data-path': 'building.floorCeiling' }, { cls: 'wide', help: t('Resilient channels (akustikprofil) across the joists hold the ceiling loose from them: footsteps upstairs are heard much less below. The plasterboard is screwed to the channels only') }) : ''}
       ${check(t('Partition walls brace the house too'), B.innerBracing !== false, { 'data-path': 'building.innerBracing' }, { help: t('off: only the exterior and the load-bearing walls take the wind, so the partition walls need no hold-downs and no thicker slab under them; the exterior walls then usually need OSB (choose it here, or per wall on the short sides alone)') })}
       ${select(t('Headers'), [['auto', 'auto (solid, else glulam)'], ['solid', 'made on site (2–4 × 45, no glulam)'], ['packed', 'made on site, planks together (no sandwich)'], ['glulam', 'glulam (limträ)']], B.headers ?? 'auto', { 'data-path': 'building.headers' }, { cls: 'wide', help: t('the header over every opening left on auto: made on site of 2 to 4 plies of 45 on edge, or glulam (limträ) bought ready') })}
@@ -88,14 +115,23 @@ function houseGroup(c) {
       ${heatedField(project)}${safetyField(project)}`, open)}`, open);
 }
 
+/** The height of the basement, its door and windows. */
+function basementFields(F, rules) {
+  const K = rules.framing.house.basement;
+  return `${select(t('Groundwater near the foundation'), [['', 'not known'], ['no', 'no'], ['yes', 'yes']], F?.groundwater == null ? '' : F.groundwater ? 'yes' : 'no', { 'data-path': 'building.foundation.groundwater', 'data-yesno': true }, { cls: 'wide', help: t('the highest level of the year, measured in a standpipe or given by the geotechnical survey, not the level of today. Yes when it comes above the bottom of the footing or less than the width of the footing under it: this basement is not watertight, so it is then refused. Not known gives a warning') })}
+    ${select(t('Height of the basement'), K.clear_heights_mm.map((x) => [String(x), `${x} mm`]), String(F?.clear ?? K.clear_mm), { 'data-path': 'building.foundation.clear' }, { help: t('from its floor to the underside of the timber floor; less under the floor beams') })}
+    ${check(t('Door and windows on the free side'), F?.openings !== false, { 'data-path': 'building.foundation.openings' }, { help: t('on a sloping plot: one door where the ground lies as low as the floor of the basement, windows where it lies low enough') })}`;
+}
+
 function foundationGroup({ project, rules, open }) {
-  const F = project.building.foundation, ground = rules.structure.foundation.ground, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)' };
-  return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents') })}
+  const F = project.building.foundation, ground = rules.structure.foundation.ground, kind = F?.kind ?? 'slab', names = { slab: 'slab on ground (platta på mark)', crawl: 'crawl space (krypgrund)', basement: 'unheated basement (källare)' };
+  return group('foundation', t('Foundation'), t(names[kind] ?? kind), `${cards(t('Foundation'), [['slab', names.slab, 'slab'], ['crawl', names.crawl, 'crawl'], ['basement', names.basement, 'basement']], kind, { 'data-path': 'building.foundation.kind' }, { help: t('a crawl space has a timber floor on joists sized by calculation, a block foundation wall and vents; a basement has walls of reinforced concrete against the earth, under a rectangular house only') })}
     ${kind === 'slab' ? number(t('EPS under the slab (mm)'), F?.eps ?? rules.framing.house.slab.eps_mm, { min: 200, max: 500, step: 100, 'data-path': 'building.foundation.eps' }, { unit: '' }) : ''}
     ${kind === 'crawl' ? select(t('Support under the floor joists'), [['piers', 'glulam beams on piers (bärlina, plintar)'], ['wall', 'foundation wall of blocks (hjärtmur)']], F?.support ?? 'piers', { 'data-path': 'building.foundation.support' }, { cls: 'wide', help: t('where the joists cannot span the whole width. Piers: less to dig and cast, air and people pass freely. A wall: stiffer, for heavy walls or two storeys; it gets a footing, vents and one opening to crawl through') }) : ''}
+    ${kind === 'basement' ? basementFields(F, rules) : ''}
     ${select(t('Ground'), [['', 'not known (100 kPa assumed)'], ...Object.entries(ground.kinds).map(([k, x]) => [k, x.name])], F?.ground ?? '', { 'data-path': 'building.foundation.ground' }, { cls: 'wide', help: t('the kind of ground under the foundation, from the geotechnical survey: it decides how much the footings may press on it and whether frost lifts it; with several layers the weakest') })}
-    ${ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
-    ${check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
+    ${kind !== 'basement' && ground.kinds[F?.ground]?.wet ? check(t('High groundwater'), F?.groundwater, { 'data-path': 'building.foundation.groundwater' }, { help: t('groundwater higher than one footing width under the foundation: sand and silt carry half') }) : ''}
+    ${kind === 'basement' ? '' : check(t('Frost insulation around the house (markisolering)'), F?.frostInsulation ?? ground.kinds[F?.ground]?.heaves !== false, { 'data-path': 'building.foundation.frostInsulation' }, { help: t('100 mm insulation in the ground outside, for ground that heaves (silt, clay, silty till); not needed on gravel, sand or rock – the geotechnical survey says which ground you have') })}`, open);
 }
 
 /** Pitch, overhang, covering, structure and ridge of the roof. */
@@ -103,6 +139,9 @@ function roofGroup({ project, rules, open }) {
   const B = project.building, R = B.roof, house = project.kind === 'house', lim = house ? { pitch: { min: R.shape === 'mono' ? 6 : 14, max: 45, step: 1 }, overhang: { min: 0, max: 900, step: 10 } } : LIMITS;
   const pitch = number(t('Roof pitch (°)'), R.pitch, { ...lim.pitch, 'data-path': 'building.roof.pitch' }, { unit: '' });
   const overhang = number(t('Roof overhang'), R.overhang, { ...lim.overhang, 'data-path': 'building.roof.overhang' });
+  if (project.kind === 'carport') return group('roof', t('Roof'), `${R.pitch}° · ${t(R.covering.replace(/_/g, ' '))}`, `${number(t('Roof pitch (°)'), R.pitch, { ...CARPORT_LIMITS.pitch, 'data-path': 'building.roof.pitch' }, { unit: '' })}
+    ${number(t('Roof overhang'), R.overhang, { ...CARPORT_LIMITS.overhang, 'data-path': 'building.roof.overhang' })}
+    ${select(t('Roof covering'), Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]), R.covering, { 'data-path': 'building.roof.covering' })}`, open);
   if (!house) return group('roof', t('Roof'), `${R.pitch}°`, pitch + overhang, open);
   const U = B.storeys?.[0], structure = R.structure ?? 'trusses', coverings = Object.keys(rules.framing.house_roof.coverings).map((k) => [k, k.replace(/_/g, ' ')]);
   const kinds = [['trusses', 'trusses (takstolar)', 'trusses'], ['ridge_beam', 'rafters on a ridge beam (limträ)', 'ridge_beam'], ['rafter_tie', 'rafter pairs with the floor or ceiling as tie (sparrtak)', 'rafter_tie'], ['attic_truss', 'attic trusses with a room (vindsstolar)', 'attic_truss'], ['site_truss', 'site-built trusses, plywood gussets (egenbyggda)', 'site_truss']];
@@ -150,7 +189,7 @@ function structureFields(rules, B, U, structure) {
   const R = B.roof, H = rules.framing.house_roof, tie = structure === 'rafter_tie', truss = ['trusses', 'site_truss'].includes(structure), cold = truss || (tie && !half), out = [];
   if (structure === 'ridge_beam' && R.shape === 'mono') out.push(select(t('Purlins'), [['', 'auto'], ['0', 'none'], ['1', 'one'], ['2', 'two'], ['3', 'three']], R.purlins == null ? '' : String(R.purlins), { 'data-path': 'building.roof.purlins', 'data-number': true, 'data-empty': true }, { help: t('the rafters of a mono-pitch roof run from the low wall to a knee wall on the high wall; purlins (åsar) of limträ on posts in the gables carry them between. Auto: the fewest with which the rafters pass and come within the stock lengths') }));
   else if (structure === 'ridge_beam') out.push(select(t('Purlins'), [['0', 'none'], ['1', 'one per roof side'], ['2', 'two per roof side']], R.purlins ?? 0, { 'data-path': 'building.roof.purlins', 'data-number': true }, { help: t('purlins (åsar) of limträ on posts shorten the span of the rafters: shallower rafters, the ridge beam and the eaves walls carry less; sized by calculation') }));
-  if (structure === 'ridge_beam' && R.shape !== 'mono' && R.purlins > 0) out.push(select(t('Purlin material'), [['glulam', 'glulam (limträ)'], ['solid', 'solid timber (2–3 × 45 C24 screwed together)']], R.purlinMaterial ?? 'glulam', { 'data-path': 'building.roof.purlinMaterial' }, { help: t('a purlin of planks of 45 on edge screwed together is bought at any builders\' merchant and lifted plank by plank; glulam carries further between the posts. Both by calculation') }));
+  if (structure === 'ridge_beam' && R.shape !== 'mono' && R.purlins > 0) out.push(select(t('Purlin material'), [['glulam', 'glulam (limträ)'], ['solid', 'solid timber (2–3 × 45 mm, screwed together)']], R.purlinMaterial ?? 'glulam', { 'data-path': 'building.roof.purlinMaterial' }, { help: t('a purlin of planks of 45 on edge screwed together is bought at any builders\' merchant and lifted plank by plank; glulam carries further between the posts. Both by calculation') }));
   if (structure === 'ridge_beam') out.push(
     select(t('Rafters on the wall'), [['block', 'bevelled seat block (no notch)'], ['notch', 'notched (hak)']], R.seat ?? 'block', { 'data-path': 'building.roof.seat' }, { help: t('notched (hak): sawn into the underside of the rafter on the top plate and over the purlins, the usual way on site; the block keeps the whole depth of the rafter. Both by calculation') }));
   if (structure === 'ridge_beam' && R.seat === 'notch') out.push(select(t('Depth of the notch (mm)'), [['auto', 'by calculation'], ...rules.structure.rafter_notch.depths_mm.map((d) => [String(d), String(d)])], String(R.seatDepth ?? rules.structure.rafter_notch.depth_mm), { 'data-path': 'building.roof.seatDepth' }, { help: t('square to the rafter; by calculation: the smallest depth with which the shallowest rafters pass and every seat and butt joint is long enough') }));
@@ -176,10 +215,10 @@ function structureFields(rules, B, U, structure) {
 }
 
 function siteGroup({ project, rules, open }) {
-  const s = project.site, house = project.kind === 'house', wind = rules.structure.wind, vb = s.windSpeed ?? wind.default_vb;
+  const s = project.site, house = project.kind !== 'shed', wind = rules.structure.wind, vb = s.windSpeed ?? wind.default_vb;
   const towns = [['', '–'], ...rules.climate.municipalities.map((m) => [m.name, `${m.name} (sk ${m.sk}, vb ${m.vb})`])];
-  const loads = `${number(t('Snow load sk (kN/m²)'), s.snowLoad, { min: 0.5, max: 6, step: 0.5, 'data-path': 'site.snowLoad' }, { unit: '', help: t('characteristic snow load on the ground (BFS 2024:6, figure 4:2)') })}
-    ${house ? number(t('Wind speed vb (m/s)'), vb, { min: 20, max: 30, step: 1, 'data-path': 'site.windSpeed' }, { unit: '', help: t('reference wind speed (BFS 2024:6, figure 4:3)') })
+  const loads = `${number(t('Snow load sk (kN/m²)'), s.snowLoad, { ...SITE_LIMITS.snowLoad, 'data-path': 'site.snowLoad' }, { unit: '', help: t('characteristic snow load on the ground (BFS 2024:6, figure 4:2)') })}
+    ${house ? number(t('Wind speed vb (m/s)'), vb, { ...SITE_LIMITS.windSpeed, 'data-path': 'site.windSpeed' }, { unit: '', help: t('reference wind speed (BFS 2024:6, figure 4:3)') })
       + select(t('Terrain'), Object.entries(wind.terrain).map(([k, v]) => [k, `${k}: ${t(v.name)}`]), s.terrain ?? wind.default_terrain, { 'data-path': 'site.terrain' }, { cls: 'wide', help: t('terrain category, SS-EN 1991-1-4 table 4.1') }) : ''}`;
   return group('site', t('Site and loads'), [s.municipality, `sk ${s.snowLoad}`, house ? `vb ${vb}` : ''].filter(Boolean).join(' · '),
     `${select(t('Municipality'), towns, rules.climate.aliases?.[s.municipality] ?? s.municipality ?? '', { id: 'municipality' }, { cls: 'wide', help: t('sets the snow load and the wind speed to the highest zone of the municipality (Boverket\'s maps, BFS 2024:6); look up the plot') })}
@@ -203,7 +242,7 @@ function servicesFields(project) {
 
 /** Water floor heating (golvvärme) per storey, its covering and the rooms of the manifolds. @param {any} project */
 function floorHeatingFields(project, rules) {
-  const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = B.foundation?.kind === 'crawl', on = F.ground || (U && F.upper);
+  const B = project.building, F = B.floorHeating ?? {}, U = B.storeys?.[0], crawl = onTimberFloor(project), on = F.ground || (U && F.upper);
   const rooms = (list) => [['', 'auto'], ...(list ?? []).filter((r) => r.poly).map((r) => [r.id, r.name ?? r.id])];
   const manifold = (path, list, v) => select(t(path === 'manifold' ? 'Manifold in (fördelare)' : 'Manifold upstairs in'), rooms(list), v ?? '', { 'data-path': `building.floorHeating.${path}` }, { help: t('auto: a room for machines, laundry or storage; the pipes of every room run from here through the doorways') });
   return check(t(crawl ? 'Floor heating on the timber floor (golvvärme)' : 'Floor heating in the slab (golvvärme)'), F.ground, { 'data-path': 'building.floorHeating.ground' }, { help: t('water in 17 mm pipes; the app draws the loops per room, sizes the spacing and checks the floor temperature – the installer designs and tests the system') })
@@ -251,7 +290,7 @@ function permitGroup({ project, open }) {
     ${project.kind === 'house' && s.neighbour?.distance < 8000 && !s.neighbour?.small ? select(t('It stands on side'), [['', 'not set'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.neighbour?.side ?? '', { 'data-path': 'site.neighbour.side' }, { help: t('the side of the plan that faces the other building: its walls, windows, gable and eaves are checked as a fire separation (EI 30)') }) : ''}
     ${select(t('Road on side'), [['', 'side of the entrance'], ['left', 'left'], ['right', 'right'], ['top', 'top'], ['bottom', 'bottom']], s.road ?? '', { 'data-path': 'site.road' })}
     ${metre(t('Level of the finished floor (m above the sea)'), 'site.floorLevel', s.floorLevel, t('from the new-building map (nybyggnadskarta), RH 2000'))}
-    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw)}
+    ${byPoints ? '' : `${metre(t('Ground level, corner bottom left (m)'), 'site.plot.levels.sw', g.sw, t('with the level of the floor and all four corners the foundation, the ground round the house and the drawings follow the slope'))}
     ${metre(t('Ground level, corner bottom right (m)'), 'site.plot.levels.se', g.se)}
     ${metre(t('Ground level, corner top right (m)'), 'site.plot.levels.ne', g.ne)}
     ${metre(t('Ground level, corner top left (m)'), 'site.plot.levels.nw', g.nw)}`}

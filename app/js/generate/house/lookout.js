@@ -10,7 +10,7 @@
 // cantilever (EN 1995-1-1 6.1, 7.2), its hanger down and in uplift, the doubled joist with the lookouts' reactions and the
 // net uplift on it (EN 1990 EQU).
 import { cantilever, beam } from '../../structure/timber.js';
-import { spacedPositions } from '../common.js';
+import { spacedPositions, clsOf } from '../common.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { hanger } from './connections.js';
@@ -43,7 +43,7 @@ export function prepareLookouts(h, hU, fl) {
     const q = ulsOf((S.dead_loads.floor_intermediate * s) / 1000 + self, ((I.q + I.partitions) * s) / 1000);
     const P = ulsOf(((S.dead_loads.wall * H) / 1000 + loads.gRoof * verge) * s / 1000, (loads.snow.s * verge * s) / 1000);
     const R2 = T ? kH * (T.R2_k ?? 0) : 0;
-    const o = { cls: 'C24', b: 45, h: hj, a: d, L, bearing, serviceClass: loads.serviceClass, duration: I.duration, psi2: I.psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
+    const o = { cls: clsOf(h, hj), b: 45, h: hj, a: d, L, bearing, serviceClass: loads.serviceClass, duration: I.duration, psi2: I.psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
     const lift = cantilever(S, o).lift, r = cantilever(S, { ...o, anchor: R2 });
     const max = hj >= C.deep_from_mm ? C.max_mm : C.max_shallow_mm;
     r.checks.push({ check: `overhang at most ${max} mm with lookout joists 45 × ${hj} (practice, NBC 9.23.9.9 (3))`, ref: 'NBC 9.23.9.9 (3)', value: d, limit: max, u: d / max, unit: 'mm' });
@@ -120,9 +120,9 @@ function lookoutSoffit(h, fl) {
 function reportLookouts(h, fl) {
   const { b, rules } = h, S = rules.structure, A = S.anchors, hj = fl.depth;
   for (const z of fl.look) {
-    b.strengthResult('beam', `Lookout joists over gable wall ${z.wall}`, { L: z.d, load: { uls: z.q.uls, G: z.q.G, Q: z.q.Q }, ok: z.res.ok, result: z.res }, `45 × ${hj} C24 c/c ${fl.spacing}, ${z.d} mm past the wall, ${Math.round(z.L)} mm back to the joist they hang on (at least ${rules.framing.house.storey.overhang.lookout_ratio} × the overhang); at the tip wall ${z.upper} (${z.P.uls.toFixed(1)} kN per lookout, design); the back end lifts ${z.lift.toFixed(2)} kN into its hanger`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
+    b.strengthResult('beam', `Lookout joists over gable wall ${z.wall}`, { L: z.d, load: { uls: z.q.uls, G: z.q.G, Q: z.q.Q }, ok: z.res.ok, result: z.res }, `45 × ${hj} ${clsOf(h, hj)} c/c ${fl.spacing}, ${z.d} mm past the wall, ${Math.round(z.L)} mm back to the joist they hang on (at least ${rules.framing.house.storey.overhang.lookout_ratio} × the overhang); at the tip wall ${z.upper} (${z.P.uls.toFixed(1)} kN per lookout, design); the back end lifts ${z.lift.toFixed(2)} kN into its hanger`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
     const { g, span, Gl, r, line } = z.beam, per = fl.spacing / 1000;
-    b.strengthResult('beam', `Joist of ${z.n} plies at the lookouts of gable wall ${z.wall}`, { L: span, load: line, ok: r.ok, result: r }, `${z.n} × 45 × ${hj} C24 screwed together, span ${Math.round(span)} mm, the lookouts in hangers on it every ${fl.spacing} mm (${z.Rdown.toFixed(1)} kN each, design)`, { code: 'strength.floor' });
+    b.strengthResult('beam', `Joist of ${z.n} plies at the lookouts of gable wall ${z.wall}`, { L: span, load: line, ok: r.ok, result: r }, `${z.n} × 45 × ${hj} ${clsOf(h, hj)} screwed together, span ${Math.round(span)} mm, the lookouts in hangers on it every ${fl.spacing} mm (${z.Rdown.toFixed(1)} kN each, design)`, { code: 'strength.floor' });
     // up: the lifting back ends against 0.9 × its own weight and its half bay of floor (EQU); the rest to its ends
     const lift = z.lift / per, hold = 0.9 * Gl, net = lift - hold, Rend = (Math.max(0, net) * span) / 2, n = net > 0 ? Math.ceil(Rend / A.angle_bracket_uplift) : 0;
     const rows = [{ check: 'uplift of the lookouts\' inner ends against 0.9 × the weight of the joist they hang on and its half bay of floor', ref: 'EN 1990 6.4.3.1 (EQU)', value: Math.round(lift * 100) / 100, limit: Math.round(hold * 100) / 100, u: net > 0 ? Math.min(1, lift / hold) : lift / hold, unit: 'kN/m' }];
@@ -145,7 +145,7 @@ function headerBeam(h, fl, z, n) {
   const Gl = (S.dead_loads.floor_intermediate * per) / 2 + self, Ql = ((S.imposed.floor.q + S.imposed.floor.partitions) * per) / 2;
   const G = Gl + z.q.G * k, Q = Ql + z.q.Q * k;
   const line = { G, Q, uls: Math.max(gd * Cb.g_610a * G, gd * (Cb.g_610b * G + Cb.q * Q)), ulsPermanent: gd * Cb.g_610a * G };
-  const r = beam(S, { cls: 'C24', b: 45 * n, h: hj, L: span, uls: line.uls, ulsPermanent: line.ulsPermanent, G, Q, psi2: S.imposed.floor.psi2, serviceClass: loads.serviceClass, duration: S.imposed.floor.duration, limit: S.deflection.joist, bearing: 45, support: 'the walls under it' });
+  const r = beam(S, { cls: clsOf(h, hj), b: 45 * n, h: hj, L: span, uls: line.uls, ulsPermanent: line.ulsPermanent, G, Q, psi2: S.imposed.floor.psi2, serviceClass: loads.serviceClass, duration: S.imposed.floor.duration, limit: S.deflection.joist, bearing: 45, support: 'the walls under it' });
   return { g, span, Gl, r, line };
 }
 

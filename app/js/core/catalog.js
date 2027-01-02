@@ -9,6 +9,12 @@ export function parseSize(size) {
 
 const r1 = (x) => Math.round(x * 10) / 10;
 
+/** The lowest strength class of the rules (structure.yaml timber): on the safe side where the class is not known. */
+export const LOWEST_CLASS = 'C14';
+
+/** How deep a screw has to go into the second part: 6 d, less the 1 mm a screw of 80 through 45 mm leaves. @param {number} d */
+export const minTip = (d) => 6 * d - 1;
+
 export class Catalog {
   /** @param {any} timber @param {any} fasteners @param {any} [materials] catalog/materials_se.yaml */
   constructor(timber, fasteners, materials = { materials: {}, units: {} }) {
@@ -61,6 +67,12 @@ export class Catalog {
     return r1(t * w * this.timber.price_estimate.sek_per_mm2_per_m);
   }
 
+  /** Is the price of a section an estimate, not one read in a store? @param {string} group @param {string} size */
+  estimated(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    return !!(g?.verify || item?.verify || !item?.price_per_m);
+  }
+
   /** Lengths you can buy for a section: [{ length, pricePerM, short }]. @param {string} group @param {string} size */
   lengthOptions(group, size) {
     const gr = this.timber.groups[group];
@@ -77,6 +89,19 @@ export class Catalog {
   density(group) { return this.timber.groups[group]?.density_kg_m3 ?? this.timber.density_kg_m3 ?? 480; }
   /** @param {string} group */
   groupName(group) { return this.timber.groups[group]?.name ?? group; }
+  /** The strength class the catalogue states for a section (C24, GL30c); null without one, or where the timber is not graded and the class is only what the calculation takes. @param {string} group @param {string} size @returns {string | null} */
+  strengthClass(group, size) {
+    const g = this.timber.groups[group], item = g?.sections.find((d) => d.size === size);
+    if (g?.graded === false) return null;
+    return item?.class ?? /\bC\d\d\b/.exec(item?.type ?? '')?.[0] ?? g?.strength_class ?? null;
+  }
+  /** The class of the glulam of the catalogue. @returns {string} */
+  glulamClass() { return this.strengthClass('glulam', '') ?? LOWEST_CLASS; }
+  /** The class a calculation takes for a section: what the catalogue states, and the lowest one, C14, where it states none (ungraded, or not in these groups). @param {string} size @param {string[]} [groups] @returns {string} */
+  calcClass(size, groups = ['structural']) {
+    const f = this.findSection(size, groups);
+    return (f && this.strengthClass(f.group, size)) ?? LOWEST_CLASS;
+  }
 
   // ---------- fasteners ----------
   /** Shortest screw of a type that is at least minLength. @param {string} type @param {number} minLength */
@@ -85,6 +110,27 @@ export class Catalog {
     if (!s) throw new Error(`Unknown screw type ${type}`);
     const L = s.lengths.find((l) => l >= minLength - 0.5) ?? s.lengths[s.lengths.length - 1];
     return { type, d: s.diameter, L, tooShort: L < minLength - 0.5 };
+  }
+
+  /**
+   * The first of these types with a length that goes at least MIN_TIP diameters into the second part (EN 1995-1-1 8.3.1.2,
+   * 8.7.2 (3)) and stays 5 mm inside it, or null; as deep as wanted where it can. @param {number} through mm @param {number} receive mm @param {string[]} types @param {number} [want] mm
+   */
+  fitScrew(through, receive, types, want = 0) {
+    for (const type of types) {
+      const s = this.fasteners.screws[type], ok = s.lengths.filter((l) => l >= through + minTip(s.diameter) && l <= through + receive - 5);
+      if (ok.length) return { type, penetration: (ok.find((l) => l >= through + want - 0.5) ?? ok.at(-1)) - through };
+    }
+    return null;
+  }
+
+  /**
+   * As fitScrew, slanting where no length fits square to the joint: tilt is the sine of the angle with it, through along the screw.
+   * @param {number} through mm @param {number} receive mm @param {string[]} types @param {number} [want] mm
+   */
+  tiltScrew(through, receive, types, want = 0) {
+    for (const tilt of [0, 0.25, 0.4, 0.5]) { const c = Math.sqrt(1 - tilt * tilt), f = this.fitScrew(through / c, receive / c, types, want); if (f) return { ...f, tilt, cos: c, through: through / c, receive: receive / c }; }
+    return null;
   }
 
   /** @param {number} d @param {number} grip */

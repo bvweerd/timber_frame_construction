@@ -4,6 +4,8 @@
 // carries the upper wall (and the roof on it); blocking between the joists over the wall below closes the floor zone. The
 // underside is insulated and boarded (soffit). A smaller upper storey (set back) goes to setback.js; an overhang over a
 // wall the joists run along is refused with the way out.
+import { bounds } from '../../core/geometry.js';
+import { BRACKET, WIDE } from './floorties.js';
 import { crawlFrame } from './crawl.js';
 import { cantilever, beam } from '../../structure/timber.js';
 import { tributary } from './roofplan.js';
@@ -11,6 +13,7 @@ import { refOf } from './plan.js';
 import { ROLE } from '../../core/roles.js';
 import { ends, positions, packsOf } from './floorgeom.js';
 import { setbackOf, setbackPlan } from './setback.js';
+import { clsOf } from '../common.js';
 
 /**
  * The overhang of the upper storey's outline over the ground storey's: { over: [d0, d1] } (mm past the walls of the
@@ -194,11 +197,11 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
     const P = ulsOf(((wall + loads.gRoof * trib) * s) / 1000, (loads.snow.s * trib * s) / 1000);
     // ψ2 of the variable load at the tip is that of snow, on the cantilever that of the floor: the larger counts for both
     const psi2 = Math.max(I.psi2, trib > 0 ? loads.snow.psi2 ?? 0 : 0);
-    const o = { cls: 'C24', b: 45 * plies, h: d, a, L, bearing: below ? refOf(below).t : 95, serviceClass: loads.serviceClass, duration: I.duration, psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
+    const o = { cls: clsOf(h, d), b: 45 * plies, h: d, a, L, bearing: below ? refOf(below).t : 95, serviceClass: loads.serviceClass, duration: I.duration, psi2, limit: S.deflection.joist, q, P, gBack: (S.dead_loads.floor_intermediate * s) / 1000 + self };
     // the back end lifts when the tip is loaded and the back span is not: angle brackets into the top plate there (as many
-    // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift
-    const lift = cantilever(S, o).lift, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / S.anchors.angle_bracket_uplift)) : 0;
-    const r = cantilever(S, { ...o, anchor: brackets * S.anchors.angle_bracket_uplift });
+    // as it takes, at most two), rules/structure.yaml anchors.angle_bracket_uplift_screwed
+    const lift = cantilever(S, o).lift, hold = S.anchors.angle_bracket_uplift_screwed.R, brackets = lift > 0 ? Math.min(2, Math.ceil(lift / hold)) : 0;
+    const r = cantilever(S, { ...o, anchor: brackets * hold });
     // single joists: the limit of practice; built up of plies (a cantilever beam): by calculation up to beam_max_mm
     const max = plies > 1 ? C.beam_max_mm : d >= C.deep_from_mm ? C.max_mm : C.max_shallow_mm;
     r.checks.push(
@@ -219,24 +222,47 @@ export function cantilevers(h, hU, F, g, { s, d, plies = 1 }, over) {
  * back end of each cantilevered joist down on the top plate where it lifts (one leg on the joist, one on the plate).
  */
 export function reportCantilevers(h, fl) {
-  const { b } = h, F = fl.F;
+  const { b } = h, F = fl.F, near = b.parts.map((d) => bounds([d])).filter((y) => y.max[2] > fl.z0 + 1 && y.min[2] < fl.z0 + 70);
   for (const g of fl.groups) for (const c of (g.cant ?? []).filter((x) => x.brackets > 0)) {
     const n = g.sup.length - 1, k = c.side ? n - 1 : 0, st = fl.stairs?.g === g && fl.stairs.k === k ? fl.stairs : null;
     // the back end: over the next support (a butt joint) or at the rim on the far wall when the joist spans the house
-    const back = c.side ? (n > 1 ? g.sup[n - 1] : ends(fl, g)[0]) : (n > 1 ? g.sup[1] : ends(fl, g)[1]), dir = c.side ? 1 : -1, cc = back + dir * 25;
+    const back = c.side ? (n > 1 ? g.sup[n - 1] : ends(fl, g)[0]) : (n > 1 ? g.sup[1] : ends(fl, g)[1]), dir = c.side ? 1 : -1, cc = back + dir * 28;
     // the joists, and the trimmers of a stairs opening in that bay (a pack: a bracket on its outer faces); the tail joists end
     // in the hangers of the header, which hold them down
     const packs = [...packsOf(positions(fl, g).filter((x) => !st || x + 45 < st.sa0 - st.nt * 45 - 5 || x > st.sa1 + st.nt * 45 + 5)), ...(st ? [[st.sa0 - st.nt * 45, st.nt * 45], [st.sa1, st.nt * 45]] : [])];
-    for (const [a, w] of packs) for (const [j, face] of [[0, -1], [1, 1]].slice(0, c.brackets)) b.angleBracket({ c: F.xy(a + j * w, cc, fl.z0), nA: F.xy(face, 0, 0), nB: [0, 0, 1], note: `holds the back end of the cantilevered joist down on the top plate (uplift ${c.lift.toFixed(2)} kN, design)` });
+    // on a face with room for the leg on the plate: not against the rim joist or the bracket of the joist beside it
+    const open = (/** @type {number} */ x, /** @type {number} */ face) => { const P = F.xy(x + face, cc - WIDE / 2, fl.z0 + 1), Q = F.xy(x + face * 71, cc + WIDE / 2, fl.z0 + 70), lo = P.map((v, i) => Math.min(v, Q[i])), hi = P.map((v, i) => Math.max(v, Q[i])); return !near.some((y) => [0, 1, 2].every((i) => y.max[i] > lo[i] + 1 && y.min[i] < hi[i] - 1)); };
+    for (const [a, w] of packs) { const faces = [[0, -1], [1, 1]].filter(([j, face]) => open(a + j * w, face)).slice(0, c.brackets); if (faces.length < c.brackets) fromBelow(h, fl, c, { a, w, cc, held: faces.length }); for (const [j, face] of faces) {
+      const P = F.xy(a + j * w, cc - WIDE / 2, fl.z0), Q = F.xy(a + j * w + face * 70, cc + WIDE / 2, fl.z0 + 70); near.push({ min: P.map((v, i) => Math.min(v, Q[i])), max: P.map((v, i) => Math.max(v, Q[i])) });
+      b.angleBracket({ ...BRACKET, c: F.xy(a + j * w, cc, fl.z0), nA: F.xy(face, 0, 0), nB: [0, 0, 1], note: `holds the back end of the cantilevered joist down on the top plate (uplift ${c.lift.toFixed(2)} kN, design)` });
+      (h.backBrackets ??= []).push({ c: F.xy(a + j * w, cc, fl.z0), lift: c.lift / c.brackets });      // floorties.js counts on what is left of them
+    } }
   }
+  const open = fl.groups.flatMap((g) => g.cant ?? []).flatMap((c) => c.open ?? []);
+  if (open.length) b.message('warning', `The back ends of ${open.length} cantilevered joists lift and have no room for an angle bracket or a screw on the top plate: ${open.join('; ')}. The structural engineer designs what holds them down.`, 'strength.floor');
   if (fl.plies > 1) plyScrews(h, fl);
   backUplift(h, fl);
   rimPoints(h, fl);
-  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} C24 (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} C24`;
+  const joist = fl.plies > 1 ? `${fl.plies} × 45 × ${fl.depth} ${clsOf(h, fl.depth)} (${fl.plies > 2 ? 'tripled' : 'doubled'})` : `45 × ${fl.depth} ${clsOf(h, fl.depth)}`;
   // on a plan of several bands (an L) the bands under one wall: the one that governs
   for (const c of worstBy(fl.groups.flatMap((g) => g.cant ?? []), (x) => x.below, (x) => x.result.utilisation)) {
-    h.b.strengthResult('beam', `Floor joists of the upper storey: overhang over wall ${c.below}`, { L: c.a, load: c.load, ok: c.result.ok, result: c.result }, `${joist} c/c ${fl.spacing}, ${c.a} mm past the wall, back span ${Math.round(c.L)} mm; at the tip wall ${c.wall}${c.trib > 0 ? ` with ${Math.round(c.trib * 1000)} mm of roof` : ''} (${c.P.uls.toFixed(1)} kN per joist, design)${c.brackets ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist` : ''}`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
+    h.b.strengthResult('beam', `Floor joists of the upper storey: overhang over wall ${c.below}`, { L: c.a, load: c.load, ok: c.result.ok, result: c.result }, `${joist} c/c ${fl.spacing}, ${c.a} mm past the wall, back span ${Math.round(c.L)} mm; at the tip wall ${c.wall}${c.trib > 0 ? ` with ${Math.round(c.trib * 1000)} mm of roof` : ''} (${c.P.uls.toFixed(1)} kN per joist, design)${c.screwed ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist, and where they have no room (${c.screwed} ×) screws ø6 from below through the top plate` : c.brackets ? `; the back end lifts ${c.lift.toFixed(2)} kN: angle brackets into the top plate, ${c.brackets} per joist` : ''}`, { code: 'strength.floor', ok: (top, r) => r.ok && top.u <= 1 });
   }
+}
+
+/**
+ * The back end of a joist without room for its brackets: screws ø6 from below through the top plate, one in each ply that has no stud
+ * under it. What they do not hold goes to c.open. @param {any} h @param {any} fl @param {any} c @param {{ a: number, w: number, cc: number, held: number }} o held: the brackets that fit
+ */
+function fromBelow(h, fl, c, { a, w, cc, held }) {
+  const { b } = h, A = h.rules.structure.anchors, F = fl.F, left = c.lift - held * A.angle_bracket_uplift_screwed.R, n = Math.ceil(left / A.floor_screw_withdrawal - 1e-9), at = [];
+  if (n <= 0) return;
+  const solid = b.parts.map((/** @type {any} */ d) => bounds([d])), within = (/** @type {number[]} */ p, /** @type {number} */ r) => solid.some((/** @type {any} */ y) => [0, 1].every((i) => p[i] > y.min[i] - r && p[i] < y.max[i] + r) && p[2] > y.min[2] && p[2] < y.max[2]);
+  for (let x = a + 22.5; x < a + w; x += 45) { const p = (/** @type {number} */ z) => F.xy(x, cc, z); if (at.length < n && within(p(fl.z0 - 20), -18) && within(p(fl.z0 + 50), -18) && !within(p(fl.z0 - 100), 12)) at.push(p(fl.z0 - 45)); }
+  if (at.length < n) { (c.open ??= []).push(`${Math.round(a)} mm (${left.toFixed(1)} kN)`); return; }
+  for (const pos of at) b.screw({ pos, dir: [0, 0, 1], through: 45, receive: 90, penetration: 60, type: 'structural_screw_6', label: 'top plate – back end of a cantilevered joist (from below)' });
+  c.screwed = (c.screwed ?? 0) + 1;
+  if (c.screwed === 1) c.result.checks.push({ check: 'uplift of the back end on screws ø6 from below through the top plate, where no bracket fits', ref: 'EN 1995-1-1 8.7.2', value: Math.round((left / n) * 100) / 100, limit: A.floor_screw_withdrawal, u: left / n / A.floor_screw_withdrawal, unit: 'kN' });
 }
 
 /** One of each key: the one with the largest value. @template T @param {T[]} list @param {(x: T) => string} key @param {(x: T) => number} val @returns {T[]} */
@@ -265,11 +291,11 @@ function backUplift(h, fl) {
     const up = h.lineLoads?.(w)?.up ?? 0, hold = 0.9 * (up + (S.dead_loads.wall * h.H) / 1000), q = (c.lift * 1000) / fl.spacing, net = q - hold;
     const rows = [{ check: `uplift of the back ends against 0.9 × the weight of wall ${w.id} and what stands on it`, ref: 'EN 1990 6.4.3.1 (EQU)', value: Math.round(q * 100) / 100, limit: Math.round(hold * 100) / 100, u: q / hold, unit: 'kN/m' }];
     if (net > 0) {
-      const cc = Math.max(600, Math.min(sp, Math.floor((A.tension_strap / net) * 1000 / 600) * 600)), straps = Math.ceil(w.len / cc) + 1;
+      const cc = Math.max(600, Math.min(sp, Math.floor((A.tension_strap / net) * 1000 / 600) * 600));
       rows[0].u = Math.min(rows[0].u, 1);
       rows.push({ check: `on a steel strap from the top plate over a stud to the bottom plate, c/c ${cc}`, ref: 'EN 1995-1-1 8.2.3, product data', value: Math.round(net * cc) / 1000, limit: A.tension_strap, u: (net * cc) / 1000 / A.tension_strap, unit: 'kN' },
         { check: `on an anchor bolt of the bottom plate, c/c ${sp}`, ref: 'product data', value: Math.round(net * sp) / 1000, limit: A.expansion_bolt_tension, u: (net * sp) / 1000 / A.expansion_bolt_tension, unit: 'kN' });
-      b.item('tension_strap', straps, `wall ${w.id}: from the top plate over a stud to the bottom plate, at most ${cc} c/c (the back ends of the cantilevered joists lift)`);
+      (h.straps ??= []).push({ wall: w.id, cc, why: 'the back ends of the cantilevered joists lift' });      // placed by floorstraps.js
     }
     const top = rows.reduce((x, r) => (r.u > x.u ? r : x));
     b.strengthResult('anchor', `Uplift of the overhang through wall ${w.id}`, { ok: top.u <= 1, result: { checks: rows, utilisation: top.u, governs: top.check } }, `the back ends of the joists that cantilever over wall ${c.below} lift ${q.toFixed(2)} kN/m (design); wall ${w.id} and the load on it hold ${hold.toFixed(2)} kN/m${net > 0 ? `, the rest in steel straps and the anchor bolts` : ''}`, { code: 'strength.anchor' });
@@ -292,8 +318,8 @@ function rimPoints(h, fl) {
     const per = fl.spacing / 1000, line = { G: c.P.G / per, Q: c.P.Q / per, uls: c.P.uls / per, ulsPermanent: c.P.ulsPermanent / per };
     const o = ops.reduce((x, y) => (y.u1 - y.u0 > x.u1 - x.u0 ? y : x)), half = (o.u1 - o.u0) / 2000;
     const pt = { a: fl.spacing / 2, G: line.G * half, Q: line.Q * half, uls: line.uls * half, ulsPermanent: line.ulsPermanent * half };
-    const r = beam(S, { cls: 'C24', b: 45, h: fl.depth, L: fl.spacing, uls: line.uls, ulsPermanent: line.ulsPermanent, G: line.G, Q: line.Q, points: [pt], psi2: loads.snow.psi2 ?? 0, serviceClass: loads.serviceClass, duration: S.snow.duration, limit: S.deflection.joist, bearing: refOf(w).t, bb: 45 * fl.plies, support: 'a joist (the bottom plate of the wall across its top)' });
-    b.strengthResult('beam', `Rim joist under wall ${c.wall} of the overhang`, { L: fl.spacing, load: line, ok: r.ok, result: r }, `45 × ${fl.depth} C24 over the joists c/c ${fl.spacing}; the jack studs beside opening ${o.id} (${Math.round(o.u1 - o.u0)} mm) put ${pt.uls.toFixed(1)} kN (design) on it between two joists, the sheathing of the wall not counted`, { code: 'strength.floor' });
+    const r = beam(S, { cls: clsOf(h, fl.depth), b: 45, h: fl.depth, L: fl.spacing, uls: line.uls, ulsPermanent: line.ulsPermanent, G: line.G, Q: line.Q, points: [pt], psi2: loads.snow.psi2 ?? 0, serviceClass: loads.serviceClass, duration: S.snow.duration, limit: S.deflection.joist, bearing: refOf(w).t, bb: 45 * fl.plies, support: 'a joist (the bottom plate of the wall across its top)' });
+    b.strengthResult('beam', `Rim joist under wall ${c.wall} of the overhang`, { L: fl.spacing, load: line, ok: r.ok, result: r }, `45 × ${fl.depth} ${clsOf(h, fl.depth)} over the joists c/c ${fl.spacing}; the jack studs beside opening ${o.id} (${Math.round(o.u1 - o.u0)} mm) put ${pt.uls.toFixed(1)} kN (design) on it between two joists, the sheathing of the wall not counted`, { code: 'strength.floor' });
   }
 }
 
@@ -336,7 +362,7 @@ export function soffit(h, fl) {
     b.shape({ name: `Mineral wool ${t1}${t2 ? ` + ${t2}` : ''} between the joists of the overhang`, role: ROLE.insulation, poly: R(cw, ce - s * 45, z0), n, axis, t: hj, colour: '#f3d36b', layer: 'insulation', opacity: 0.35 });
     b.shape({ name: 'Vapour barrier PE under the floor board of the overhang', role: ROLE.vapourBarrier, poly: R(cw - s * 100, ce - s * 45, z0 + hj - 0.2), n, axis, t: 0.2, colour: '#9fc3d6', layer: 'sheets', opacity: 0.5 });
     b.shape({ name: `Wind barrier board ${K.wind_barrier_t} under the joists of the overhang`, role: ROLE.windBarrierBoard, poly: R(cw, ce, z0 - K.wind_barrier_t), n, axis, t: K.wind_barrier_t, colour: '#5a4630', layer: 'sheets' });
-    b.shape({ name: `Soffit boards ${K.board.split('_').at(-1)} under the overhang, on battens ${K.batten}`, role: ROLE.soffit, poly: R(cw, ce, z0 - t), n, axis, t: K.board_t, colour: '#c8b48c', layer: 'cladding' });
+    b.shape({ name: `Soffit boards ${K.board.split('_').at(-1)} under the overhang, on battens ${K.batten}`, role: ROLE.soffit, poly: R(cw + s * K.wind_barrier_t, ce, z0 - t), n, axis, t: K.board_t, colour: '#c8b48c', layer: 'cladding' });
     A += ((g.a1 - g.a0) * d) / 1e6; edge += (g.a1 - g.a0) / 1000;
   }
   if (!A) return;

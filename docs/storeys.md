@@ -16,7 +16,9 @@ of at most `knee_wall_max_mm` (1600) are **knee walls**: a sloping ceiling, so a
   interior walls with nailing plates. 22 mm chipboard, 95 mm wool, battens, 13 mm gypsum.
 - **Stairs opening** at least 900 wide (practice) with 2000 mm headroom (BFS 2024:9 2 kap. 25 §); trimmers and headers (*växlar*) by
   calculation, tail joists in hangers, a railing round the free edges.
-- A post of the ridge beam goes down on squash blocks to a wall below and the foundation; no wall under it is an error.
+- A post of the ridge beam goes down on squash blocks to a wall below and the foundation; no wall under it is an error. Where that wall
+  runs across, a steel plate on the blocks spreads the load (`crossplate.js`, EN 1993-1-8 6.2.5).
+- Under a stud or jack stud of an exterior upper wall that is too much for the rim joist short studs stand behind it (`rimblocks.js`).
 - **Ceiling** (`building.floorCeiling`): battens c/c 300 with one board, or `channel`: resilient channels c/c 400 with two boards
   (`sound.js` estimates both).
 

@@ -136,3 +136,28 @@ function junctions(walls, ridge, b, open = false) {
 export function extent(w, l) {
   return [-w.ends[0].ext(l), w.len + w.ends[1].ext(l)];
 }
+
+/** The top of a raked wall (w.top, a polyline [[u, z]]) at u: the lower side where it steps; null for a flat wall. */
+export function topAt(w, u) {
+  const T = w.top;
+  if (!T) return null;
+  let z = Infinity;
+  for (let i = 0; i + 1 < T.length; i++) {
+    const [a, za] = T[i], [c, zc] = T[i + 1];
+    if (u >= a - 1e-6 && u <= c + 1e-6) z = Math.min(z, c - a < 1e-6 ? Math.min(za, zc) : za + ((zc - za) * (u - a)) / (c - a));
+  }
+  return z === Infinity ? (u < T[0][0] ? T[0][1] : T.at(-1)[1]) : z;
+}
+
+/** The highest top of a wall over [a, c] (mm over the floor): of a raked wall its own, else the height H of the storey. */
+export function highest(w, a, c, H) {
+  if (!w.top) return H;
+  return Math.max(topAt(w, a + 0.5), topAt(w, c - 0.5), ...w.top.filter(([u]) => u > a + 0.5 && u < c - 0.5).map(([, z]) => z));
+}
+
+/** The mean height of a wall over [a, c]. */
+export function meanHeight(w, a, c, H) {
+  if (!w.top) return H;
+  const xs = [a, ...w.top.map(([u]) => u).filter((u) => u > a && u < c), c];
+  return xs.slice(1).reduce((t, x, i) => t + ((x - xs[i]) * (topAt(w, xs[i] + 1e-3) + topAt(w, x - 1e-3))) / 2, 0) / (c - a);
+}

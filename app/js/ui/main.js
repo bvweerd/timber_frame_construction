@@ -6,7 +6,7 @@
 // whole building.
 import * as yaml from 'js-yaml';
 import { Catalog } from '../core/catalog.js';
-import { gardenShed, referenceHouse, crawlHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, setbackHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
+import { gardenShed, referenceHouse, crawlHouse, basementHouse, hipHouse, lHouse, lGableHouse, monoHouse, twoStorey, overhangHouse, setbackHouse, storeyAndHalf, storeyAndHalfPurlins, storeyAndHalfTie, storeyAndHalfAttic, annex, garage, carport, extension, leanTo, bungalowTorsby, normalise } from '../core/project.js';
 import { HEADER_KINDS } from '../structure/members.js';
 import { Viewer } from '../output/viewer3d.js';
 import { wallDrawing } from '../output/walldrawing.js';
@@ -15,6 +15,7 @@ import { Panel } from './panel.js';
 import { all, find, nameOf, outline3d, objectOfPart, lookAt } from '../core/objects.js';
 import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
+import { carportPlan, carportRow, carportSection } from '../output/carportdrawing.js';
 import { PlanEditor } from './planeditor.js';
 import { driveMenu } from './drivemenu.js';
 import { drawingSet } from '../output/sheets.js';
@@ -27,13 +28,17 @@ import { Store } from './store.js';
 import { Variants } from './variants.js';
 import { host, key, dataUrl } from './host.js';
 import { cloudMenu } from './cloudmenu.js';
+import { carbonTable } from '../output/carbontable.js';
 import { BudgetTab } from './budgettab.js';
+import { SiteTab } from './sitetab.js';
 import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
-import { deliveries } from '../analysis/deliveries.js';
-import { messagesTable, partsTable, cuttingTable, shoppingTable, deliveriesTable, structureTable, physicsTable } from '../output/tables.js';
+import { offline } from './offline.js';
+import { Walk } from './walk.js';
+import { PurchaseTabs } from './purchasetab.js';
+import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
 // the language: ?lang=, the saved choice, the browser, else English; the dictionary before anything is drawn
 const params = new URLSearchParams(location.search);
@@ -45,19 +50,26 @@ const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 const store = new Store();
 
 const load = async (p) => /** @type {any} */ ( yaml.load(await (await fetch(dataUrl(p))).text()));
-const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml'].map(load));
-const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules };
+const [timber, fasteners, materials, framing, buildingTypes, structure, buildUps, climate, physics, permit, budgetRules, services, deliveryRules, carbonRules] = await Promise.all(['catalog/timber_se.yaml', 'catalog/fasteners_se.yaml', 'catalog/materials_se.yaml', 'rules/framing.yaml', 'rules/building_types.yaml', 'rules/structure.yaml', 'rules/buildups.yaml', 'rules/climate.yaml', 'rules/physics.yaml', 'rules/permit.yaml', 'rules/budget.yaml', 'rules/services.yaml', 'rules/deliveries.yaml', 'rules/carbon.yaml'].map(load));
+const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildingTypes, structure, buildUps, climate, physics, permit, budget: budgetRules, services, deliveries: deliveryRules, carbon: carbonRules };
 // header choices: auto, solid, glulam, or a section the user pins (checked by calculation, never replaced)
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
 /** Project from the share link, else the variant this tab had open or the one worked on last, else the template. */
 function initial() {
+  const link = location.hash.startsWith('#p=');
   try {
-    if (location.hash.startsWith('#p=')) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
+    if (link) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
     const saved = store.start();
     if (saved) return normalise(saved);
-  } catch (e) { console.warn('Could not read the saved project', e); }
+  } catch (e) { shared = true; if (!link) store.spare(); unread(e, link); }   // as a project from a link: nothing is saved over what could not be read
   return referenceHouse();
+}
+/** Say that a project could not be read, and that it is still there. @param {any} e @param {boolean} [link] */
+function unread(e, link = false) {
+  console.warn('Could not read the project', e);
+  const why = /newer than this app/.test(e?.message) ? t('It was made with a newer version of the app: reload the page to get that version.') : link ? t('The link is not complete: copy it again.') : t('Nothing was deleted.');
+  $('#unread span').textContent = `${link ? t('The project in the link could not be read.') : t('The saved project could not be read.')} ${why}`; $('#unread').hidden = false;
 }
 /** A house with an empty plan, to draw from scratch. */
 function blankHouse() {
@@ -66,14 +78,15 @@ function blankHouse() {
   p.name = 'New house';
   return p;
 }
-const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, overhang: overhangHouse, setback: setbackHouse, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, extension, leanto: leanTo, shed: gardenShed };
-const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['overhang', 'House, two storeys with an overhang (utkragning)'], ['setback', 'House, smaller upper storey with a lean-to roof'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
+const TEMPLATES = { house: referenceHouse, blank: blankHouse, crawl: crawlHouse, basement: basementHouse, hip: hipHouse, lhip: lHouse, lgable: lGableHouse, mono: monoHouse, twostorey: twoStorey, overhang: overhangHouse, setback: setbackHouse, storeyhalf: storeyAndHalf, storeyhalfpurlins: storeyAndHalfPurlins, storeyhalftie: storeyAndHalfTie, storeyhalfattic: storeyAndHalfAttic, bungalow: bungalowTorsby, annex, garage, carport, extension, leanto: leanTo, shed: gardenShed };
+const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty plan'], ['crawl', 'House on a crawl space'], ['basement', 'House on a basement in a slope (källare)'], ['hip', 'House with a hip roof (valmat tak)'], ['lhip', 'L-shaped house with a hip roof (vinkelhus)'], ['lgable', 'L-shaped house with a gable roof and a valley'], ['mono', 'House with a mono-pitch roof (pulpettak)'], ['twostorey', 'House, two storeys'], ['overhang', 'House, two storeys with an overhang (utkragning)'], ['setback', 'House, smaller upper storey with a lean-to roof'], ['storeyhalf', 'House, storey and a half (1½)'], ['storeyhalfpurlins', 'House, 1½ with purlins (åsar)'], ['storeyhalftie', 'House, 1½ with rafters on the floor (sparrtak)'], ['storeyhalfattic', 'Storey and a half on attic trusses (vindsstolar)'], ['bungalow', 'Bungalow with a storage loft, Torsby (passive level)'], ['annex', 'Annex to live in (30 m²)'], ['garage', 'Garage (30 m²)'], ['carport', 'Carport for two cars (30 m²)'], ['extension', 'Extension against a house'], ['leanto', 'Extension with a lean-to roof (15 m²)'], ['shed', 'Garden shed']];
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
-let shared = location.hash.startsWith('#p='), project = initial(), res = null, firstView = true, lastParts = 0;
+let shared = location.hash.startsWith('#p='), project = initial();
+let res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
-const viewer = new Viewer($('#view3d'));
+const viewer = new Viewer($('#view3d')), walk = new Walk({ box: $('#walk'), button: $('#walk-in'), viewer, t });
 // undo/redo: whole-project snapshots (a project is a few kB)
 const undo = [], redo = [];
 /** From now on the project is the user's own: saved, and no longer read from the link after a reload. */
@@ -92,8 +105,9 @@ window.addEventListener('storage', (e) => {
   if (store.mine(e) && e.newValue && !shared) $('#other-tab').hidden = JSON.stringify(JSON.parse(e.newValue).project) === JSON.stringify(project);
   variants.render();
 });
-$('#other-copy').addEventListener('click', () => { $('#other-tab').hidden = true; variants.copy(project); });
+$('#other-copy').addEventListener('click', () => { if (variants.copy(project)) $('#other-tab').hidden = true; });
 $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = true; });
+$('#unread-close').addEventListener('click', () => { $('#unread').hidden = true; });
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
 const change = () => { own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
@@ -125,20 +139,32 @@ function leave(id) {
   $('#other-tab').hidden = true;
 }
 /** Another project beside the ones there are. */
-function newVariant(p) { leave(null); openProject(p); }
-function openVariant(id) { const d = store.get(id); if (!d) return; const p = normalise(d.project); leave(id); openProject(p); }
-/** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed */
-function keep(quiet = false) {
-  if (shared) return;
-  try { store.save(project); if (!quiet) cloud?.changed(); } catch (e) { console.warn('Could not save the project', e); $('#status').textContent = t('This browser has no room left to save: save the project to a file and delete a variant.'); }
+function newVariant(p) { if (stay()) return; leave(null); openProject(p); }
+function openVariant(id) {
+  const d = store.get(id); if (!d || stay()) return;
+  let p; try { p = normalise(d.project); } catch (e) { unread(e); return; }
+  leave(id); openProject(p);
 }
-const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare') });
+let unsaved = false;   // the last save failed
+/** The last changes are nowhere but on this page, and the user does not want to lose them. */
+const stay = () => unsaved && !keep(true) && !confirm(t('The last changes of this variant are not saved: this browser has no room left. Leave it and lose them?'));
+/** No room left: said for as long as it lasts (a new result replaces what the status line says). @param {unknown} e */
+const full = (e) => { console.warn('Could not save the project', e); $('#no-room').hidden = false; };
+window.addEventListener('beforeunload', (e) => { if (unsaved && !keep(true)) e.preventDefault(); });
+/** Keep the project in this browser; its file in Nextcloud follows. @param {boolean} [quiet] nothing was changed @returns {boolean} false: there is no room */
+function keep(quiet = false) {
+  if (shared) return true;   // it is in the link
+  try { store.save(project); if (!quiet) cloud?.changed(); unsaved = false; $('#no-room').hidden = true; return true; } catch (e) { unsaved = true; full(e); return false; }
+}
+const variants = new Variants({ bar: $('header'), tab: $('#tab-compare'), store, trial, rules, inCloud: (id) => !!cloud?.linked(id), project: () => project, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('drawings'); }, open: openVariant, compare: () => openTab('compare'), full, freed: () => { if (unsaved) keep(true); } });
 /** The page around the parts: menus, the parts of the page on a phone, messages. */
 const page = chrome({ openTab: (name) => openTab(name), undo: () => restore(undo, redo), step: () => undo.at(-1) });
 /** Open a tab and bring it in view. @param {string} name */
-function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); }
+function openTab(name) { showTab(name); page.part('output'); $('.output').scrollIntoView({ block: 'start' }); const b = $('.tabs .on'); b.parentElement?.scrollTo({ left: b.offsetLeft - 60 }); }
 const fixer = new Fixer($('#tab-checks'), { rules, trial, templates: TEMPLATES, names: TEMPLATE_NAMES, open: (key, p) => newVariant(p), apply: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); } });
-const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); } });
+const purchase = new PurchaseTabs({ shopping: $('#tab-shopping'), cutting: $('#tab-cutting'), parts: $('#tab-parts') }, { project: () => project, res: () => res, rules, cat, lang, ready: () => ready(), change: () => change(), later: () => later() });
+const budgetTab = new BudgetTab($('#tab-budget'), { project: () => project, brief: () => brief(res), rules, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('checks'); } });
+const siteTab = new SiteTab($('#tab-site'), { project: () => project, res: () => res, current: () => current, rules, cat, change: () => change(), saved: () => { keep(); stale.add('compare'); stale.add('checks'); }, said: (text) => page.said(text) });
 
 /** Select an object in every view: { kind, id }, a settings group ({ kind: 'group' }), or null. */
 function select(sel) {
@@ -153,6 +179,7 @@ function select(sel) {
 function lookAtSelected() {
   const f = find(project, panel.sel), loops = f ? outline3d(f, res?.model.layout) : [];
   if (!f || !loops.length) return;
+  walk.leave();
   const look = lookAt(f, res.model.layout);
   viewer.focus(loops, look); $('#uncut').hidden = look.cut == null;
 }
@@ -183,19 +210,21 @@ function drawings() {
   sheets = drawingSet(res, rules, t, { tm });
   const problems = sheets.flatMap((s) => s.problems);
   const miss = project.kind === 'house' ? permitMissing(project, t) : [];
-  $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button></p>`
+  $('#tab-drawings').innerHTML = `<p>${project.kind === 'house' ? `<button id="permit-set">${t('Permit drawings in Swedish (bygglov, A3)')}</button> <button id="permit-doc">${t('Permit document in Swedish')}</button> ` : ''}<button id="print-set">${t('Print or save as PDF (A3)')}</button> <button id="dxf">${t('Floor plan as DXF')}</button> <button id="ifc">${t('3D model as IFC')}</button></p>`
     + (miss.length ? `<p class="small">${t('For a complete permit set, fill in under Building permit (bygglov) in the form')}: ${miss.join('; ')}.</p>` : '')
     + (problems.length ? `<ul class="messages">${problems.map((p) => `<li class="msg warning">${p}</li>`).join('')}</ul>` : '')
     + `<p class="small">${t('A3 landscape sheets at true scale. Print with the printer set to A3 and "actual size" (no fitting to the page).')}</p>`
     + sheets.map((s) => `<div class="sheet-box"><h4>${s.id} ${t(s.title)} · ${s.scales}</h4>${s.svg.replace(/width="420mm" height="297mm"/, 'width="100%"')}</div>`).join('');
 }
 
-const compute = runner(params.get('worker') === '1', { timber, fasteners, materials, rules }, cat);
+const compute = runner(params.get('worker') !== '0', { timber, fasteners, materials, rules }, cat);
 
 // ---------- updating ----------
 // One run at a time: a change while it runs asks for one more run with the latest project. Number and text fields
 // wait 250 ms (`later`), so the arrows of a number field or a quick edit give one run.
 let timer = 0, running = null, again = false;
+/** `res` is of the project as it is now. */ let current = false;
+const outdated = () => { current = false; $('#tab-site').inert = true; };
 /** @type {Promise<void>} */ let settled = Promise.resolve();
 let settle = () => {};
 const busy = (on) => {
@@ -204,10 +233,10 @@ const busy = (on) => {
 };
 /** Wait for the latest result (a pending delayed run starts now). */
 function ready() { if (timer) update(); return settled; }
-function later() { clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
+function later() { outdated(); clearTimeout(timer); busy(true); timer = setTimeout(update, 250); }
 
 function update() {
-  clearTimeout(timer); timer = 0;
+  clearTimeout(timer); timer = 0; outdated();
   fixer.stop(); keep(); variants.render();
   for (const x of document.querySelectorAll('.house-only')) /** @type {HTMLElement} */ (x).hidden = project.kind !== 'house';
   editor.render();   // the plan editor draws the project itself: at once, without waiting for the run
@@ -223,12 +252,15 @@ function update() {
     running = null;
     if (err) { console.error(err); $('#status').textContent = `${t('Could not generate the building')}: ${err.message ?? err}`; }
     if (again || !err) { again = false; update(); return; }   // !err: the worker failed and the page runs it now
+    $('#tab-site').inert = false; stale.add('site'); if (activeTab() === 'site') renderTab('site');
     if (!timer) busy(false);
   });
 }
 
 /** Show a new result: 3D, the status, and the open tab (the others are marked stale and drawn when opened). */
 function present() {
+  walk.update(res, firstView);
+  current = !timer; $('#tab-site').inert = !current;
   viewer.show(res, !firstView && lastParts > 0); firstView = false; lastParts = res.model.parts.length;   // refit once there is something to see
   const errors = res.model.messages.filter((m) => m.type === 'error').length, warnings = res.model.messages.filter((m) => m.type === 'warning').length;
   $('#status').textContent = `${res.model.parts.length} ${t('parts')} · ${Math.round(res.costs.total).toLocaleString('sv-SE')} kr ${t('material')} · ${errors} ${t('errors')}, ${warnings} ${t('warnings')}`;
@@ -250,18 +282,17 @@ const TABS = {
     for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('#tab-checks details[data-fold]'))) { d.open = unfolded.has(d.dataset.fold ?? ''); d.addEventListener('toggle', () => { if (d.open) unfolded.add(d.dataset.fold ?? ''); else unfolded.delete(d.dataset.fold ?? ''); }); }
     linkMessages(); fixer.show(res);
   },
-  plan: () => { $('#tab-plan').innerHTML = (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
+  plan: () => { $('#tab-plan').innerHTML = res.model.layout?.carport ? carportPlan(res.model, t) : (res.model.layout?.storeys ?? [0]).map((_, k) => planDrawing(res.model, t, { storey: k })).join(''); },
   structure: () => { $('#tab-structure').innerHTML = structureTable(res, t, tm, true); },
-  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t); },
+  energy: () => { $('#tab-energy').innerHTML = physicsTable(res, t) + carbonTable(res, rules.carbon, t, tm); },
   walls: () => {
-    $('#tab-walls').innerHTML = `<div class="framing-host"></div>` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
+    $('#tab-walls').innerHTML = `<div class="framing-host"></div>${carportSection(res.model, t)}${carportRow(res.model, t)}` + [...(res.model.members?.keys() ?? [])].map((w) => wallDrawing(w, res.model, t)).join('') + gablesOf(res.model).map((G) => gableDrawing(res.model, G, t) + gableDrawing(res.model, G, t, { battens: true })).join('');
     framingMode?.render();
   },
   drawings: () => drawings(),
-  parts: () => { $('#tab-parts').innerHTML = partsTable(res, t); },
-  cutting: () => { $('#tab-cutting').innerHTML = cuttingTable(res, t); },
-  shopping: () => { $('#tab-shopping').innerHTML = shoppingTable(res, t, tm) + deliveriesTable(res, deliveries(res, rules.deliveries, cat), t, tm); },
+  parts: () => purchase.parts(), cutting: () => purchase.cutting(), shopping: () => purchase.shopping(),
   budget: () => budgetTab.render(),
+  site: () => siteTab.render(),
   compare: () => { variants.compare(); },
 };
 /** The parts of the checks the user opened: they stay open when a change draws the tab again. @type {Set<string>} */
@@ -317,7 +348,9 @@ for (const c of document.querySelectorAll('[data-layer]')) c.addEventListener('c
 const facade = /** @type {HTMLSelectElement} */ ($('#facade'));
 facade.value = localStorage.getItem(key('tfc-facade')) ?? 'wood'; viewer.facade = facade.value || 'wood';
 facade.addEventListener('change', () => { localStorage.setItem(key('tfc-facade'), facade.value); viewer.paint(facade.value); });
-$('#new').addEventListener('click', () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()));
+/** A new project of the kind that is open. */
+const fresh = () => (project.kind === 'house' ? referenceHouse() : project.kind === 'carport' ? carport() : gardenShed());
+$('#new').addEventListener('click', () => newVariant(fresh()));
 files({ rules, project: () => project, res: () => res, sheets: () => sheets, ready,
   add: (p) => newVariant(normalise(p)),
   draw: (p, background) => { change(); editor.background = background; openProject(p); if ($('.stage').dataset.show === '3d') showView('plan'); },
@@ -330,11 +363,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
 // Google Drive, when this site has its keys (app/drive.json)
-if (!host) driveMenu({ $, t, variant: () => store.id, keep, project: () => project, open: (p) => newVariant(normalise(p)),
+if (!host) driveMenu({ $, t, variant: () => store.id, own, keep, project: () => project, open: (p) => newVariant(normalise(p)),
   replace: (p) => { change(); project = normalise(p); if (!find(project, panel.sel)) select(null); panel.render(); update(); } }).catch((e) => console.warn('Google Drive', e));
 $('#share').addEventListener('click', async () => {
   const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
-  if (!host) history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); page.say(t('Link copied to the clipboard.')); } catch { prompt(t('Copy this link'), url); }
 });
 
@@ -348,6 +380,8 @@ if (host) await startCloud();
 form();
 update();
 cloud?.begin();
+// every change is saved already: saving again could replace what another tab saved since
+offline(page, { keep: () => (timer || unsaved ? keep(true) : true), picture: () => !!editor.background }).catch((e) => console.warn('Offline', e));
 
 /** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
 async function startCloud() {
@@ -360,7 +394,7 @@ async function startCloud() {
       list: () => store.list().map((v) => ({ id: v.id, name: variants.label(v.project) })), read: (id) => store.get(id)?.project ?? null,
       open: openVariant, add: newVariant, take: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); },
       link: (id) => store.link(id), setLink: (id, link) => store.setLink(id, link),
-      busy: () => !!timer || !!editor.drag, fresh: () => newVariant(project.kind === 'house' ? referenceHouse() : gardenShed()),
+      busy: () => !!timer || !!editor.drag, fresh: () => newVariant(fresh()),
     },
   });
   if (!kept) { shared = true; await cloud.first(); }

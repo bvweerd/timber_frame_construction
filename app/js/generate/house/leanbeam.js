@@ -3,9 +3,11 @@
 // carries none of the roof – the alternative to the ledger screwed into its studs (rule house_roof.lean_to). The beam
 // is sized for the spans between the posts (EN 1995-1-1 by sizeMember), the posts as columns (6.3.2), the fewest posts
 // that let a glulam beam of the post's width pass.
+import { onTimberFloor } from '../../core/ground.js';
 import { sizeMember } from '../../structure/members.js';
 import { stud } from '../../structure/timber.js';
 import { ROLE } from '../../core/roles.js';
+import { percentOf } from '../../core/rounding.js';
 
 /**
  * The doors and windows of the existing wall along the strip (not built, so not in the plan of the storey; their centre from
@@ -30,12 +32,12 @@ export function existingOpenings(h, R, s, margin) {
  */
 export function leanBeam(h, R, g, xs, o = {}) {
   const { b, rules, loads } = h, H = o.topOf ? o.topOf(rules.framing.house_roof.lean_to.beam_width_mm) : h.H, { s } = g, A = R.A, k = s.mono, L = rules.framing.house_roof.lean_to, S = rules.structure, cat = b.cat;
-  if ((h.project.building.foundation?.kind ?? 'slab') === 'crawl') { b.message('error', 'Lean-to roof on posts: the posts stand on a slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
+  if (onTimberFloor(h.project)) { b.message('error', 'Lean-to roof on posts: the posts stand on a slab; over a crawl space choose the ledger on the existing wall (Roof → Lean-to support).', 'roof.lean'); return; }
   const [pc, pa] = L.post.split('x').map(Number), bw = L.beam_width_mm, cw = k > 0 ? s.c1 : s.c0, cOut = cw - k * L.beam_gap_mm, cIn = cOut - k * bw;
   const side = Math.max(0, ...h.walls.filter((w) => w.exterior).map((w) => Math.max(...w.layers.map((l) => l.q)))), a0 = s.a0 + side, a1 = s.a1 - side;
   const D = s.c1 - s.c0, common = { S, cat, snow: loads.snow, serviceClass: loads.serviceClass, safetyClass: loads.safetyClass };
   const choice = cat.sections(['glulam']).map((x) => x.split('x').map(Number)).filter(([w]) => w === bw).sort((p, q) => p[1] - q[1])
-    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.group('glulam')?.strength_class ?? 'GL30c' }));
+    .map(([w, d]) => ({ kind: 'glulam', width: w, depth: d, section: `${w}x${d}`, groups: ['glulam'], cls: cat.glulamClass() }));
   // the posts: at both ends against the side walls, in between at equal spans – the fewest that let the beam and the
   // posts pass; a post as a column (buckling about its weak axis: free standing), on a post base on the slab
   // the openings of the existing wall (not built, so not in the plan of the storey; their centre from the middle of the
@@ -50,7 +52,7 @@ export function leanBeam(h, R, g, xs, o = {}) {
   const longest = (P) => Math.max(...P.slice(1).map((a, i) => a - P[i]));
   const post = (span, d) => {
     const N = (S.safety.gamma_d[loads.safetyClass] ?? 1) * (S.combination.g_610b * loads.gRoof + 1.5 * loads.snow.s) * (o.width ?? D / 2) / 1000 * (span / 1000);
-    return { N, r: stud(S, { cls: 'GL30c', b: Math.max(pa, pc), h: Math.min(pa, pc), L: H - d, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }) };
+    return { N, r: stud(S, { cls: h.b.cat.glulamClass(), b: Math.max(pa, pc), h: Math.min(pa, pc), L: H - d, serviceClass: loads.serviceClass, combos: [{ name: 'snow', N, q: 0, duration: S.snow.duration }] }) };
   };
   let n = 1, beam = null, col = null;
   for (; ; n++) {
@@ -64,7 +66,7 @@ export function leanBeam(h, R, g, xs, o = {}) {
   b.begin('Lean-to beam on posts', `limträ ${beam?.section}, ${posts.length} posts ${L.post}`);
   A.box('Lean-to beam (limträ)', beam?.section ?? `${bw}x${d}`, [a0, Math.min(cIn, cOut), H - d], [a1, Math.max(cIn, cOut), H], { groups: ['glulam'], origin: 'rule:house_roof.lean_to', role: ROLE.beam, element: `roof/${s.id}/lean/beam`, note: `${L.beam_gap_mm} mm clear of the existing wall, on its own posts` });
   const { N } = col, Lp = H - d;
-  b.message(col.r.ok ? 'info' : 'error', `Lean-to posts: limträ ${L.post} GL30c, ${Math.round(Lp)} mm free, ${N.toFixed(1)} kN (ULS) each, utilisation ${Math.round(col.r.utilisation * 100)} % (EN 1995-1-1 6.3.2, free standing).`, 'strength.roof');
+  b.message(col.r.ok ? 'info' : 'error', `Lean-to posts: limträ ${L.post} ${h.b.cat.glulamClass()}, ${Math.round(Lp)} mm free, ${N.toFixed(1)} kN (ULS) each, utilisation ${percentOf(col.r.utilisation)} % (EN 1995-1-1 6.3.2, free standing).`, 'strength.roof');
   for (const [i, a] of posts.entries()) {
     A.box('Lean-to post', L.post, [a - pa / 2, Math.min(cIn, cOut), 0], [a + pa / 2, Math.max(cIn, cOut), H - d], { groups: ['glulam'], origin: 'rule:house_roof.lean_to', role: ROLE.leanPost, element: `roof/${s.id}/lean/post/${i}`, note: 'on a post base on the slab' });
     b.hardware({ id: 'pier_bracket', pos: A.p(a, (cIn + cOut) / 2, 0), n: A.d(0, 0, 1), axis: A.d(1, 0, 0), size: [pa + 10, pc + 10, 3], label: 'post base of a lean-to post, 2 expansion anchors' });
