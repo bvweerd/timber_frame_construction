@@ -41,7 +41,7 @@ approach (project JSON with `origin`/`pinned`, rules as YAML, layer tool, vendor
 `app/js/import/electrical.js` (the floor format ⇄ house project) is new: the electrical app draws walls as centre
 lines with a thickness in metres (y down), this app keeps the outside of the framing in mm (y up).
 
-`app/js/ui/host.js`, `cloud.js`, `cloudsync.js` and `cloudmenu.js` (Nextcloud) are the same files as in home_electrical_plans; change both.
+`app/js/ui/common/` and some of the tools are the same files in every app ([shared.md](shared.md)).
 
 When a ported module changes in Buildplans, port the change here and update this table.
 

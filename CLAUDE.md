@@ -3,12 +3,12 @@
 A browser app that designs Swedish timber frame houses: floor plan in → slab, wall frames, roof, build-ups out →
 drawings, cut lists, a priced shopping list and checks. See README.md and `docs/`: `plan.md` (goal, phases), `open-work.md` (what is missing or next), `known-limits.md` (left out on purpose),
 `variants.md` (index of the docs per subject),
-`architecture.md` (layers, tools), `provenance.md` (what was ported from Buildplans), `glossary.md`.
+`shared.md` (what holds for all four apps), `architecture.md` (layers, tools), `provenance.md` (what was ported from Buildplans), `glossary.md`.
 
 ## Language
 
 - Code, identifiers, comments, docs and commit messages: **English**.
-- UI: English by default, Swedish and Dutch as translations later (the English text is the key).
+- UI: the English text is the key, with Swedish and Dutch translations.
 - Swedish trade terms stay Swedish where a buyer needs them in the store or with the builder (*råspont*,
   *ångspärr*, *takstol*). Put the English term next to them once; see `docs/glossary.md`.
 
@@ -42,7 +42,7 @@ drawings, cut lists, a priced shopping list and checks. See README.md and `docs/
 This computer has few cores and also does other work: locally only what the change touches, the full run on GitHub.
 
 - **Before a commit**: `npm run types` and `npm run check -- "<part of the name of a check>"` for what changed; `npm run i18n` after a
-  new text (it gets its Swedish and Dutch translation at once); `npm run offline` (it runs `preload` too) as the last step after
+  new text (it gets its Swedish and Dutch translation at once); `npm run offline` (it writes the preload links too) as the last step after
   any change in `app/`, `rules/` or `catalog/`: the list of files for use without internet;
   `npm run snapshot` after a change of the output;
   `npm run pages` after a change of a template, a price, a rule or their texts (the landing pages; `check` fails without it). A

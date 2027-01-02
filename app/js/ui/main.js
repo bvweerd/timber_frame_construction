@@ -25,8 +25,10 @@ import { Trial } from './trial.js';
 import { Fixer } from './fixer.js';
 import { Store } from './store.js';
 import { Variants } from './variants.js';
-import { host, key, dataUrl } from './host.js';
-import { cloudMenu } from './cloudmenu.js';
+import { host, key, dataUrl } from './common/host.js';
+import { cloudMenu } from './common/cloudmenu.js';
+import { persist } from './common/shell.js';
+import { encodeLink, decodeLink } from './common/share.js';
 import { carbonTable } from '../output/carbontable.js';
 import { BudgetTab } from './budgettab.js';
 import { SiteTab } from './sitetab.js';
@@ -34,7 +36,7 @@ import { drawIcons } from './common/icons.js';
 import { chrome } from './chrome.js';
 import { files } from './files.js';
 import { runner } from './runner.js';
-import { offline } from './offline.js';
+import { offline } from './common/offline.js';
 import { Walk } from './walk.js';
 import { PurchaseTabs } from './purchasetab.js';
 import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
@@ -55,10 +57,10 @@ const cat = new Catalog(timber, fasteners, materials), rules = { framing, buildi
 const headerChoices = [...HEADER_KINDS, ...structure.header.solid_depths.map((h) => `45x${h}`), ...cat.sections(['glulam'])];
 
 /** Project from the share link, else the variant this tab had open or the one worked on last, else the template. */
-function initial() {
+async function initial() {
   const link = location.hash.startsWith('#p=');
   try {
-    if (link) return normalise(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));
+    if (link) { const s = location.hash.slice(3); return normalise(s.startsWith('eyJ') ? JSON.parse(decodeURIComponent(escape(atob(s)))) : await decodeLink(s)); } // eyJ: a link from before they were packed
     const saved = store.start();
     if (saved) return normalise(saved);
   } catch (e) { shared = true; if (!link) store.spare(); unread(e, link); }   // as a project from a link: nothing is saved over what could not be read
@@ -82,7 +84,7 @@ const TEMPLATE_NAMES = [['house', 'House (floor plan)'], ['blank', 'House, empty
 
 // a project from a link is not saved until it is changed; then it becomes a variant beside the user's own
 // (in Nextcloud neither is the house one starts with: it becomes a file with the first change)
-let shared = location.hash.startsWith('#p='), project = initial();
+let shared = location.hash.startsWith('#p='), project = await initial();
 let res = null, firstView = true, lastParts = 0;
 /** @type {any} */ let framingMode = null;
 const viewer = new Viewer($('#view3d')), walk = new Walk({ box: $('#walk'), button: $('#walk-in'), viewer, t });
@@ -108,7 +110,7 @@ $('#other-copy').addEventListener('click', () => { if (variants.copy(project)) $
 $('#other-close').addEventListener('click', () => { $('#other-tab').hidden = true; });
 $('#unread-close').addEventListener('click', () => { $('#unread').hidden = true; });
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload(); });   // a link pasted in an open page
-const change = () => { own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
+const change = () => { if (!host) persist(key('tfc-persist')); own(); fixer.stop(); fixer.said = null; undo.push(JSON.stringify(project)); if (undo.length > 100) undo.shift(); redo.length = 0; };
 const restore = (from, to) => { if (!from.length) return; own(); to.push(JSON.stringify(project)); project = normalise(JSON.parse(from.pop())); select(find(project, panel.sel) ? panel.sel : null); update(); };
 const editor = new PlanEditor($('#plan'), { project: () => project, layout: () => res?.model.layout ?? null, rules, t, change, commit: () => { panel.render(); update(); }, select: (sel) => select(sel), said: (text) => page.said(text) });
 const panel = new Panel($('#form'), {
@@ -362,13 +364,13 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
 $('#share').addEventListener('click', async () => {
-  const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
+  const url = `${host?.share ?? location.origin + location.pathname}#p=${await encodeLink(project)}`;
   try { await navigator.clipboard.writeText(url); page.say(t('Link copied to the clipboard.')); } catch { prompt(t('Copy this link'), url); }
 });
 
 // the language choice: saved, then the page reloads in it (every text is drawn again)
 const langSel = /** @type {HTMLSelectElement} */ ($('#lang'));
-langSel.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${v}</option>`).join('');
+langSel.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${v[1]}</option>`).join('');
 langSel.addEventListener('change', () => { localStorage.setItem(key('tfc-lang'), langSel.value); const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.href; });
 
 showView(localStorage.getItem(key('tfc-view')) ?? (window.innerWidth < 900 ? 'plan' : 'both'));
@@ -377,7 +379,8 @@ form();
 update();
 cloud?.begin();
 // every change is saved already: saving again could replace what another tab saved since
-offline(page, { keep: () => (timer || unsaved ? keep(true) : true), picture: () => !!editor.background }).catch((e) => console.warn('Offline', e));
+offline({ say: page.say, keep: () => !(timer || unsaved) || keep(true) || (page.say(t('This browser has no room left to save: save the project to a file and delete a variant.'), null, 15000), false),
+  lost: () => (editor.background ? t('The picture under the plan is not saved: after the reload it is gone. Your plan stays. Reload now?') : '') }).catch((e) => console.warn('Offline', e));
 
 /** In Nextcloud: every variant is a file. The one that was open here, else the latest file, else the house to start with. */
 async function startCloud() {
@@ -385,10 +388,11 @@ async function startCloud() {
   const kept = !!store.id;
   cloud = cloudMenu({
     button: $('#cloud'), ext: '.timberframe.json', folder: 'Timber frame', plans: {
-      id: () => (shared ? null : store.id), project: () => project, keep: () => keep(true),
+      id: () => (shared ? null : store.id), project: () => project, // (only what was changed here: another tab can have saved a newer version)
+      keep: () => { if (timer || unsaved || !store.id) keep(true); },
       clean: (p) => { if (!p?.building || typeof p.building !== 'object') throw new Error('not a project'); return normalise(p); },
       list: () => store.list().map((v) => ({ id: v.id, name: variants.label(v.project) })), read: (id) => store.get(id)?.project ?? null,
-      open: openVariant, add: newVariant, take: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); },
+      open: openVariant, add: (p) => { newVariant(p); keep(true); }, take: (p) => { change(); project = p; if (!find(project, panel.sel)) select(null); panel.render(); update(); keep(true); },
       link: (id) => store.link(id), setLink: (id, link) => store.setLink(id, link),
       busy: () => !!timer || !!editor.drag, fresh: () => newVariant(fresh()),
     },

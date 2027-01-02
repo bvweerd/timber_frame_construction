@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { deflateRawSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { ROOT } from './lib.mjs';
 
@@ -102,7 +103,7 @@ const STEPS = [
     await page.waitForFunction(() => !(/** @type {HTMLInputElement} */ (document.querySelector('#import')).value)); ok(/PDF kräver internet/.test(asked), `the message about a PDF: ${asked}`);
     errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)));   // pdf.js, just now
     const p = await project(); await page.goto('about:blank');
-    await page.goto(`${url}?offline=1&lang=en#p=${Buffer.from(JSON.stringify({ ...p, name: 'From a link' })).toString('base64')}`); await idle();
+    await page.goto(`${url}?offline=1&lang=en#p=${deflateRawSync(JSON.stringify({ ...p, name: 'From a link' })).toString('base64url')}`); await idle();
     ok(await page.locator('#project-name').inputValue() === 'From a link', 'the link');
     await page.goto('about:blank'); await internet(true);
   }],

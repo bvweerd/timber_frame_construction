@@ -6,7 +6,7 @@ import { csv, shoppingRows, partsRows, cuttingRows } from '../output/csv.js';
 import { partsTable, cuttingTable, shoppingTable, deliveriesTable } from '../output/tables.js';
 import { esc } from '../output/svgkit.js';
 import { download } from './common/shell.js';
-import { fileName } from './cloud.js';
+import { fileName } from './common/cloud.js';
 import { t, tm } from './i18n.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;

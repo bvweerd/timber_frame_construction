@@ -6,7 +6,7 @@ import { modelIfc, ifcElements, ifcState } from '../../app/js/output/ifc.js';
 import { IFC_KIND, kindOf } from '../../app/js/output/ifcclasses.js';
 import { text, guid, real } from '../../app/js/output/stepfile.js';
 import { ROLE } from '../../app/js/core/roles.js';
-import { fileName } from '../../app/js/ui/cloud.js';
+import { fileName } from '../../app/js/ui/common/cloud.js';
 
 const TEMPLATES = Object.entries(project).filter(([, f]) => typeof f === 'function' && f.length === 0).flatMap(([k, f]) => { try { return f()?.building ? [[k, f]] : []; } catch { return []; } });
 

@@ -1,7 +1,7 @@
 // The projects ("variants") this browser keeps. Every variant has a place of its own, so two tabs with two variants
 // never overwrite each other; a tab remembers which one it has open. `tfc-project` stays the project worked on last:
 // what an older version of the app reads, and what this one starts with when there are no variants yet.
-import { key } from './host.js';
+import { key } from './common/host.js';
 
 const LAST = key('tfc-project'), PLACE = key('tfc-variant:'), OPEN = key('tfc-open'), FILE = key('tfc-file:');
 const parse = (s) => { try { const d = JSON.parse(s ?? 'null'); return d?.project ? d : null; } catch { return null; } };

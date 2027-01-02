@@ -7,8 +7,8 @@ import { permitDocument } from '../output/permitdoc.js';
 import { dxfBytes, planDxf } from '../output/dxf.js';
 import { modelIfc, ifcState } from '../output/ifc.js';
 import { importImage } from './importer.js';
-import { dataUrl } from './host.js';
-import { fileName } from './cloud.js';
+import { dataUrl } from './common/host.js';
+import { fileName } from './common/cloud.js';
 import { t, tm } from './i18n.js';
 import { download } from './common/shell.js';
 

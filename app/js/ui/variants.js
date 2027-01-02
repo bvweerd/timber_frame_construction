@@ -7,7 +7,7 @@ import { digitsOver } from '../core/rounding.js';
 import { esc } from '../output/svgkit.js';
 import { freeName } from './store.js';
 import { t, tm } from './i18n.js';
-import { host } from './host.js';
+import { host } from './common/host.js';
 
 const kr = (x) => `${Math.round(x).toLocaleString('sv-SE')} kr`;
 /** The decimals of the primary energy number beside its limit. */

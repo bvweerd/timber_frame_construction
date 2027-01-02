@@ -1,19 +1,20 @@
 // The service worker of the app on its own site: after the first visit it works without internet (docs/architecture.md, Offline).
 // Every page keeps the version it started with. A new version is fetched as a whole beside the old one, every file checked against
-// its hash, and is what the next page gets. Only files of this site under app/, rules/ and catalog/ are answered here; jsDelivr
+// its hash, and is what the next page gets. Only files of this site in the folders of the list are answered here; other hosts
 // and everything else go to the network as if this worker were not there. It never touches localStorage.
-// To switch it off for everybody: copy tools/sw-off.js over this file.
+// tools/offline.mjs makes sw.js of the site from tools/worker.js and the list of files; tools/worker.js is the same in every app
+// (npm run common). To switch it off for everybody: copy tools/sw-off.js over sw.js.
 const FILES = {
   // files: made by tools/offline.mjs
   'app/app.webmanifest': '0792621cef7f102f9b68',
-  'app/css/app.css': '0fa7ad422946eb569d96',
-  'app/i18n/nl.json': 'de39352737495b9e9611',
-  'app/i18n/sv.json': '04ca362da4e37e6592bd',
+  'app/css/app.css': '84274d15e5866cba79eb',
+  'app/i18n/nl.json': '827bbf8a49094683540f',
+  'app/i18n/sv.json': '1a0fd8789b9c4d32750b',
   'app/icons/192.png': 'a50ae44a4c64c59627df',
   'app/icons/512.png': 'ffd5accfa6f88ea01e0d',
   'app/icons/apple-180.png': '10c00e6c1c6e11fe2c50',
   'app/icons/maskable-512.png': '4a2261754372beb1cebb',
-  'app/index.html': '839d5cedaf5695461f7d',
+  'app/index.html': '277eafd6a35c6343a1cb',
   'app/js/analysis/brief.js': 'c14921177322abc547c0',
   'app/js/analysis/budget.js': 'd6aedde5ff3e0c6850eb',
   'app/js/analysis/carbon.js': '1b7961bd09149a3ba47b',
@@ -311,35 +312,37 @@ const FILES = {
   'app/js/structure/truss.js': '7b9aedaba1ff276fa0bc',
   'app/js/ui/budgettab.js': 'acfd1cade7be753c979b',
   'app/js/ui/chrome.js': 'b372ccd33ea17225dba4',
-  'app/js/ui/cloud.js': '7826deaec6a69c484d45',
-  'app/js/ui/cloudmenu.js': '0162b703e2a90d40225b',
-  'app/js/ui/cloudsync.js': '07db28ba288232e3a295',
-  'app/js/ui/common/direct.js': '562e966ad2f9f7793af6',
-  'app/js/ui/common/icons.js': '8d9f8adbbfcab269cce5',
-  'app/js/ui/common/onplan.js': 'cae1483712ae2361c063',
-  'app/js/ui/common/shell.js': '64f29065042a5dc9b87e',
+  'app/js/ui/common/cloud.js': '41e3c155fe6a11bcfbf5',
+  'app/js/ui/common/cloudmenu.js': 'dcc67a12c9e7deb32839',
+  'app/js/ui/common/cloudsync.js': 'fce0a20a15c533b9ce08',
+  'app/js/ui/common/direct.js': '824bf06776b660381cfa',
+  'app/js/ui/common/host.js': 'df95cf68a6eccd274e87',
+  'app/js/ui/common/i18n.js': '3b2725936cf5e6446943',
+  'app/js/ui/common/icons.js': '012ee3c63f8a47ce4f38',
+  'app/js/ui/common/offline.js': 'adad3320ee1673004e7e',
+  'app/js/ui/common/onplan.js': 'c8acc0de9c8847b8d4a9',
+  'app/js/ui/common/share.js': '81c46d8ec71b5713692a',
+  'app/js/ui/common/shell.js': 'f820fdf7b10fc0eef9e5',
   'app/js/ui/fields.js': '3318930c6b4dc552e1c4',
-  'app/js/ui/files.js': '02a0ab102afeaa9503b3',
+  'app/js/ui/files.js': 'af4daf6f26b2bcf21f39',
   'app/js/ui/fixer.js': '06f29b69f2136ca0807d',
   'app/js/ui/fixtext.js': 'e1d823efe62c70026b9c',
   'app/js/ui/form.js': '927b5c80377de7dc62af',
   'app/js/ui/framing.js': '33bce64f210f4dd5ad26',
-  'app/js/ui/host.js': 'ada3de57a1cf609d281b',
-  'app/js/ui/i18n.js': 'b9a41f0e066e0fc115bf',
+  'app/js/ui/i18n.js': '242b34cc0b30c45103f1',
   'app/js/ui/importer.js': 'a794cfb09b81a425fc83',
-  'app/js/ui/main.js': '014d834e266fd5d96396',
+  'app/js/ui/main.js': '91c375b14c000df119b5',
   'app/js/ui/objectpanel.js': '959c590ed076cd772eb2',
-  'app/js/ui/offline.js': 'b2eacae27fedc11a4d29',
   'app/js/ui/panel.js': '9a1af4fc35d7f1dc573f',
   'app/js/ui/planeditor.js': '58915cab022704d85220',
   'app/js/ui/planview.js': '535504c1f72e5c206e4a',
-  'app/js/ui/purchasetab.js': '9fea68972b951de9bb5e',
+  'app/js/ui/purchasetab.js': 'c1b06b39a1ed41c43f44',
   'app/js/ui/runner.js': '838c5b758832fbe82fc5',
   'app/js/ui/sitetab.js': '9adaf0ac9ce566299411',
-  'app/js/ui/store.js': 'b64f8e20831fddbe83ed',
+  'app/js/ui/store.js': '9962e76ded750dfd8ab2',
   'app/js/ui/trial.js': 'ccc4adfa936974fab003',
-  'app/js/ui/variants.js': '1bad2477021fde3cf23a',
-  'app/js/ui/walk.js': 'feb970eceadbc9f9ab9f',
+  'app/js/ui/variants.js': '0fcfecfb77e351e049fc',
+  'app/js/ui/walk.js': '708816f3fdfdb5eb4cc0',
   'app/js/ui/worker.js': 'bb750110909723f4ada0',
   'app/vendor/js-yaml.mjs': 'f8d4d413663bc40477cf',
   'app/vendor/three/OrbitControls.js': 'faabb4e8dfd9235ee4a9',
@@ -360,9 +363,17 @@ const FILES = {
   'rules/services.yaml': '680b3ad12cccb1279439',
   'rules/structure.yaml': '4dc144736a949cc9b7c8',
 };
+/** Too much to fetch for everybody at once: kept when it is used. @type {Record<string, string>} */
+const LATER = {
+  // later: made by tools/offline.mjs
+};
 
-const SCOPE = new URL(self.registration.scope).pathname, ROOT = new URL('../', self.registration.scope).href, PAGE = 'app/index.html';
-const NAME = `timber-frame ${SCOPE} `, NOTES = `${NAME}notes`;   // more sites can share this address (github.io)
+/** An address that can need a newer version than the one that is kept. */
+const LINK = /[?&]template=|#p=/;
+
+/** @type {Record<string, string>} */ const ALL = { ...FILES, ...LATER }, FOLDERS = new Set(Object.keys(ALL).map((f) => f.split('/')[0]));
+const SCOPE = new URL(self.registration.scope).pathname, ROOT = new URL('../', self.registration.scope).href, HOME = SCOPE.split('/').at(-2), PAGE = `${HOME}/index.html`;
+const NAME = `app ${SCOPE} `, NOTES = `${NAME}notes`;   // more sites can share this address (github.io)
 const MINUTE = 60000, HOUR = 60 * MINUTE, LOOK = 6 * HOUR, SURE = 15 * MINUTE, WAIT = 5000;   // ms; WAIT: for a page that somebody waits for
 /** Instead of a version: this page takes its files from the site, as if there were no worker. */
 const SITE = 'site';
@@ -371,11 +382,11 @@ class Changed extends Error {}
 
 const hash = async (/** @type {ArrayBuffer | Uint8Array} */ data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
 /** The cache with the files of this worker: named after what is in it. */
-const current = hash(new TextEncoder().encode(JSON.stringify(FILES))).then((h) => `${NAME}files ${h}`);
+const current = hash(new TextEncoder().encode(JSON.stringify(ALL))).then((h) => `${NAME}files ${h}`);
 const versions = async () => (await caches.keys()).filter((n) => n.startsWith(`${NAME}files `));
 
 // ---------- notes: kept in a cache, because the browser stops a worker whenever it likes ----------
-const noteUrl = (name) => `${ROOT}app/~${name}`;
+const noteUrl = (name) => `${ROOT}${HOME}/~${name}`;
 async function note(name, cacheName = NOTES) { const r = await caches.match(noteUrl(name), { cacheName }); return r ? r.json() : null; }
 async function setNote(name, value, cacheName = NOTES) { await (await caches.open(cacheName)).put(noteUrl(name), new Response(JSON.stringify(value))); }
 /** About the version of this worker, kept with its files: `whole` (every file is in), and the times `checked`, `suspect` and `retired` of check(). */
@@ -394,33 +405,43 @@ async function start(id, version) { if (id) { known.set(id, version); await setN
 // ---------- a version, as a whole or not at all ----------
 /** A file as it is on the site now. Without a limit one request that never ends would hold up every update. @param {string} file @param {number} [ms] */
 const site = (file, ms = MINUTE) => fetch(ROOT + file, { cache: 'no-cache', signal: AbortSignal.timeout(ms) });
-const mine = Object.entries(FILES).join();
-/** The list in app/sw.js on the site, to compare with `mine`; empty without an answer, or when that is not this worker. @param {number} [ms] */
+const mine = Object.entries(ALL).join();
+/** The list in sw.js on the site, to compare with `mine`; empty without an answer, or when that is not this worker. @param {number} [ms] */
 async function theirs(ms) {
-  try { const r = await site('app/sw.js', ms); return r.ok ? [...(await r.text()).matchAll(/^ {2}'([^']+)': '(\w+)',$/gm)].map((m) => [m[1], m[2]]).join() : ''; } catch { return ''; }
+  try { const r = await site(`${HOME}/sw.js`, ms); return r.ok ? [...(await r.text()).matchAll(/^ {2}'([^']+)': '(\w+)',$/gm)].map((m) => [m[1], m[2]]).join() : ''; } catch { return ''; }
 }
-/** One file: from a version that is here when it is the same, else from the site. @param {string} file @param {Cache[]} here */
-async function take(file, here) {
-  for (const c of here) { const r = await c.match(ROOT + file); if (r && await hash(await r.clone().arrayBuffer()) === FILES[file]) return r; }
+/** One file: from a version that is here when it is the same, else from the site. @param {string} file @param {Cache[]} here @param {string} [want] its hash */
+async function take(file, here, want = ALL[file]) {
+  for (const c of here) { const r = await c.match(ROOT + file); if (r && await hash(await r.clone().arrayBuffer()) === want) return r; }
   const r = await site(file);
   if (!r.ok && r.status !== 404) throw new Error(`${file}: ${r.status}`);
   const body = await r.arrayBuffer();
-  if (!r.ok || await hash(body) !== FILES[file]) throw new Changed(`${file} is not the file of this version`);
+  if (!r.ok || await hash(body) !== want) throw new Changed(`${file} is not the file of this version`);
   return new Response(body, { headers: { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream' } });
 }
-/** Every file of the list. @param {boolean} reuse take what did not change from the versions that are here */
+/** Every file of the list, and of LATER those that were used. @param {boolean} reuse take what did not change from the versions that are here */
 async function collect(reuse) {
-  const here = reuse ? await Promise.all((await versions()).map((n) => caches.open(n))) : [], queue = Object.keys(FILES), out = [];
+  const all = await Promise.all((await versions()).map((n) => caches.open(n))), here = reuse ? all : [], queue = Object.keys(FILES), out = [];
+  if (Object.keys(LATER).length) {
+    const used = new Set((await Promise.all(all.map((c) => c.keys()))).flat().map((r) => r.url.slice(ROOT.length)));
+    queue.push(...Object.keys(LATER).filter((f) => used.has(f)));
+  }
   await Promise.all(Array.from({ length: 8 }, async () => {
     try { for (let f = queue.shift(); f; f = queue.shift()) out.push([f, await take(f, here)]); } catch (e) { queue.length = 0; throw e; }
   }));
   return out;
 }
 async function store(files) {
-  const done = () => setState({ whole: true, checked: Date.now() });
+  const done = async () => { await setNote('later', LATER, await current); return setState({ whole: true, checked: Date.now() }); };
   if ((await state()).whole) return done();
   const c = await caches.open(await current);
   try { await Promise.all(files.map(([f, r]) => c.put(ROOT + f, r))); return await done(); } catch (e) { await caches.delete(await current); throw e; }
+}
+/** A file of LATER, for a page of this version: kept from now on. @param {string} file @param {string} want @param {string} version */
+async function later(file, want, version) {
+  const r = await take(file, await Promise.all((await versions()).map((n) => caches.open(n))), want);
+  await (await caches.open(version)).put(ROOT + file, r.clone()).catch(() => {});   // a full disk does not stop the app
+  return r;
 }
 /** Forget the pages that are closed and the versions no page uses. */
 async function tidy() {
@@ -455,12 +476,12 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 self.addEventListener('fetch', (e) => {
   const { method, url, mode } = e.request;
   if (method !== 'GET' || !url.startsWith(ROOT)) return;
-  const path = url.slice(ROOT.length).replace(/[?#].*/, ''), file = path === 'app/' ? PAGE : path;
-  if (mode === 'navigate' ? file !== PAGE : !/^(app|rules|catalog)\//.test(file)) return;
+  const path = url.slice(ROOT.length).replace(/[?#].*/, ''), file = path === `${HOME}/` ? PAGE : path;
+  if (mode === 'navigate' ? file !== PAGE : !FOLDERS.has(file.split('/')[0])) return;
   const answer = async () => {
     let version = mode === 'navigate' ? null : await started(e.clientId);
     // a link can need a newer version than the one that is kept
-    const link = mode === 'navigate' && /[?&]template=|#p=/.test(url) && await theirs(WAIT);
+    const link = mode === 'navigate' && LINK.test(url) && await theirs(WAIT);
     if (!version) version = (link && link !== mine) || (await state()).retired ? SITE : await current;
     if (mode === 'navigate' && version === SITE) {
       const r = await site(PAGE, WAIT);
@@ -473,7 +494,17 @@ self.addEventListener('fetch', (e) => {
   };
   const from = async (version) => {
     await start(e.resultingClientId, version);   // a page, or a worker of a page
-    return version === SITE ? site(file) : await caches.match(ROOT + file, { cacheName: version }) ?? fetch(e.request);
+    if (version === SITE) return site(file);
+    const kept = await caches.match(ROOT + file, { cacheName: version });
+    if (kept) return kept;
+    const now = version === await current, want = (now ? LATER : await note('later', version) ?? {})[file];
+    if (!want) return fetch(e.request);
+    try { return await later(file, want, version); } catch (err) {
+      // the site has another version of this file: never beside the older ones of this page. (The same list there: tools/offline.mjs was forgotten.)
+      if (!(err instanceof Changed) || (now && await theirs(WAIT) === mine)) throw err;
+      const page = await self.clients.get(e.clientId); if (page?.type === 'window') page.postMessage({ offline: 'new' });
+      return Response.error();
+    }
   };
   // no internet, an outage, a cache that cannot be read: a page gets what is kept, else the network
   const answered = answer().catch(async () => (mode === 'navigate' && await current.then(from).catch(() => null)) || fetch(e.request));

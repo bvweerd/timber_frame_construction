@@ -137,7 +137,7 @@ for (const make of [project.setbackHouse, project.overhangHouse, purlinHouse, mo
 const engine = engineTexts(rules);
 const all = [...keys].sort((a, b) => a.localeCompare(b));
 if (process.argv.includes('--list')) { console.log(JSON.stringify(Object.fromEntries(all.map((k) => [k, ''])), null, 1)); process.exit(0); }
-const NAMES = /^(Torsby|\w+2|\{0\}-front|s\{0\}wall\{1\})$/;   // a town and the ids of walls
+const NAMES = /^(English|Nederlands|Svenska|Torsby|\w+2|\{0\}-front|s\{0\}wall\{1\})$/;   // languages in their own name, a town and the ids of walls
 let bad = 0;
 for (const lang of ['sv', 'nl']) {
   const f = path.join(ROOT, `app/i18n/${lang}.json`);

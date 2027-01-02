@@ -1,52 +1,18 @@
-// UI language: English is the key, Swedish and Dutch are translations in app/i18n/<lang>.json (like gettext).
-// Ported from home_electrical_plans app/js/ui/i18n.js unchanged (docs/provenance.md).
-// Output modules get t() passed in; the engine itself never translates.
-//
-//   t('Group schedule')                      → 'Gruppförteckning'
-//   t('{n} points', { n: 12 })               → '12 punkter'
-//
-// A missing translation returns the English text and is recorded (missing()) for tools/i18n.mjs.
+// UI language: t() and the rest of common/i18n.js, and tm() for the texts that the engine made with its numbers in them.
+// Output modules get t() and tm() passed in; the engine itself never translates.
+import { language, texts, otherwise, setLanguage as set } from './common/i18n.js';
+export { LANGUAGES, language, missing, chooseLanguage, t, translateDom } from './common/i18n.js';
 
-export const LANGUAGES = { en: 'English', sv: 'Svenska', nl: 'Nederlands' };
-let lang = 'en';
-let book = {};
-const absent = new Set();
-/** @type {{ re: RegExp, to: string, sentence: boolean, named: boolean, order: number[] }[] | null} the texts with numbers in them ({0}, {1} …), made at the first message */
+/** @type {Record<string, string>} */ let book = {};
+/** @type {{ re: RegExp, to: string, sentence: boolean, named: boolean, list: boolean, small: boolean, order: number[] }[] | null} the texts with numbers in them ({0}, {1} …), made at the first message */
 let patterns = null;
-
-export function setLanguage(code, dict = {}) {
-  lang = code in LANGUAGES ? code : 'en';
-  book = {};
-  for (const [k, v] of Object.entries(dict)) if (!k.startsWith('//') && typeof v === 'string' && v) book[k] = v;
-  absent.clear();
-  patterns = null; unknown.clear();
-}
-export const language = () => lang;
-export const missing = () => [...absent];
 /** Parts of messages without a translation as a whole (tools/i18n.mjs). */
 const unknown = new Set();
 export const unknownParts = () => [...unknown];
 
-/** Pick a language: ?lang=, then the saved choice, then the browser, else English. */
-export function chooseLanguage(asked, saved, browser = []) {
-  for (const c of [asked, saved, ...browser]) {
-    const k = String(c ?? '').toLowerCase().slice(0, 2);
-    if (k in LANGUAGES) return k;
-  }
-  return 'en';
-}
-
-export function t(text, vars) {
-  if (text == null || text === '') return '';
-  let s = String(text);
-  if (lang !== 'en' && /\p{L}{2}/u.test(s)) {
-    if (book[s]) s = book[s];
-    else if (!vars && tm(s) !== s) return tm(s);   // a text made with its numbers: Wall drawings south, east
-    else absent.add(s);
-  }
-  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
-  return s;
-}
+/** @param {string} code @param {Record<string, string>} [dict] */
+export function setLanguage(code, dict = {}) { set(code, dict); book = texts(); patterns = null; unknown.clear(); }
+otherwise((s, vars) => (vars ? s : tm(s)));   // a text made with its numbers: Wall drawings south, east
 
 /** The keys with {0}, {1} … as patterns, the one with the most fixed text first. */
 function compile() {
@@ -107,8 +73,8 @@ function fromPattern(s) {
  * @param {string} text @returns {string}
  */
 export function tm(text) {
-  if (lang !== 'en' && text === 's') return '';   // the English plural: joint{0}
-  if (lang === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
+  if (language() !== 'en' && text === 's') return '';   // the English plural: joint{0}
+  if (language() === 'en' || text == null || !/\p{L}{2}/u.test(text)) return text ?? '';
   const [, before, s, after] = /** @type {RegExpMatchArray} */ (String(text).match(/^(\s*)([^]*?)(\s*)$/));
   if (book[s]) return before + book[s] + after;
   if (book[`${s}.`]) return before + book[`${s}.`].replace(/\.$/, '') + after;   // a sentence on a place of a pattern that has its full stop
@@ -152,20 +118,4 @@ export function tm(text) {
   const b = bracket(s);
   if (b > 0 || (b === 0 && s.length > 2)) return `${before}${tm(s.slice(0, b))}${book[s.slice(b)] ?? `(${tm(s.slice(b + 1, -1))})`}${after}`;
   return text;
-}
-
-/** Translate the static HTML: elements with data-t (text), data-t-title, data-t-placeholder. */
-export function translateDom(root = document) {
-  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t]'))) {
-    el.dataset.key ??= el.textContent.trim();
-    el.textContent = t(el.dataset.key);
-  }
-  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t-title]'))) {
-    el.dataset.keyTitle ??= el.getAttribute('title');
-    el.setAttribute('title', t(el.dataset.keyTitle));
-  }
-  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t-placeholder]'))) {
-    el.dataset.keyPh ??= el.getAttribute('placeholder');
-    el.setAttribute('placeholder', t(el.dataset.keyPh));
-  }
 }

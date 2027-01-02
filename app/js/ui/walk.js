@@ -6,7 +6,7 @@ import { canStand, eyeLimit, furnitureOf, nearest, placesOf, roomAt, standIn, st
 import { FINISHED, aim, dress, walkCamera } from '../output/walkscene.js';
 import { insidePoly } from '../core/furnishplan.js';
 import { drawIcons } from './common/icons.js';
-import { key } from './host.js';
+import { key } from './common/host.js';
 
 const ENDS = 'pointerup pointercancel'.split(' ');
 const SPEED = 1700, TURN = 1.7, UP = 1.2, EYE = { least: 1200, most: 1900, usual: 1600 };   // mm/s, radians/s, radians

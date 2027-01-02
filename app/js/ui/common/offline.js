@@ -1,27 +1,35 @@
-// The app without internet: registers the service worker app/sw.js and says when a new version is there (docs/architecture.md,
+// The app without internet: registers the service worker sw.js of the site and says when a new version is there (docs/architecture.md,
 // Offline). Not in Nextcloud, and on localhost only with ?offline=1, so that a developer always sees the files as they are.
+// This file is the same in every app (npm run common).
 import { host } from './host.js';
 import { t } from './i18n.js';
 
 const EVERY = 20 * 60000;
+if (!host) performance.setResourceTimingBufferSize?.(3000);
+/** What this page loaded before there was a worker, once more through it: so files that are only kept when they are used are there too. */
+async function keepUsed(sw, scope) {
+  if (!sw.controller) await new Promise((r) => { sw.addEventListener('controllerchange', r, { once: true }); });
+  const root = new URL('../', scope).href, used = new Set(performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(root)));
+  await Promise.all([...used].map((u) => fetch(u).then((r) => r.arrayBuffer())));
+}
 
-/** @param {{ say: (text: string, action?: [string, () => void] | null, ms?: number) => void }} page @param {{ keep: () => boolean, picture: () => boolean }} project
- * keep: save it, false when it could not; picture: there is one under the plan, which is not saved */
-export async function offline({ say }, { keep, picture }) {
+/**
+ * @param {{ sw?: string, say: (text: string, action?: [string, () => void] | null, ms?: number) => void, keep: () => boolean, lost?: () => string }} o
+ * sw: the worker, beside the page; keep: save the open plan, false when there is no room (and say so); lost: a question when
+ * something would be gone after a reload
+ */
+export async function offline({ sw: name = 'sw.js', say, keep, lost = () => '' }) {
   const sw = navigator.serviceWorker;
   if (host || !sw) return;
-  const file = new URL('../../sw.js', import.meta.url), scope = new URL('./', file).href;
+  const file = new URL(name, document.baseURI), scope = new URL('./', file).href;
   if (/^(localhost|127\..*|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('offline')) {
     const old = (await sw.getRegistrations()).find((r) => r.scope === scope);
     if (old && await old.unregister() && sw.controller) location.reload();   // this page came from the worker
     return;
   }
-  const reload = () => {
-    if (picture() && !confirm(t('The picture under the plan is not saved: after the reload it is gone. Your plan stays. Reload now?'))) return;
-    if (keep()) location.reload(); else say(t('This browser has no room left to save: save the project to a file and delete a variant.'), null, 15000);
-  };
+  const reload = () => { const q = lost(); if ((!q || confirm(q)) && keep()) location.reload(); };
   sw.addEventListener('message', (e) => {
-    if (e.data?.offline === 'ready') say(t('From now on this app also works without internet.'));
+    if (e.data?.offline === 'ready') keepUsed(sw, scope).then(() => say(t('From now on this app also works without internet.'))).catch(() => {});
     if (e.data?.offline === 'new') say(t('There is a new version of the app.'), [t('Reload'), reload], 30000);
   });
   sw.startMessages();
