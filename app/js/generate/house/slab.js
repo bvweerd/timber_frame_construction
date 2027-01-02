@@ -8,7 +8,7 @@ import { valleyLine } from './hiproof.js';
 import { ROLE } from '../../core/roles.js';
 import { refOf } from './plan.js';
 import { groundOf, onGround, slabGround } from './groundwork.js';
-import { alongChecks, besideOpening, edgeBeams, heaviest, middle, onEps, postLoad, wallFoot, wallWeight } from './slabbeams.js';
+import { clearly, alongChecks, besideOpening, edgeBeams, heaviest, middle, onEps, postLoad, wallFoot, wallWeight } from './slabbeams.js';
 import { placePads } from './slabpads.js';
 import { percentOf } from '../../core/rounding.js';
 
@@ -112,11 +112,11 @@ export function thickenings(h) {
   // the edge under the exterior walls, a beam on the EPS around the house (slabbeams.js): the heaviest spot decides the width
   // and the EPS all round. The wall stands near its outside: the EPS pushes back over the width the mesh holds level there
   const M = F.mesh, mRd = (M.as_mm2_m * M.f_yd * M.lever_mm) / 1e6, bars = rules.framing.house.groundwork.bars;     // kNm/m
-  const low = (B) => Math.max(2, Math.ceil((B - 2 * bars.cover_mm) / bars.strip_cc_mm - 1e-9) + 1), on = (beams, B, ring) => onEps(h, beams, B, { ring, psi2, uls }), worst = (list) => list.reduce((x, y) => (top(y) > top(x) ? y : x));
+  const low = (B) => Math.max(2, Math.ceil((B - 2 * bars.cover_mm) / bars.strip_cc_mm - 1e-9) + 1), on = (beams, B, ring) => onEps(h, beams, B, { ring, psi2, uls }), worst = (list) => list.reduce((x, y) => (clearly(top(y), top(x)) ? y : x));
   const near = (beams, r) => { const x = heaviest(beams, r.spot); return x && x.G + x.Q >= 1 ? `, with ${x.G.toFixed(1)} + ${x.Q.toFixed(1)} kN ${x.post ? 'of a post' : /jack/.test(x.what) ? 'on a jack stud' : 'on a stud'} at the heaviest spot` : ''; };
   const edges = h.walls.filter((x) => x.exterior).map((w) => { const l = h.lineLoads?.(w) ?? roofLine(h, w); return { w, G: l.G + wallWeight(h), Q: l.Q }; });
   if (edges.length) {
-    const { w, G, Q } = edges.reduce((x, y) => (uls(y.G, y.Q) > uls(x.G, x.Q) ? y : x)), reach = S.edge_reach_mm;
+    const { w, G, Q } = edges.reduce((x, y) => (clearly(uls(y.G, y.Q), uls(x.G, x.Q)) ? y : x)), reach = S.edge_reach_mm;
     // one spot of the edge with the mesh of the slab alone
     const edgeAt = (beams, s, B, e) => {
       const side = beams[s.i], f = refOf(side.walls[0] ?? w), at = middle(side.walls[0] ?? w), line = uls(s.G, s.Q), inside = s.u < side.j0 - 1 || s.u > side.j1 + 1, wide = inside ? B : Math.min(B, 2 * (at + (mRd / line) * 1000)), held = (line * (inside ? 0 : Math.max(0, wide / 2 - at))) / 1000;

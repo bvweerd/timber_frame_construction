@@ -72,13 +72,16 @@ export function onEps(h, beams, B, { ring, psi2, uls }) {
     for (const x of [uls(1, 0) * G, uls(1, 0) * (1.2 / 1.35) * G + (uls(0, 1) * r.MQ[j])]) { m.low = Math.max(m.low, x); m.high = Math.max(m.high, -x); }
     m.V = Math.max(m.V, Math.abs(uls(1, 0) * r.VG[j]), Math.abs(uls(1, 0) * (1.2 / 1.35) * r.VG[j] + uls(0, 1) * r.VQ[j]));
   });
-  const slack = soft.flatMap((r, i) => r.us.map((u, j) => ({ i, u, G: Math.max(0, r.pG[j]), Q: Math.max(0, r.pQ[j]) }))).reduce((a, b) => (uls(b.G, b.Q) > uls(a.G, a.Q) ? b : a));
-  const most = (f) => spots.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const slack = soft.flatMap((r, i) => r.us.map((u, j) => ({ i, u, G: Math.max(0, r.pG[j]), Q: Math.max(0, r.pQ[j]) }))).reduce((a, b) => (clearly(uls(b.G, b.Q), uls(a.G, a.Q)) ? b : a));
+  const most = (f) => spots.reduce((a, b) => (clearly(f(b), f(a)) ? b : a));
   return { spots: [most((s) => uls(s.G, s.Q)), most((s) => s.G + psi2 * s.Q)], all: spots, soft: slack, ...m };
 }
 
+/** More than another value, and not by the last decimals: two sides of a corner or of a symmetrical house are equal, and then the first counts in every browser. */
+export const clearly = (/** @type {number} */ a, /** @type {number} */ b) => a > b + 1e-9 * Math.abs(b);
+
 /** The heaviest load within reach of a spot, for the text of the result. @param {any[]} beams @param {any} s */
-export const heaviest = (beams, s, reach = 700) => beams[s.i].points.filter((p) => Math.abs(p.u - s.u) < reach).reduce((a, p) => (!a || p.G + p.Q > a.G + a.Q ? p : a), null);
+export const heaviest = (beams, s, reach = 700) => beams[s.i].points.filter((p) => Math.abs(p.u - s.u) < reach).reduce((a, p) => (!a || clearly(p.G + p.Q, a.G + a.Q) ? p : a), null);
 
 /** The bars along a beam of the slab: bending at the bottom and at the top (kNm) and shear (kN), EN 1992-1-1 6.1, 6.2.2. */
 export function alongChecks(h, m, B, { low, high }) {
