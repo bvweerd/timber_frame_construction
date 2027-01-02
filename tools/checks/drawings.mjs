@@ -2,7 +2,8 @@
 // walls, pads, inner corners, trusses of a wing – are on the plans.
 import fs from 'node:fs';
 import { cat, rules, project, run, monoRafterHouse } from './shared.mjs';
-import { steppedTieHouse } from '../lib.mjs';
+import { footPostBungalow, gableDormerHouse, steppedTieHouse } from '../lib.mjs';
+import { roomForTexts } from '../../app/js/output/svgkit.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { slabPlan } from '../../app/js/output/slabplan.js';
@@ -76,6 +77,24 @@ export const checks = [
         const px = Number(/data-s="([\d.e-]+)"/.exec(d.draw(k))?.[1]) * k;
         if (px < 3.99) fail(`${n}: the notes of detail ${d.id} are ${(10 / px).toFixed(1)} mm high at 1:${k}`);
       }
+    }
+  }],
+  ['a view makes room for names that run over its edges, also turned and in a moved group; nothing else moves', (fail) => {
+    const view = (/** @type {string} */ x) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" data-s="0.1" font-size="10">${x}</svg>`, box = (/** @type {string} */ x) => /viewBox="0 0 (\S+) (\S+)"/.exec(x)?.slice(1).map(Number) ?? [];
+    const calm = view('<text x="20" y="40">ab</text>');
+    if (roomForTexts(calm, 50) !== calm) fail('a view with its texts inside is changed');
+    const right = roomForTexts(view('<text x="90" y="40">a long name</text>'), 50), left = roomForTexts(view('<text x="10" y="40" text-anchor="end">a long name</text>'), 50);
+    if (!(box(right)[0] > 140) || !right.includes('translate(0.0 0.0)') || box(right)[1] !== 80) fail(`no room at the right: ${right}`);
+    if (!(box(left)[0] > 140) || !/translate\([1-9]/.test(left)) fail(`no room at the left: ${left}`);
+    const turned = roomForTexts(view('<g transform="translate(0 10)"><text transform="translate(50 60) rotate(-90)" text-anchor="end">a long name</text></g>'), 50);
+    if (!(box(turned)[1] > 120) || box(turned)[0] !== 100) fail(`no room under a turned name: ${turned}`);
+    if (roomForTexts(right, 50) !== right) fail('a view that has its room grows again');
+  }],
+  ['names stay inside their views in Dutch and Swedish too: a rafter pair, dormers, purlins of planks, a basement, a steep section', (fail) => {
+    const solid = () => { const p = project.annex(); Object.assign(p.building.roof, { structure: 'ridge_beam', purlins: 1, purlinMaterial: 'solid' }); p.building.sheathing = 'osb'; return p; };
+    for (const lang of ['nl', 'sv']) {
+      const d = JSON.parse(fs.readFileSync(new URL(`../../app/i18n/${lang}.json`, import.meta.url), 'utf8')), t = (/** @type {string} */ k) => d[k] ?? k;
+      for (const [n, f] of /** @type {[string, () => any][]} */ ([['storeyAndHalfTie', project.storeyAndHalfTie], ['a gable dormer', gableDormerHouse], ['purlins of planks', solid], ['stub posts', footPostBungalow], ['basementHouse', project.basementHouse]])) sheetsOf(`${n} (${lang})`, f, t, fail);
     }
   }],
   ['interior walls, pads and inner corners are set out from one corner', (fail) => {

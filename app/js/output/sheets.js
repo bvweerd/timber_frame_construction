@@ -25,13 +25,10 @@ import { detailDrawings } from './details.js';
 import { permitMissing, permitSheets } from './permitset.js';
 import { dormersOf, dormerDrawing } from './dormerdrawing.js';
 import { gablesOf, gableDrawing } from './gabledrawing.js';
-import { CSP, esc, toScale, wrapText } from './svgkit.js';
+import { CSP, LEAST, esc, roomForTexts, toScale, wrapText } from './svgkit.js';
 
 export const A3 = { w: 420, h: 297 };
 const AREA = { x: 22, y: 12, w: 386, h: 238 };            // drawing area inside the frame, above the title block
-
-/** The smallest text on a sheet, mm (practice: 1.8 to 2.5 mm to read on site). */
-const LEAST = 1.8;
 
 /** viewBox and px-per-mm of a view's SVG. @param {string} svg */
 function measure(svg) {
@@ -44,13 +41,15 @@ function measure(svg) {
  * @param {{ x: number, y: number, w: number, h: number }} cell
  */
 export function place(svg, scales, cell) {
-  const m = measure(svg);
-  if (!m) return null;
+  if (!measure(svg)) return null;
   const text = !scales;                                           // a text block: its viewBox is in paper mm
   scales = scales ?? [1];
-  const size = (d) => [m.w / m.s / d, m.h / m.s / d];              // paper mm
-  const scale = scales.find((d) => { const [w, h] = size(d); return w <= cell.w + 0.01 && h <= cell.h + 0.01; }) ?? scales[scales.length - 1];
-  const [w, h] = size(scale), fits = w <= cell.w + 0.01 && h <= cell.h + 0.01;
+  const at = (d) => { const drawn = text ? svg : roomForTexts(svg, d), v = /** @type {{ w: number, h: number, s: number }} */ (measure(drawn)); return { drawn, m: v, size: [v.w / v.s / d, v.h / v.s / d] }; };      // size: paper mm
+  let scale = scales[0], view = at(scale);
+  for (const d of scales) { scale = d; view = at(d); if (view.size[0] <= cell.w + 0.01 && view.size[1] <= cell.h + 0.01) break; }
+  const m = view.m;
+  svg = view.drawn;
+  const [w, h] = view.size, fits = w <= cell.w + 0.01 && h <= cell.h + 0.01;
   const x = cell.x + Math.max(0, (cell.w - w) / 2), y = text ? cell.y : cell.y + Math.max(0, (cell.h - h) / 2);
   // no figure under 1.8 mm on paper
   const least = text ? 0 : (LEAST * m.w) / w, inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/font-size="([\d.]+)"/g, (all, v) => (Number(v) < least - 0.01 ? `font-size="${least.toFixed(2)}"` : all));
@@ -139,7 +138,7 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     for (const page of windowSchedule(M, t)) add(nextK(), 'Windows and doors', [[page, [50, 100], full[0]]]);
     for (const x of M.layout.terraces ?? []) add(nextK(), 'Terrace', [[terraceDrawing(x, t), [20, 25, 50, 100], full[0]]]);
     add(nextK(), 'Section A–A, construction', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', notes }), [50, 100], full[0]]]);
-    if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50], full[0]]]);
+    if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Rafter pair', [[sectionDrawing(M, t, { ridge: P.building.roof.ridge ?? 'x', detail: true }), [20, 25, 50, 100], full[0]]]);
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
     for (const G of gablesOf(M)) {

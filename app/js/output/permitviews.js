@@ -282,7 +282,10 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   if (!H) return '';
   const { F, c } = sectionPlace(model, prj.building.roof.ridge ?? 'x'), zg = groundZ(L), id = 'ps';
   const polys = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing')].map((d) => cut(d, F, c)).filter((p) => p.length);
-  const [x0, z0, x1, z1] = bbox(polys), pad = 95, W = (x1 - x0) * s + 2 * pad + 90 + (H.setbacks.length ? 70 : 0), top = 45, Hh = (z1 - Math.min(z0, zg)) * s + top + 60 + 13 * H.setbacks.length;
+  // the whole house fits, also where the cut runs through a lower or narrower part of it; at the top also the 45° planes
+  // of the building heights, which reach 900 above the facade
+  const [xa, z0, xb, zTop] = bbox(polys), x0 = Math.min(xa, H.a), x1 = Math.max(xb, H.b);
+  const z1 = Math.max(zTop, H.ground.z + H.ridge, H.at + 900, ...H.setbacks.flatMap((q) => [zg + q.ground + 900, zg + q.upper + 900])), pad = 95, W = (x1 - x0) * s + 2 * pad + 90 + (H.setbacks.length ? 70 : 0), top = 45, Hh = (z1 - Math.min(z0, zg)) * s + top + 60 + 13 * H.setbacks.length;
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-section" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Section A–A'))}</text>`, sectionCut(model, F, c, P, id));

@@ -5,7 +5,7 @@ import { viewFrame, project, cut, bbox } from './project2d.js';
 import { ROLE } from '../core/roles.js';
 import { colourOf } from '../core/model.js';
 import { clipBox } from '../core/geometry.js';
-import { esc, sec } from './svgkit.js';
+import { esc, sec, wrapText } from './svgkit.js';
 
 const IS = (d) => d.origin === 'rule:roof.dormer';
 /** Left off the view so the framing shows: the boards and sheets on the outside and the inside. */
@@ -34,6 +34,9 @@ export function dormersOf(model) {
   });
 }
 
+/** The letters on a line of that column. */
+const NAME = 35;
+
 /** The members named in a column right of the drawing, each with a leader to one of its pieces. */
 function callouts(out, items, X, Z, xr, ztop, t) {
   const kinds = [];
@@ -45,11 +48,15 @@ function callouts(out, items, X, Z, xr, ztop, t) {
   }
   kinds.sort((a, b) => bbox([b.x.poly])[3] - bbox([a.x.poly])[3]);
   const tx = X(xr) + 40;
-  kinds.forEach((k, i) => {
-    const [a, b, c, d] = bbox([k.x.poly]), px = X((a + c) / 2), pz = Z((b + d) / 2), ty = Z(ztop) + 14 * i + 6;
+  let row = 0;
+  for (const k of kinds) {
+    const [a, b, c, d] = bbox([k.x.poly]), px = X((a + c) / 2), pz = Z((b + d) / 2), ty = Z(ztop) + 14 * row + 6;
+    // a long name on two lines: the column keeps its width, so the two drawings stay beside each other
+    const lines = wrapText(`${t(k.x.d.name)} ${sec(k.x.d.section).replace(/ /g, '\u00a0')}`, NAME);
     out.push(`<line x1="${px.toFixed(1)}" y1="${pz.toFixed(1)}" x2="${(tx - 4).toFixed(1)}" y2="${(ty - 3).toFixed(1)}" stroke="#333" stroke-width="0.4"/><circle cx="${px.toFixed(1)}" cy="${pz.toFixed(1)}" r="1.5" fill="#333"/>`);
-    out.push(`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="10">${esc(t(k.x.d.name))}${k.x.d.section ? ` ${sec(k.x.d.section)}` : ''}</text>`);
-  });
+    lines.forEach((l, i) => out.push(`<text x="${tx.toFixed(1)}" y="${(ty + 11 * i).toFixed(1)}" font-size="10">${esc(l)}</text>`));
+    row += 1 + (lines.length - 1) * 0.85;
+  }
   return kinds.length;
 }
 

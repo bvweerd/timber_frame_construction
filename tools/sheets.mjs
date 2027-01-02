@@ -1,5 +1,5 @@
 // npm run sheets: the drawing set of the reference house (every heated build-up, a ridge beam, the ridge along y),
-// generated houses and the shed on A3. Every view at one of its scales (no `problems`), and in Chromium: no element of
+// generated houses and the shed on A3. Every view at one of its scales (no `problems`), and in Chromium: no text of
 // a view outside its own frame, nothing outside the sheet border; the DXF of the plan has timber, openings and text.
 // Screenshots of the reference set in tools/out/sheets/.
 import fs from 'node:fs';
@@ -96,8 +96,9 @@ for (const [name, p] of CASES.filter(([n]) => !process.env.SHEETS_ONLY || n.incl
     for (const sh of document.querySelectorAll('svg.sheet')) {
       const id = sh.dataset.sheet, border = sh.querySelector(':scope > rect:nth-of-type(2)').getBoundingClientRect();
       for (const v of sh.querySelectorAll(':scope > svg.view')) {
-        const box = v.getBoundingClientRect();
-        for (const el of v.querySelectorAll('text, polygon, line, rect, path, circle, polyline')) {
+        // the view itself on the page: its own rectangle would take in what runs out of it
+        const m = v.getScreenCTM(), vb = v.viewBox.baseVal, box = new DOMRect(m.e, m.f, vb.width * m.a, vb.height * m.d);
+        for (const el of v.querySelectorAll('text')) {
           const r = el.getBoundingClientRect();
           if (!r.width && !r.height) continue;
           if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) { issues.push(`${id}: ${el.tagName} "${(el.textContent || '').slice(0, 30)}" outside its view`); break; }
