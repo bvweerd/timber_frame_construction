@@ -59,6 +59,7 @@ function summary(p) {
   };
 }
 let diffs = 0;
+const told = [];
 for (const [name, p] of CASES) {
   const now = summary(p), file = path.join(dir, `${name}.json`);
   if (update || !fs.existsSync(file)) { fs.writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`); console.log(`snapshot: ${name} written`); continue; }
@@ -69,12 +70,13 @@ for (const [name, p] of CASES) {
     const entries = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).map(([key, x]) => `${key}: ${JSON.stringify(x)}`) : [].concat(v ?? []));
     const a = entries(old[k]), b = entries(now[k]);
     const gone = a.filter((x) => !b.some((y) => JSON.stringify(y) === JSON.stringify(x))), added = b.filter((x) => !a.some((y) => JSON.stringify(y) === JSON.stringify(x)));
-    console.log(`snapshot: ${name}.${k} changed\n  - ${gone.slice(0, 5).map((x) => JSON.stringify(x)).join('\n  - ')}\n  + ${added.slice(0, 5).map((x) => JSON.stringify(x)).join('\n  + ')}`);
+    told.push(`snapshot: ${name}.${k} changed\n  - ${gone.slice(0, 5).map((x) => JSON.stringify(x)).join('\n  - ')}\n  + ${added.slice(0, 5).map((x) => JSON.stringify(x)).join('\n  + ')}`); console.log(told.at(-1));
   }
 }
 // a snapshot file without a case (a template renamed or removed)
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json') && !CASES.some(([n]) => `${n}.json` === x))) {
   if (update) { fs.unlinkSync(path.join(dir, f)); console.log(`snapshot: ${f} removed (no such case)`); } else { diffs++; console.log(`snapshot: ${f} has no case (a template renamed or removed?)`); }
 }
+if (diffs && process.env.GITHUB_ACTIONS) console.log(`::error title=snapshot::${told.slice(0, 8).join('\n').slice(0, 3000).replaceAll('%', '%25').replaceAll('\n', '%0A')}`); // on the page of the run
 if (diffs) { console.log(`snapshot: ${diffs} difference(s); if intended: npm run snapshot -- --update (own commit)`); process.exit(1); }
 console.log(`snapshot: ${CASES.length} cases unchanged`);
