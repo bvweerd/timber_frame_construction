@@ -31,7 +31,7 @@ class Application extends App implements IBootstrap {
 	 * Other hosts: those that scripts come from, and those that the app asks something. To import a drawing the browser gets pdf.js and
 	 * Tesseract from jsDelivr, in the versions that ui/importer.js names; the drawing itself stays in the browser.
 	 */
-	public const LIBRARIES = ['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/', 'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/', 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/'];
+	public const LIBRARIES = ['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/', 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/', 'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/', 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/'];
 	public const CONNECT = ['https://cdn.jsdelivr.net/npm/'];
 	/** Does the app ask the browser for the position? */
 	public const PLACE = false;
