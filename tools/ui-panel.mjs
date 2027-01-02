@@ -650,6 +650,20 @@ const TESTS = [
     ok(!(await page.locator('[data-layer=cladding]').isChecked()), 'the layer'); equal(await page.locator('#status').textContent(), parts, 'the design');
     ok(before.equals(await settled()), 'the 3D view is not as it was');
   }, { template: 'storeyhalftie', size, lang }])),
+  ...[['nl', 'house'], ['en', 'carport']].map(([lang, template]) => /** @type {any} */ ([`augmented reality, ${template}: put down, moved, lined up, on the table, and away again`, async (a) => {
+    const { page } = a, panel = page.locator('#ar'), hint = (k) => panel.locator('p[role=status]').filter({ hasText: a.t(k) }).waitFor({ timeout: 20000 }), press = (k) => panel.getByRole('button', { name: a.t(k), exact: true }).click(), xr = (f, ...o) => page.evaluate(([n, p]) => /** @type {any} */ (window).fakeXr[n](...p), /** @type {any} */ ([f, o]));
+    const shot = (n) => page.screenshot({ path: path.join(out, `ar-${template}-${n}.png`) }), PLACED = 'Drag to move it, turn it with two fingers.';
+    await page.locator('.parts [data-part=views]').click(); await page.locator('[data-view="3d"]').click();
+    await page.locator('#ar-in').click(); await hint('The lines show where it comes. Tap to put it down; you can still move it after that.'); await shot('lines');
+    await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [0, -9]; }); await xr('tap'); await hint(PLACED); await page.waitForTimeout(7000); await shot('real');
+    await xr('drag', [[0, -9], [2, -9]], [[0, -9], [1, -7.3]]); await shot('turned'); await press('Undo');
+    await panel.locator('summary').click(); if (template === 'house') { await panel.getByLabel(a.t('Only the frame')).check(); await page.waitForTimeout(500); await shot('frame'); await panel.getByLabel(a.t('Only the frame')).uncheck(); } await panel.locator('summary').click();
+    await press('Line up exactly'); await press('Front side'); await hint('Aim at corner 1 of the drawing and tap.');
+    await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [-5, -9]; }); await page.waitForTimeout(300); await xr('tap'); await hint('Now aim at corner 2 and tap.'); await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [0, -9]; /** @type {any} */ (window).fakeXr.high = -0.04; }); await page.waitForTimeout(700); await shot('corners'); await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [5, -12]; /** @type {any} */ (window).fakeXr.high = 0; }); await page.waitForTimeout(300); await xr('tap'); await hint(PLACED); await shot('lined');
+    await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [0, -1.6]; }); await press('On the table'); await hint('Aim at a table or the floor and tap to put it there.'); await page.waitForTimeout(300); await xr('tap'); await hint('Drag to move it; with two fingers you turn it and change its size.'); await page.waitForTimeout(500); await shot('table');
+    await press('Stop'); await panel.waitFor({ state: 'detached' }); await a.noOverflow();
+    await page.locator('#ar-in').click(); await panel.waitFor(); await press('Stop'); await panel.waitFor({ state: 'detached' });   // once more
+  }, { template, lang, size: PHONE, init: 'fakexr.js' }])),
   ...['en', 'sv', 'nl'].flatMap((lang) => [['desktop', DESKTOP], ['phone', PHONE]].map(([name, size]) => /** @type {any} */ ([`${lang}, ${name}: no overflow, accessible, the object panel works`, async (a) => {
     await a.noOverflow(); await a.axe();
     await a.pick('opening', 'd1');
@@ -669,6 +683,7 @@ if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 t
 const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }), failed = [];
 async function runTest([name, test, o = {}]) {
   const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
+  if (o.init) await page.addInitScript({ path: path.join(ROOT, 'tools', o.init) });
   page.setDefaultTimeout(10000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

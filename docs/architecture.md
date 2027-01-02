@@ -241,6 +241,12 @@ A walk at eye height in the 3D view, in three modules:
 - `ui/walk.js`: keys, mouse, pad and the clock. It draws only while something moves. The layer `#walk` lies over the 3D view, so its keys and
   pointers reach neither the plan editor nor undo.
 
+**Augmented reality** (`ui/ar.js`): a button under the 3D view, only on a device that can do it. `common/arstage.js` bakes the meshes that the 3D view shows into a few in
+metres, in a scene with a renderer of its own; `common/ar.js` puts it down where the phone aims (Android, WebXR), in true size or as a model on the table, and lines it up
+by two real corners. iPhone: a still copy as a file for Quick Look. In true size nothing shows below the lowest
+ground along the walls, so the foundation is in the ground. It is for looking, not for
+measuring, and the panel says so. `tools/fakexr.js` plays the phone in the tests; on a real one it is not tried yet.
+
 `viewer3d.js` only has `stroll`: another camera and look for a while, then the camera, layers and cut there were. A change of the design
 builds the space again and leaves the walker in place, or puts them at the nearest free spot.
 Limits: the crawl space and the loft cannot be entered; open doors do not stop anyone; a bought stair, or one that runs into a wall

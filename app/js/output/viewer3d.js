@@ -110,6 +110,11 @@ export class Viewer {
     loop();
   }
 
+  /** The meshes that show now, glass and doors too, for augmented reality (ui/common/arstage.js). */
+  shown() {
+    const list = [...this.group.children, ...(this.panes.visible ? this.panes.children : [])].filter((/** @type {any} */ m) => m.isMesh && m.visible);
+    return list.map((/** @type {any} */ m) => ({ geometry: m.geometry, material: m.material, layer: m.userData.layer ?? 'other' }));
+  }
   redraw() { this.dirty = true; }
   /** The shadows again: after a new model, a layer or a cut. */
   shade() { this.renderer.shadowMap.needsUpdate = true; this.redraw(); }

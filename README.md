@@ -24,6 +24,7 @@ cutting plan, drawings, instructions) and [home_electrical_plans](https://github
 - **Out**: 3D, the A3 drawing set (plan, elevations, section, site plan, framing plans, build-ups, wall drawings,
   stair, build sequence) as PDF at true scale, DXF, the 3D model as IFC4 for the structural engineer, cut list and cutting plan, a priced shopping list, a calculation
   report; electrical points checked against the framing ([docs/electrical.md](docs/electrical.md)).
+- **See it on your plot** through the camera of a phone: in true size, or as a model on the table, whole or only the frame.
 - **Walk through it** in 3D at eye height: keys and mouse, or two thumbs on a phone; up the stairs, with or without furniture.
 - **Buy**: your own supplier prices beside the catalogue, boards you already have in the cutting plan, and the lists as CSV.
 - **Decide**: variants side by side (size, cost, energy, climate impact of the materials, errors), a *Solve* button at an error the app knows a change for, and a

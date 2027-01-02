@@ -38,6 +38,7 @@ import { files } from './files.js';
 import { runner } from './runner.js';
 import { offline } from './common/offline.js';
 import { Walk } from './walk.js';
+import { offerModel } from './ar.js';
 import { PurchaseTabs } from './purchasetab.js';
 import { messagesTable, structureTable, physicsTable } from '../output/tables.js';
 
@@ -379,6 +380,7 @@ form();
 update();
 cloud?.begin();
 // every change is saved already: saving again could replace what another tab saved since
+offerModel(/** @type {HTMLButtonElement} */ ($('#ar-in')), { viewer, result: () => (current ? res : null), tell: (s) => page.say(s) }).catch((e) => console.warn('AR', e));
 offline({ say: page.say, keep: () => !(timer || unsaved) || keep(true) || (page.say(t('This browser has no room left to save: save the project to a file and delete a variant.'), null, 15000), false),
   lost: () => (editor.background ? t('The picture under the plan is not saved: after the reload it is gone. Your plan stays. Reload now?') : '') }).catch((e) => console.warn('Offline', e));
 

@@ -8,7 +8,7 @@ import { minify } from 'terser';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MINIFIED = { 'three.module.min.js': 'build/three.module.js', 'three.core.min.js': 'build/three.core.js' };
-const COPIED = { 'OrbitControls.js': 'examples/jsm/controls/OrbitControls.js', LICENSE: 'LICENSE' };
+const COPIED = { 'OrbitControls.js': 'examples/jsm/controls/OrbitControls.js', 'exporters/USDZExporter.js': 'examples/jsm/exporters/USDZExporter.js', 'libs/fflate.module.js': 'examples/jsm/libs/fflate.module.js', LICENSE: 'LICENSE' };
 
 /** What app/vendor/three should hold: [file name, text]. */
 export async function vendored() {

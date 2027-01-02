@@ -6,7 +6,7 @@
   <title>Timber Frame Construction</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 8 8 2l7 6M3 7v7h10V7M6 14V9h4v5' fill='none' stroke='%23a0692b' stroke-width='1.6'/%3E%3C/svg%3E">
   <!-- only scripts of this site; pdf.js and Tesseract (plan import) from jsDelivr. The hash is that of the import map (npm run check) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sQ1fXw3cT5GfzhslxdJGJcSWuc+I2QEH1I6CkuleTwA=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cXYOzVaVkMJUe1B3sk3JmKUcQ3VFGGUFskmzluiZP10=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; worker-src 'self' blob: https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
@@ -14,6 +14,7 @@
     "imports": {
       "three": "./vendor/three/three.module.min.js",
       "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js",
+      "three/addons/exporters/USDZExporter.js": "./vendor/three/exporters/USDZExporter.js",
       "js-yaml": "./vendor/js-yaml.mjs"
     }
   }
@@ -313,6 +314,7 @@
   <link rel="modulepreload" href="js/structure/screws.js">
   <link rel="modulepreload" href="js/structure/timber.js">
   <link rel="modulepreload" href="js/structure/truss.js">
+  <link rel="modulepreload" href="js/ui/ar.js">
   <link rel="modulepreload" href="js/ui/budgettab.js">
   <link rel="modulepreload" href="js/ui/chrome.js">
   <link rel="modulepreload" href="js/ui/common/cloud.js">
@@ -410,7 +412,8 @@
       <div class="stage" data-show="both">
         <div id="plan"></div>
         <div class="solid"><div id="view3d"><button type="button" id="uncut" hidden data-t>Show the whole house</button></div>
-          <button type="button" id="walk-in" hidden data-icon="door"><span data-t>Walk through the house</span></button><div id="walk" hidden></div>
+          <button type="button" id="walk-in" hidden data-icon="door"><span data-t>Walk through the house</span></button>
+          <button type="button" id="ar-in" hidden data-icon="place"><span data-t>See it on your plot</span></button><div id="walk" hidden></div>
           <details class="layers"><summary data-icon="layers"><span id="layers-name" data-t>Layers in 3D</span></summary><div role="group" aria-labelledby="layers-name">
             <label><input type="checkbox" data-layer="framing" checked> <span data-t>framing</span></label>
             <label><input type="checkbox" data-layer="cladding" checked> <span data-t>cladding</span></label>

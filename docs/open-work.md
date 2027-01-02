@@ -5,7 +5,7 @@ deliberately does not do is in [known-limits.md](known-limits.md).
 
 ## 1. To build
 
-Nothing planned at the moment.
+- Augmented reality: try it on a real Android phone and an iPhone, outdoors too; so far only with a phone played by the tests.
 
 ## 2. Structure and variants: waits for the engineer
 
