@@ -34,8 +34,8 @@ class App {
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
   /** The search for fixes has ended. */
-  // the search for fixes runs dozens of trial generations: with four tests at once it can take well over 30 s
-  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 90000 }); }
+  // the search for fixes runs dozens of trial generations: with several tests at once on a machine of CI it took more than 90 s
+  solved() { return this.page.waitForFunction(() => !document.body.dataset.solving, null, { timeout: 180000 }); }
   title() { return this.page.locator('#form h2').textContent(); }
   field(label) { return this.page.locator('#form').getByLabel(this.t(label), { exact: true }); }
   async fill(label, value) { const f = this.field(label); await f.fill(String(value)); await f.press('Tab'); await this.idle(); }
@@ -427,7 +427,7 @@ const TESTS = [
     const fixed = (await a.project()).building; ok(fixed.walls.some((w) => w.beam), 'the fix is not in the project');   // the first error: a floor that spans too far
     await a.page.locator('.fixbar .done').waitFor();
     await a.page.locator('#undo').click(); await a.idle(); equal(JSON.stringify(await a.project()), before, 'after Undo');
-    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 90000 }); await a.idle(); await a.solved();
+    await a.page.locator('.solve-all').click(); await a.page.locator('.fixbar .done').waitFor({ timeout: 180000 }); await a.idle(); await a.solved();
     ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'errors after solve all');
     await a.axe(); await a.noOverflow();
   }, { template: 'house' }],
@@ -728,6 +728,7 @@ async function runTest([name, test, o = {}]) {
     console.log(`ok   ${name}`);
   } catch (e) {
     failed.push(name); console.log(`FAIL ${name}\n     ${/** @type {Error} */ (e).message.slice(0, 600)}${errors.length ? `\n     console: ${errors.join('; ').slice(0, 400)}` : ''}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=ui:panel::${name}: ${/** @type {Error} */ (e).message.slice(0, 300).replace(/\s+/g, ' ')}`);   // on the page of the run
     await page.screenshot({ path: path.join(out, `fail-${failed.length}.png`) }).catch(() => {});
   } finally { await context.close(); }
 }

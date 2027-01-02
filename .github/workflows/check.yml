@@ -45,6 +45,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --only-shell chromium
       - run: npm run ui:panel -- --shard ${{ matrix.part }}/2
+        env:
+          UI_WORKERS: 2 # each page calculates in workers of its own; the machine has four cores
       - run: npm run ui:offline
         if: ${{ !cancelled() && matrix.part == 1 }}
 

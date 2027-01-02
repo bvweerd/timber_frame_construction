@@ -11,7 +11,7 @@ export class Trial {
     this.data = data; this.seq = 0; /** @type {{ w: Worker, busy: number }[]} */ this.pool = [];
     // how many runs at the same time: by the cores and the memory of the device (GB, where the browser says it), for each worker has the whole app
     const nav = /** @type {any} */ (globalThis.navigator ?? {});
-    this.at = Math.max(1, Math.min(3, Math.floor((nav.hardwareConcurrency ?? 2) / 4), Math.floor((nav.deviceMemory ?? 4) / 2)));
+    this.at = Math.max(1, Math.min(3, Math.floor((nav.hardwareConcurrency ?? 2) / 2), Math.floor((nav.deviceMemory ?? 4) / 2)));
     this.failed = typeof Worker === 'undefined';
     /** @type {Map<number, { project: any, resolve: (r: any) => void, reject: (e: any) => void }>} */ this.waiting = new Map();
     /** @type {Map<string, Promise<any>>} */ this.known = new Map();

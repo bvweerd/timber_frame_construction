@@ -340,7 +340,7 @@ const FILES = {
   'app/js/ui/runner.js': '838c5b758832fbe82fc5',
   'app/js/ui/sitetab.js': '9adaf0ac9ce566299411',
   'app/js/ui/store.js': 'b64f8e20831fddbe83ed',
-  'app/js/ui/trial.js': 'bd433ff75c883e5fe8df',
+  'app/js/ui/trial.js': 'ccc4adfa936974fab003',
   'app/js/ui/variants.js': '1bad2477021fde3cf23a',
   'app/js/ui/walk.js': 'feb970eceadbc9f9ab9f',
   'app/js/ui/worker.js': 'bb750110909723f4ada0',
