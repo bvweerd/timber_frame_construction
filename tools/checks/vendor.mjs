@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ROOT } from './shared.mjs';
+import { vendored } from '../vendor.mjs';
 
 export const checks = [
   ['the content security policy knows the import map', (fail) => {
@@ -19,10 +20,7 @@ export const checks = [
     const have = fs.readFileSync(path.join(ROOT, 'app/vendor/js-yaml.mjs'), 'utf8').match(/js-yaml (\d+\.\d+\.\d+)/)?.[1];
     if (have !== want) fail(`app/vendor/js-yaml.mjs is ${have}, package.json ${want}: copy dist/js-yaml.mjs of the package`);
   }],
-  ['three.js in app/vendor is the version of package.json', (fail) => {
-    for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['three.core.min.js', 'build/three.core.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js']]) {
-      const [a, b] = [path.join(ROOT, 'app/vendor/three', ours), path.join(ROOT, 'node_modules/three', theirs)].map((f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'));
-      if (a !== b) fail(`app/vendor/three/${ours} differs from node_modules/three/${theirs}: copy it again`);
-    }
+  ['three.js in app/vendor is the version of package.json', async (fail) => {
+    for (const [f, text] of await vendored()) if (fs.readFileSync(path.join(ROOT, 'app/vendor/three', f), 'utf8').replace(/\r\n/g, '\n') !== text) fail(`app/vendor/three/${f} differs from node_modules/three: npm run vendor`);
   }],
 ];

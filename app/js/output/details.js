@@ -219,7 +219,7 @@ function windowDetail(model, t) {
   // the header as it stands in the cut, and is there wool in this wall?
   const wool = layerAt(model, F, c, z0 - 60, ROLE.insulation, out) != null, hq = bbox(shifted.parts.filter((d) => d.role === ROLE.header).map((d) => cut(d, F, c)).filter((p) => p.length && bbox([p])[1] > zh - 5 && bbox([p])[1] < zh + 700 && Math.abs(bbox([p])[0] - out) < 400).sort((p, q) => bbox([q])[0] - bbox([p])[0]).slice(0, 1));
   const sw = o.header?.sandwich, inner = sw ? 45 * (o.header.plies ?? 2) + sw.core - 22 : 150;
-  return { model: shifted, title: t('Window: head and sill'), F, c, beyond: behind, beyondFill: '#f1dfbb', box: [cl - 260, z0 - 200, out + 780, Math.max(zh + 420, top + 60)],
+  return { model: shifted, title: t('Window: head and sill'), F, c, minW: 640, beyond: behind, beyondFill: '#f1dfbb', box: [cl - 260, z0 - 200, out + 780, Math.max(zh + 420, top + 60)],
     marks: (g) => [
       rect(g, cl - 3, zh - 40, cw, zc, '#fff', 'none'),
       rect(g, k0, z0 + 10, k1, z0 + 60, WOOD), rect(g, k0, zh - 60, k1, zh - 10, WOOD), rect(g, k0 + 12, z0 + 60, k0 + 72, z0 + 125, WOOD), rect(g, k0 + 12, zh - 125, k0 + 72, zh - 60, WOOD),
@@ -259,6 +259,9 @@ function windowDetail(model, t) {
     ] };
 }
 
+/** The least px per mm of paper: a text of 10 px is 2.5 mm high. */
+const PAPER = 4;
+
 /**
  * The details of a house. @param {any} model @param {(s: string) => string} [t] @param {{ s?: number }} [o]
  * @returns {{ id: string, title: string, svg: string, structure: boolean, scales: number[], draw: (d?: number) => string }[]} draw: the detail for scale 1:d
@@ -271,8 +274,8 @@ export function detailDrawings(model, t = (x) => x, { s = 0.4 } = {}) {
     if (id === 'verge' && gable(model, t)) return [];                       // the cold attic has its own
     const D = /** @type {any} */ (f)(model, t);
     if (!D) return [];
-    // at a smaller scale than its first one the texts keep their size on paper
-    const scales = D.scales ?? [10, 20], draw = (d = scales[0]) => crop(D.model ?? model, D, ((D.s ?? s) * scales[0]) / d);
+    // the texts keep their size on paper at every scale, and are at most 2.5 mm high: a detail that is small on the screen does not outgrow its sheet
+    const scales = D.scales ?? [10, 20], own = D.s ?? s, px = Math.max(PAPER, own * scales[0]), draw = (d) => crop(D.model ?? model, D, d ? px / d : own);
     return [{ id: /** @type {string} */ (id), title: D.title, structure: !!D.structure, scales, svg: draw(), draw }];
   });
 }

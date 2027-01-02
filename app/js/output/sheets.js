@@ -143,8 +143,8 @@ export function drawingSet(res, rules, t = (x) => x, o = {}) {
     if (P.building.roof.structure === 'rafter_tie') add(nextK(), 'Nailing plates of the rafter pair', [[nailingDrawing(M, t), [5, 10, 20], full[0]]]);
     for (const T of M.layout?.trusses ?? []) add(nextK(), 'Site-built truss', [[trussDrawing(T, t), [20, 25, 50], full[0]]]);
     for (const G of gablesOf(M)) {
-      const inside = gableDrawing(M, G, t, { battens: true });
-      add(nextK(), 'Gable framing', [[gableDrawing(M, G, t), [20, 25, 50], inside ? two[0] : full[0]], [inside, [20, 25, 50], two[1]]]);
+      const inside = gableDrawing(M, G, t, { battens: true }), gable = (battens, cell) => toScale((d) => gableDrawing(M, G, t, { s: 4 / d, battens }), [20, 25, 50, 100], cell);
+      add(nextK(), 'Gable framing', [gable(false, inside ? two[0] : full[0]), ...(inside ? [gable(true, two[1])] : [])]);
     }
     for (const D of dormersOf(M)) add(nextK(), 'Dormer (takkupa)', [
       [dormerDrawing(M, D, t), [20, 25, 50], grid(2, 1)[0]],
