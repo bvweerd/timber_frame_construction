@@ -265,9 +265,11 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail, W) {
   if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) - 60, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
   if (joist) {
-    // the name to the right of its line, or to the left where the sheet ends (a strip that stands to the right)
-    const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72, text = f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)'), left = X(mx) + 42 + text.length * 5 > W;
-    label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + (left ? -40 : 40), Z(joist.b[1]) + (detail ? 70 : 34), text, left ? 'end' : 'start');
+    // the name to the right of its line; to the left where it would run further out of the sheet there (a strip that stands to
+    // the right), on a line of its own under the name of the nailing plates
+    const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72, text = f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)');
+    const len = text.length * 4.7, left = Math.max(0, X(mx) + 42 + len - W) > Math.max(0, 42 + len - X(mx));
+    label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + (left ? -40 : 40), Z(joist.b[1]) + (detail ? (left ? 90 : 70) : 34), text, left ? 'end' : 'start');
   }
   const heel = of(ROLE.heelBlock).sort((p, q) => p.b[0] - q.b[0])[0];
   if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, f.cold.post ? tv('Stub post (kortling) {sec}, gussets: foot +{h}', { sec: sec(f.cold.post.section), h: f.cold.foot }) : tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');

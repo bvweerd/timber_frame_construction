@@ -70,7 +70,7 @@ export const checks = [
   }],
   ['the same on roofs that are no template: mono-pitch on rafters, two stepped strips, a roof window; the notes of a detail are at most 2.5 mm', (fail) => {
     const roofWindow = () => { const p = project.storeyAndHalfTie(); p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -4700 }); return p; };
-    for (const [n, f] of /** @type {[string, () => any][]} */ ([['mono-pitch roof on rafters', monoRafterHouse], ['mono-pitch roof on rafters, high at the other side', () => monoRafterHouse({ high: 'c0' })], ['two stepped roof strips', steppedTieHouse], ['roof window', roofWindow]])) {
+    for (const [n, f] of /** @type {[string, () => any][]} */ ([['mono-pitch roof on rafters', monoRafterHouse], ['mono-pitch roof on rafters, high at the other side', () => monoRafterHouse({ high: 'c0' })], ['mono-pitch roof on rafters at 20°', () => monoRafterHouse({ pitch: 20 })], ['two stepped roof strips', steppedTieHouse], ['roof window', roofWindow]])) {
       sheetsOf(n, f, (x) => x, fail);
       for (const d of detailDrawings(run(f(), cat, rules).model)) for (const k of d.scales) {
         const px = Number(/data-s="([\d.e-]+)"/.exec(d.draw(k))?.[1]) * k;
