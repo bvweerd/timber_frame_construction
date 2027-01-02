@@ -1,7 +1,8 @@
 // The sheets as paper: no figure under 1.8 mm on A3, no text outside its view, and the dimensions one sets out by – interior
 // walls, pads, inner corners, trusses of a wing – are on the plans.
 import fs from 'node:fs';
-import { cat, rules, project, run } from './shared.mjs';
+import { cat, rules, project, run, monoRafterHouse } from './shared.mjs';
+import { steppedTieHouse } from '../lib.mjs';
 import { drawingSet } from '../../app/js/output/sheets.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { slabPlan } from '../../app/js/output/slabplan.js';
@@ -47,6 +48,7 @@ function texts(svg) {
 
 function sheetsOf(name, make, t, fail) {
   for (const s of drawingSet(run(make(), cat, rules), rules, t)) {
+    for (const x of s.problems) fail(`${name}: ${x}`);
     const all = texts(s.svg), small = all.filter((x) => x.mm < LEAST - 0.02), out = all.filter((x) => x.over > 0.3);
     if (small.length) fail(`${name}, ${s.id}: ${small.length} texts under ${LEAST} mm on paper, the smallest ${Math.min(...small.map((x) => x.mm)).toFixed(2)} mm: "${small[0].words.slice(0, 40)}"`);
     if (out.length) fail(`${name}, ${s.id}: ${out.length} texts run out of their view: "${out[0].words.slice(0, 60)}", ${out[0].over.toFixed(1)} mm`);
@@ -64,6 +66,16 @@ export const checks = [
     for (const lang of ['sv', 'nl']) {
       const d = JSON.parse(fs.readFileSync(new URL(`../../app/i18n/${lang}.json`, import.meta.url), 'utf8')), t = (k) => d[k] ?? k;
       for (const n of ['referenceHouse', 'garage', 'gardenShed', 'extension']) sheetsOf(`${n} (${lang})`, project[n], t, fail);
+    }
+  }],
+  ['the same on roofs that are no template: mono-pitch on rafters, two stepped strips, a roof window; the notes of a detail are at most 2.5 mm', (fail) => {
+    const roofWindow = () => { const p = project.storeyAndHalfTie(); p.building.storeys[0].dormers.push({ id: 't1', type: 'roofWindow', wall: 'south2', centre: -4700 }); return p; };
+    for (const [n, f] of /** @type {[string, () => any][]} */ ([['mono-pitch roof on rafters', monoRafterHouse], ['mono-pitch roof on rafters, high at the other side', () => monoRafterHouse({ high: 'c0' })], ['two stepped roof strips', steppedTieHouse], ['roof window', roofWindow]])) {
+      sheetsOf(n, f, (x) => x, fail);
+      for (const d of detailDrawings(run(f(), cat, rules).model)) for (const k of d.scales) {
+        const px = Number(/data-s="([\d.e-]+)"/.exec(d.draw(k))?.[1]) * k;
+        if (px < 3.99) fail(`${n}: the notes of detail ${d.id} are ${(10 / px).toFixed(1)} mm high at 1:${k}`);
+      }
     }
   }],
   ['interior walls, pads and inner corners are set out from one corner', (fail) => {
