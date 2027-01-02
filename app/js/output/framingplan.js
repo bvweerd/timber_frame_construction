@@ -122,8 +122,9 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       // a beam that runs up the drawing: its name along it, left of the line (clear of the beams beside it)
       if (along) out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, label));
       else {
-        // beside the first span, and whole beside the beam where that span is short
-        const half = label.length * 2.6, mid = (Y(bm.sup[0][1]) + Y(bm.sup[1][1])) / 2, lo = Math.min(Y(ay), Y(by)) + half, hi = Math.max(Y(ay), Y(by)) - half;
+        // beside the first span with room for it, clear of the marks of the posts; else whole beside the beam
+        const half = label.length * 2.6, spans = bm.sup.slice(1).map(([, y], i) => [Y(bm.sup[i][1]), Y(y)]), [y0, y1] = spans.find(([a, b]) => Math.abs(b - a) > 2 * half) ?? spans[0];
+        const mid = (y0 + y1) / 2, lo = Math.min(Y(ay), Y(by)) + half, hi = Math.max(Y(ay), Y(by)) - half;
         const tx = X((ax + bx) / 2) - 6, ty = lo < hi ? Math.min(hi, Math.max(lo, mid)) : (lo + hi) / 2;
         out.push(`<g transform="rotate(-90 ${tx.toFixed(1)} ${ty.toFixed(1)})">${tag(tx, ty, label)}</g>`);
       }

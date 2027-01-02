@@ -42,7 +42,8 @@ function transform(text = '') {
 
 /**
  * A view with room for all its texts: where a name or a level runs over an edge, the edge moves out and nothing in the
- * view moves. A longer word of another language is so never cut off. @param {string} svg with viewBox "0 0 w h"
+ * view moves. A longer word of another language is so never cut off. It reads what the drawings here write: double
+ * quotes, the words straight in the <text> (no <tspan>, no dx), its size on the text or on the <svg>. @param {string} svg with viewBox "0 0 w h"
  * @param {number} [d] the scale it is printed at: a small text is printed at LEAST
  */
 export function roomForTexts(svg, d = 0) {
@@ -51,7 +52,7 @@ export function roomForTexts(svg, d = 0) {
   const at = (s, k) => new RegExp(`\\b${k}="([^"]*)"`).exec(s)?.[1], [W, H] = [Number(vb[1]), Number(vb[2])], least = LEAST * Number(at(head, 'data-s') ?? 0) * d, own = Number(at(head, 'font-size') ?? 11);
   const stack = [[1, 0, 0, 1, 0, 0]], box = [0, 0, W, H], gap = 3;
   for (const [, close, tag, attrs, self, words] of svg.slice(head.length).matchAll(/<(\/?)(g|text)\b([^>]*?)(\/?)>([^<]*)/g)) {
-    if (close) { if (tag === 'g') stack.pop(); continue; }
+    if (close) { if (tag === 'g' && stack.length > 1) stack.pop(); continue; }
     const turn = at(attrs, 'transform'), M = turn ? chain(stack[stack.length - 1], transform(turn)) : stack[stack.length - 1];
     if (tag === 'g') { if (!self) stack.push(M); continue; }
     if (!words.trim()) continue;
