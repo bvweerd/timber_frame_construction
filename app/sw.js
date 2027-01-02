@@ -344,7 +344,7 @@ const FILES = {
   'app/js/ui/variants.js': '1bad2477021fde3cf23a',
   'app/js/ui/walk.js': 'feb970eceadbc9f9ab9f',
   'app/js/ui/worker.js': 'bb750110909723f4ada0',
-  'app/vendor/js-yaml.mjs': 'f8d4d413663bc40477cf',
+  'app/vendor/js-yaml.mjs': '24a7931dffb54c485449',
   'app/vendor/three/OrbitControls.js': '8801a6fbfe0775849c8f',
   'app/vendor/three/three.core.min.js': '2c95dfa6c67c24b102dc',
   'app/vendor/three/three.module.min.js': '3b0a1e04163df257091d',
