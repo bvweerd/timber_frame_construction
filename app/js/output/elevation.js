@@ -216,7 +216,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   const ceiling = L.zTop - 41;
   levels(out, detail ? [...storeyMarks(L, t), ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])] : [[L.zF, lv(0)], ...storeyMarks(L, t), ...(L.storeys?.at(-1)?.knee ? [] : [[ceiling, `${lv(ceiling - L.zF)} ${t('ceiling')}`]]), [L.zTop, lv(L.zTop - L.zF)], ...(L.zRidge > L.zTop ? [[L.zRidge, lv(L.zRidge - L.zF)]] : [])], X, Z, x1);
   roofLabels(out, L, [...cuts, ...beyond], X, Z, t);
-  if (tie) tieLabels(out, L, tie, cuts, X, Z, t, detail);
+  if (tie) tieLabels(out, L, tie, cuts, X, Z, t, detail, W);
   notes.forEach((n, i) => out.push(`<text x="12" y="${Z(zb) + 30 + i * 14}" font-size="10">${esc(n)}</text>`));
   out.push(`<text x="12" y="${Hh - 8}" font-size="10">${esc(t('Cut'))} ${Math.round(c)} mm ${esc(t('along the ridge'))}${tie ? `, ${esc(t('through a rafter pair'))}` : ''}; ${esc(t(detail ? 'parts in the cut only; nailing plates grey, bolts as circles. Levels in mm above the top of the floor.' : 'beyond the cut in grey. Levels in mm above the top of the floor.'))}</text>`);
   out.push('</svg>');
@@ -253,7 +253,7 @@ function boltsAt(out, model, F, c, X, Z) {
  * Names of the members of a rafter pair with the floor as tie: the rafter, the collar with its bolts, the floor
  * joist as the tie and the nail plates at the heel; with the detail also the span, the pitch and the collar height.
  */
-function tieLabels(out, L, f, cuts, X, Z, t, detail) {
+function tieLabels(out, L, f, cuts, X, Z, t, detail, W) {
   const tv = (k, v) => template(t, k, v);
   const box = (x) => bbox([x.poly]);
   const label = (px, pz, tx, tz, text, anchor) => leader(out, px, pz, tx, tz, text, anchor);
@@ -264,7 +264,13 @@ function tieLabels(out, L, f, cuts, X, Z, t, detail) {
   const col = of(ROLE.collar)[0];
   if (col && f.collar) { const mx = (col.b[0] + col.b[2]) / 2 + (col.b[2] - col.b[0]) * 0.25; label(X(mx), Z(col.b[1]), X(mx) - 60, Z(col.b[1]) + 30, f.collar.pair ? tv('Collar ties (hanbjälkar) 2 × {sec}, one on each face, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }) : tv('Collar tie (hanbjälke) {sec}, {n} bolts M{d} to each rafter', { sec: sec(f.collar.section), n: f.collar.bolts, d: f.collar.d ?? 12 }), 'start'); }
   const joist = of(ROLE.joist, ROLE.ceilingJoist).sort((p, q) => (q.b[2] - q.b[0]) - (p.b[2] - p.b[0]))[0];
-  if (joist) { const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72; label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + 40, Z(joist.b[1]) + (detail ? 70 : 34), f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)'), 'start'); }
+  if (joist) {
+    // the name to the right of its line; to the left where it would run further out of the sheet there (a strip that stands to
+    // the right), on a line of its own under the name of the nailing plates
+    const mx = joist.b[0] + (joist.b[2] - joist.b[0]) * 0.72, text = f.cold ? tv('Ceiling joist {sec} = the tie of the rafter pair (takes the thrust)', { sec: sec(f.cold.joist) }) : t('Floor joist = the tie of the rafter pair (takes the thrust)');
+    const len = text.length * 4.7, left = Math.max(0, X(mx) + 42 + len - W) > Math.max(0, 42 + len - X(mx));
+    label(X(mx), Z((joist.b[1] + joist.b[3]) / 2), X(mx) + (left ? -40 : 40), Z(joist.b[1]) + (detail ? (left ? 90 : 70) : 34), text, left ? 'end' : 'start');
+  }
   const heel = of(ROLE.heelBlock).sort((p, q) => p.b[0] - q.b[0])[0];
   if (heel && detail && f.cold) label(X((heel.b[0] + heel.b[2]) / 2), Z((heel.b[1] + heel.b[3]) / 2), X(heel.b[0]) - 40, Z(heel.b[1]) + 38, f.cold.post ? tv('Stub post (kortling) {sec}, gussets: foot +{h}', { sec: sec(f.cold.post.section), h: f.cold.foot }) : tv('Heel block (fotklack) 45 × {h}: raised foot', { h: f.cold.foot }), 'end');
   const plate = cuts.filter((x) => x.d.hardware?.id === 'nail_plate_300').map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0])[0];

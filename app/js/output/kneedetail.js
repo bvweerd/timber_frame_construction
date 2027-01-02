@@ -16,7 +16,7 @@ export function kneeWall(model, t) {
   if (!plates.length) return null;
   const xin = Math.max(...plates.map((q) => q[2])), vb = layerAt(model, F, c, H - 400, ROLE.vapourBarrier, out)?.[0] ?? xin, wind = model.parts.some((d) => d.element?.includes('/windBeam/'));
   const ceil = (x) => zK - (x - xin) * tan, x1 = xin + 900;
-  return { title: t('Knee wall of the mono-pitch roof (knävägg)'), s: 0.3, scales: [10, 20], F, c, box: [out - 350, H - 520, x1, zK + 330],
+  return { title: t('Knee wall of the mono-pitch roof (knävägg)'), s: 0.3, scales: [10, 20, 25, 50], F, c, minW: 740, box: [out - 350, H - 520, x1, zK + 330],
     hide: (d) => d.role === ROLE.gutter || d.role === ROLE.snowGuard || d.role === ROLE.roofLadder,
     marks: (g) => `${pl(g, [[vb, H - 520], [vb, H - 6], [xin + 6, H - 6], [xin + 6, ceil(xin + 6) - 6], [x1, ceil(x1) - 6]], BLUE, 2.2)}`
       + `${pl(g, [[vb + 8, H - 210], [vb + 8, H + 2], [xin + 14, H + 2], [xin + 14, H + 200]], BLUE, 1.2, '4 2')}${pl(g, [[xin + 14, zK - 220], [xin + 14, ceil(xin + 14) - 14], [xin + 220, ceil(xin + 220) - 14]], BLUE, 1.2, '4 2')}`
