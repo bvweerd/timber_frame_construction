@@ -5,7 +5,10 @@ deliberately does not do is in [known-limits.md](known-limits.md).
 
 ## 1. To build
 
-Nothing planned at the moment.
+- Permit section (A-03) where the cut runs through a narrower part of the house: the room height is measured under the eaves beside the wall
+  instead of in the room, and the ground line stops between that part and the widest wall.
+- Shed, sheet A-01: the door leaf and its swing are cut off at the edge of the plan. The sheets test looks at texts only; with the shed and the
+  parts under the ground of a basement house sorted out it can look at lines too.
 
 ## 2. Structure and variants: waits for the engineer
 

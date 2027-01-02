@@ -282,7 +282,11 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   if (!H) return '';
   const { F, c } = sectionPlace(model, prj.building.roof.ridge ?? 'x'), zg = groundZ(L), id = 'ps';
   const polys = [...model.parts, ...(model.shapes ?? []).filter((d) => !d.hardware && d.layer !== 'existing')].map((d) => cut(d, F, c)).filter((p) => p.length);
-  const [x0, z0, x1, z1] = bbox(polys), pad = 95, W = (x1 - x0) * s + 2 * pad + 90 + (H.setbacks.length ? 70 : 0), top = 45, Hh = (z1 - Math.min(z0, zg)) * s + top + 60 + 13 * H.setbacks.length;
+  // the whole house fits, also where the cut runs through a lower or narrower part of it; at the top also the 45° planes
+  // of the building heights, which reach 900 above the facade
+  const [xa, z0, xb, zTop] = bbox(polys), x0 = Math.min(xa, H.a), x1 = Math.max(xb, H.b);
+  const z1 = Math.max(zTop, H.ground.z + H.ridge, H.at + 900, ...H.setbacks.flatMap((q) => [zg + q.ground + 900, zg + q.upper + 900])), pad = 95, W = (x1 - x0) * s + 2 * pad + 90 + (H.setbacks.length ? 70 : 0), top = 45;
+  const zLow = Math.min(z0, zg, H.ground.z), Hh = (z1 - zLow) * s + top + 60 + 13 * H.setbacks.length;
   const X = (x) => pad + (x - x0) * s, Z = (z) => top + (z1 - z) * s, P = (p) => `${X(p[0]).toFixed(1)},${Z(p[1]).toFixed(1)}`;
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}" class="permit-section" data-s="${s}" font-family="sans-serif" font-size="11">`];
   out.push(`<text x="12" y="18" font-size="14" font-weight="bold">${esc(t('Section A–A'))}</text>`, sectionCut(model, F, c, P, id));
@@ -308,7 +312,7 @@ export function permitSection(model, prj, t = (x) => x, { s = 0.08, rule = HEIGH
   for (const [v, x, , sg] of sbLines) out.push(`<line x1="${X(x - sg * 900).toFixed(1)}" y1="${Z(zg + v - 900).toFixed(1)}" x2="${X(x + sg * 900).toFixed(1)}" y2="${Z(zg + v + 900).toFixed(1)}" stroke="#000" stroke-width="0.5" stroke-dasharray="5 3"/>`);
   const st = (L.storeys ?? []).slice(1).map((q) => [L.zF + q.z, `${t('upper floor')} ${levelText(L.zF + q.z, L, prj.site)}`]);
   out.push(...levelMarks([...(L.ground && H.ground.from !== 'road' ? [[zm, `${t('mean ground')} ${levelText(zm, L, prj.site)}`]] : L.ground ? [] : [[zg, `${t('ground')} ${levelText(zg, L, prj.site)}`]]), ...(H.ground.from === 'road' && Math.abs(zm - zg) > 5 ? [[zm, `${t('mean level of the road')} ${levelText(zm, L, prj.site)}`]] : []), [L.zF, `${t('floor (FG)')} ${levelText(L.zF, L, prj.site)}`], ...st, [H.at, `${t('building height')} ${levelText(H.at, L, prj.site)}`], ...sbMark, [zr, `${t('ridge')} ${levelText(zr, L, prj.site)}`]], Z, X(x1) + 16).map((x) => x.replace('font-size="10"', 'font-size="9"')));
-  out.push(dimH(X(H.a), X(H.b), Z(Math.min(z0, zg)) + 22, Math.round(H.b - H.a)));
+  out.push(dimH(X(H.a), X(H.b), Z(zLow) + 22, Math.round(H.b - H.a)));
   const G = H.ground, why = G.from === 'road' ? fill(t('Heights from the mean level of the road: the house is {d} m from it, under 6 m (PBF 1 kap. 3 §).'), { d: metres(G.d, 1) })
     : G.unknown ? fill(t('{d} m to the road, under 6 m: heights count from its mean level (PBF 1 kap. 3 §); enter the plot levels – drawn from the new ground.'), { d: metres(G.d, 1) })
       : L.ground ? t('Heights from the mean level of the finished ground beside the house, along its walls (PBF 1 kap. 3 §).') : t('Heights from the mean level of the new ground, level against the house (PBF 1 kap. 3 §).');

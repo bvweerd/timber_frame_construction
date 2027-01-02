@@ -121,7 +121,13 @@ export function roofFramingPlan(model, t = (x) => x, { s = 0.05, floor = false }
       const [[ax, ay], [bx, by]] = bm.line, along = Math.abs(bx - ax) > Math.abs(by - ay);
       // a beam that runs up the drawing: its name along it, left of the line (clear of the beams beside it)
       if (along) out.push(tag(X((ax + bx) / 2), Y((ay + by) / 2) - 9, label));
-      else { const tx = X((ax + bx) / 2) - 6, ty = (Y(bm.sup[0][1]) + Y(bm.sup[1][1])) / 2; out.push(`<g transform="rotate(-90 ${tx.toFixed(1)} ${ty.toFixed(1)})">${tag(tx, ty, label)}</g>`); }
+      else {
+        // beside the first span with room for it, clear of the marks of the posts; else whole beside the beam
+        const half = label.length * 2.6, spans = bm.sup.slice(1).map(([, y], i) => [Y(bm.sup[i][1]), Y(y)]), [y0, y1] = spans.find(([a, b]) => Math.abs(b - a) > 2 * half) ?? spans[0];
+        const mid = (y0 + y1) / 2, lo = Math.min(Y(ay), Y(by)) + half, hi = Math.max(Y(ay), Y(by)) - half;
+        const tx = X((ax + bx) / 2) - 6, ty = lo < hi ? Math.min(hi, Math.max(lo, mid)) : (lo + hi) / 2;
+        out.push(`<g transform="rotate(-90 ${tx.toFixed(1)} ${ty.toFixed(1)})">${tag(tx, ty, label)}</g>`);
+      }
       bm.sup.forEach(([x, y], i) => {
         out.push(along ? `<line x1="${X(x)}" y1="${Y(y) + off - 3}" x2="${X(x)}" y2="${Y(y) + off + 3}" stroke="#333"/>` : `<line x1="${X(x) + off - 3}" y1="${Y(y)}" x2="${X(x) + off + 3}" y2="${Y(y)}" stroke="#333"/>`);
         if (i) { const [px, py] = bm.sup[i - 1]; out.push(tag(along ? (X(x) + X(px)) / 2 : X(x) + off + 4, along ? Y(y) + off + 11 : (Y(y) + Y(py)) / 2 + 3, `${bm.spans[i - 1]}`, along ? 'middle' : 'start')); }

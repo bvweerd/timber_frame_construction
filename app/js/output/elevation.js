@@ -158,7 +158,8 @@ function roofLabels(out, L, items, X, Z, t) {
   const box = (x) => bbox([x.poly]);
   const label = (px, pz, tx, tz, text, anchor) => leader(out, px, pz, tx, tz, text, anchor);
   const beam = items.find((x) => x.d.role === ROLE.ridgeBeam);
-  if (beam) { const [, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Z(d) - 24, tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
+  // (above the level of the ridge, which stands at the right)
+  if (beam) { const [, b, c, d] = box(beam); label(X(c), Z((b + d) / 2), X(c) + 60, Math.min(Z(d) - 24, Z(L.zRidge) - 18), tv('Ridge beam limträ {sec} {cls}', { sec: sec(f.beam.section), cls: f.beam.cls }), 'start'); }
   // a rafter of the left slope: from its middle up and out over the roof
   const rafters = items.filter((x) => x.d.role === ROLE.rafter).map((x) => ({ x, b: box(x) })).sort((p, q) => p.b[0] - q.b[0]);
   const r = rafters[0];
@@ -187,7 +188,7 @@ export function sectionDrawing(model, t = (x) => x, { s = 0.06, ridge = 'x', not
   if (detail) for (const d of things.filter((x) => x.hardware || x.role === ROLE.collar)) { const q = project(d, F); if (q.poly.length && Math.abs(q.mid - c) < (d.hardware ? 60 : 120) && keep(q)) cuts.push({ d, poly: q.poly }); }
   const beyond = things.filter((d) => !SKIP(d) && !detail).map((d) => ({ d, ...project(d, F) })).filter((x) => keep(x) && x.near < c).sort((a, b) => a.mid - b.mid);
   if (!cuts.length) return '';
-  const [x0, z0, x1, z1] = bbox([...cuts, ...beyond].map((x) => x.poly));
+  const [x0, z0, x1, zTop] = bbox([...cuts, ...beyond].map((x) => x.poly)), z1 = Math.max(zTop, L.zRidge ?? zTop);      // the level of the ridge, also over a lower part
   // below the drawing: the ground or the lowest part (a footing under the ground), then the notes
   const pad = 70, zg = L.groundZ, zb = detail ? z0 : Math.min(zg, z0), noteW = 0;
   const padL = tie ? pad + 170 : pad;              // a rafter pair: its labels left of the eaves

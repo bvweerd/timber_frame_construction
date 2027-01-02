@@ -1,13 +1,17 @@
 // The sheets as paper: no figure under 1.8 mm on A3, no text outside its view, and the dimensions one sets out by – interior
 // walls, pads, inner corners, trusses of a wing – are on the plans.
 import fs from 'node:fs';
-import { cat, rules, project, run, monoRafterHouse } from './shared.mjs';
-import { steppedTieHouse } from '../lib.mjs';
+import { cat, rules, project, run, rng, monoRafterHouse } from './shared.mjs';
+import { footPostBungalow, gableDormerHouse, purlinHouse, steppedTieHouse } from '../lib.mjs';
+import { roomForTexts } from '../../app/js/output/svgkit.js';
 import { drawingSet } from '../../app/js/output/sheets.js';
 import { roofFramingPlan } from '../../app/js/output/framingplan.js';
 import { slabPlan } from '../../app/js/output/slabplan.js';
 import { planDrawing } from '../../app/js/output/plandrawing.js';
 import { basementPlan } from '../../app/js/output/basementdrawing.js';
+import { permitSection } from '../../app/js/output/permitviews.js';
+import { sectionDrawing } from '../../app/js/output/elevation.js';
+import { randomHouse } from '../../app/js/import/generate.js';
 import { detailDrawings } from '../../app/js/output/details.js';
 import { stairSide } from '../../app/js/output/stairdrawing.js';
 import { spread } from '../../app/js/output/settingout.js';
@@ -77,6 +81,54 @@ export const checks = [
         if (px < 3.99) fail(`${n}: the notes of detail ${d.id} are ${(10 / px).toFixed(1)} mm high at 1:${k}`);
       }
     }
+  }],
+  ['a view makes room for names that run over its edges, also turned and in a moved group; nothing else moves', (fail) => {
+    const view = (/** @type {string} */ x) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" data-s="0.1" font-size="10">${x}</svg>`, box = (/** @type {string} */ x) => /viewBox="0 0 (\S+) (\S+)"/.exec(x)?.slice(1).map(Number) ?? [];
+    const calm = view('<text x="20" y="40">ab</text>');
+    if (roomForTexts(calm, 50) !== calm) fail('a view with its texts inside is changed');
+    const right = roomForTexts(view('<text x="90" y="40">a long name</text>'), 50), left = roomForTexts(view('<text x="10" y="40" text-anchor="end">a long name</text>'), 50);
+    if (!(box(right)[0] > 140) || !right.includes('translate(0.0 0.0)') || box(right)[1] !== 80) fail(`no room at the right: ${right}`);
+    if (!(box(left)[0] > 140) || !/translate\([1-9]/.test(left)) fail(`no room at the left: ${left}`);
+    const turned = roomForTexts(view('<g transform="translate(0 10)"><text transform="translate(50 60) rotate(-90)" text-anchor="end">a long name</text></g>'), 50);
+    if (!(box(turned)[1] > 120) || box(turned)[0] !== 100) fail(`no room under a turned name: ${turned}`);
+    if (roomForTexts(right, 50) !== right) fail('a view that has its room grows again');
+  }],
+  ['names stay inside their views in Dutch and Swedish too: a rafter pair, dormers, purlins of planks, a basement, a steep section', (fail) => {
+    const solid = () => { const p = project.annex(); Object.assign(p.building.roof, { structure: 'ridge_beam', purlins: 1, purlinMaterial: 'solid' }); p.building.sheathing = 'osb'; return p; };
+    for (const lang of ['nl', 'sv']) {
+      const d = JSON.parse(fs.readFileSync(new URL(`../../app/i18n/${lang}.json`, import.meta.url), 'utf8')), t = (/** @type {string} */ k) => d[k] ?? k;
+      for (const [n, f] of /** @type {[string, () => any][]} */ ([['storeyAndHalfTie', project.storeyAndHalfTie], ['a gable dormer', gableDormerHouse], ['purlins of planks', solid], ['stub posts', footPostBungalow], ['basementHouse', project.basementHouse]])) sheetsOf(`${n} (${lang})`, f, t, fail);
+    }
+  }],
+  ['a section through a lower or narrower part of the house, or with the road far under it, holds every line and the ridge; a purlin keeps its name', (fail) => {
+    // lines and polylines outside a turned or moved group, in the coordinates of the view
+    const inside = (/** @type {string} */ name, /** @type {string} */ whole) => {
+      const svg = whole.replace(/<defs>[^]*?<\/defs>|<pattern[^]*?<\/pattern>/g, '');
+      const [w, h] = /viewBox="0 0 (\S+) (\S+)"/.exec(svg)?.slice(1).map(Number) ?? [0, 0];
+      const pts = [...[...svg.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].flatMap((m) => [[+m[1], +m[2]], [+m[3], +m[4]]]), ...[...svg.matchAll(/<polyline points="([^"]+)"/g)].flatMap((m) => m[1].split(' ').map((p) => p.split(',').map(Number)))];
+      const out = pts.filter(([x, y]) => !(x > -1 && y > 20 && x < w + 1 && y < h + 1));
+      if (!pts.length || out.length) fail(`${name}: ${out.length} of ${pts.length} points outside ${w} × ${h} or through the title: ${out[0]}`);
+    };
+    let narrower = 0;
+    for (const n of [1, 2, 4, 5, 6]) for (const roof of [{ shape: 'mono', pitch: 12, ridge: 'y' }, { structure: 'rafter_tie' }]) {
+      const p = randomHouse(rng(n)); Object.assign(p.building.roof, roof);
+      const M = run(p, cat, rules).model, name = `house ${n}, ${roof.shape ?? roof.structure}`, view = permitSection(M, p), top = Math.max(...[...view.matchAll(/<polygon points="([^"]+)"/g)].flatMap((m) => m[1].split(' ').map((q) => -Number(q.split(',')[1]))));
+      if (-top > 60) narrower++;
+      inside(`${name}, permit section`, view); inside(`${name}, section`, sectionDrawing(M, (x) => x, { ridge: p.building.roof.ridge })); if (roof.structure) inside(`${name}, rafter pair`, sectionDrawing(M, (x) => x, { ridge: p.building.roof.ridge, detail: true }));
+    }
+    if (!narrower) fail('no generated house has its cut through a lower part: the check sees nothing');
+    const low = project.referenceHouse(); Object.assign(low.site, { floorLevel: 131.2, road: 'bottom', plot: { width: 16000, depth: 20000, x: 2000, y: 0, levels: { sw: 129.1, se: 129.4, nw: 131, ne: 131 } } });
+    const S = permitSection(run(low, cat, rules).model, low), dim = Math.max(...[...S.matchAll(/<line [^>]*y2="([^"]+)"/g)].map((m) => +m[1])), note = Math.min(...[...S.matchAll(/<text x="12" y="([^"]+)" font-size="10"/g)].map((m) => +m[1]));
+    if (!/mean level of the road/.test(S) || !(dim < note - 8)) fail(`a low road: lines down to ${dim}, the notes start at ${note}`);
+    // purlin B stands on posts on a wall along it, its first span is 600: the name keeps beside the purlin
+    const two = purlinHouse(2); two.building.walls.find((w) => w.id === 'i2').loadBearing = true;
+    // the name of the ridge beam stands above the level of the ridge, not on it
+    const cutTwo = sectionDrawing(run(two, cat, rules).model), yOf = (/** @type {RegExp} */ re) => +(/ y="([^"]+)"/.exec([...cutTwo.matchAll(/<text[^>]*>[^<]*/g)].map((m) => m[0]).filter((x) => re.test(x))[0] ?? '')?.[1] ?? NaN), levelsAt = [...cutTwo.matchAll(/<text[^>]* y="([^"]+)"[^>]*>\+/g)].map((m) => +m[1]);
+    if (!(Math.min(...levelsAt) - yOf(/>Ridge beam/) >= 12)) fail(`the ridge beam's name at ${yOf(/>Ridge beam/)}, the level of the ridge at ${Math.min(...levelsAt)}`);
+    const D = JSON.parse(fs.readFileSync(new URL('../../app/i18n/nl.json', import.meta.url), 'utf8')), plan = roofFramingPlan(run(two, cat, rules).model, (k) => D[k] ?? k);
+    const names = [...plan.matchAll(/rotate\(-90 [\d.]+ ([\d.]+)\)">[^]*?<text[^>]*>(Gording [^<]+)</g)], slab = /<(?:rect|polygon)[^>]*>/.exec(plan)?.[0] ?? '', y = slab.includes('points') ? [.../points="([^"]+)"/.exec(slab)[1].matchAll(/,([\d.]+)/g)].map((m) => +m[1]) : [+/ y="([\d.]+)"/.exec(slab)[1], +/ y="([\d.]+)"/.exec(slab)[1] + +/height="([\d.]+)"/.exec(slab)[1]];
+    if (names.length < 4) fail(`${names.length} names of purlins up the drawing`);
+    for (const [, at, name] of names) if (+at + name.length * 2.5 > Math.max(...y) + 1 || +at - name.length * 2.5 < Math.min(...y) - 1) fail(`"${name}" at ${at} runs past the roof (${Math.min(...y)}..${Math.max(...y)})`);
   }],
   ['interior walls, pads and inner corners are set out from one corner', (fail) => {
     for (const n of ['referenceHouse', 'lGableHouse', 'crawlHouse', 'twoStorey', 'storeyAndHalfTie']) {
