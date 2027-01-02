@@ -3,6 +3,7 @@
 // run per turn, when there is no worker.
 import { run } from '../analysis/index.js';
 import { brief } from '../analysis/brief.js';
+import { READY_MS } from './runner.js';
 
 export class Trial {
   /** @param {{ timber: any, fasteners: any, materials: any, rules: any, cat: any }} data */
@@ -41,13 +42,14 @@ export class Trial {
     try {
       const { timber, fasteners, materials, rules } = this.data, w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), me = { w, busy: 0 };
       w.postMessage({ init: { timber, fasteners, materials, rules } });
-      w.onmessage = (e) => { const x = this.waiting.get(e.data.id); this.waiting.delete(e.data.id); me.busy--; if (e.data.error) x?.reject(new Error(e.data.error)); else x?.resolve(e.data.res); };
-      w.onerror = () => {                       // a browser without module workers: the page takes over what was asked
-        if (this.failed) return;
+      w.onmessage = (e) => { if (e.data.ready) { clearTimeout(silent); return; } const x = this.waiting.get(e.data.id); this.waiting.delete(e.data.id); me.busy--; if (e.data.error) x?.reject(new Error(e.data.error)); else x?.resolve(e.data.res); };
+      const giveUp = () => {                    // a browser without module workers, or one that never loads: the page takes over what was asked
+        clearTimeout(silent); if (this.failed) return;
         this.failed = true; for (const x of this.pool) x.w.terminate(); this.pool = [];
         const left = [...this.waiting.values()]; this.waiting.clear();
         for (const x of left) this.here(x.project).then(x.resolve, x.reject);
       };
+      const silent = setTimeout(giveUp, READY_MS); w.onerror = giveUp;
       this.pool.push(me);
     } catch { this.failed = true; }
   }

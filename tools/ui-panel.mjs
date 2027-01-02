@@ -340,6 +340,11 @@ const TESTS = [
     await a.page.locator('.views').screenshot({ path: path.join(out, 'show-inside.png') });
     await a.page.getByRole('button', { name: 'Show the whole house' }).click(); ok(!(await eye()).cut, 'the cut stays');
   }, { template: 'house' }],
+  ['a worker that never loads: the page calculates itself', async (a) => {
+    await a.page.route('**/js/ui/worker.js', () => {});   // no answer and no error
+    await a.page.goto(`${url}?template=garage`); await a.idle();
+    ok(/ 0 errors/.test(await a.page.locator('#status').textContent() ?? ''), 'no result');
+  }, { template: 'garage' }],
   ['a project that cannot be read is kept, and a full browser says so until there is room', async (a) => {
     // a variant of a newer version: said, and not saved over
     const id = await a.page.evaluate(() => { const k = String(sessionStorage.getItem('tfc-open')), d = JSON.parse(String(localStorage.getItem(`tfc-variant:${k}`))); d.project.version = 99; localStorage.setItem(`tfc-variant:${k}`, JSON.stringify(d)); return k; });

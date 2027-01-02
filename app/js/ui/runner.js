@@ -4,6 +4,9 @@
 // clone) costs 0.2 to 0.35 s, half of it in the worker.
 import { run } from '../analysis/index.js';
 
+/** So long a worker may take to load (ms): its request can get lost without an error, and then nothing would ever come. */
+export const READY_MS = 15000;
+
 /** @param {boolean} wanted in a worker @param {{ timber: any, fasteners: any, materials: any, rules: any }} data @param {any} cat the catalogue
  * @returns {(p: any) => Promise<any>} the result of a project; null as the error: the worker failed, ask again */
 export function runner(wanted, { timber, fasteners, materials, rules }, cat) {
@@ -21,17 +24,21 @@ export function runner(wanted, { timber, fasteners, materials, rules }, cat) {
   let useWorker = !!worker;
   if (worker) {
     worker.onmessage = (e) => {
+      if (e.data.ready) { clearTimeout(silent); return; }
       const w = waiting.get(e.data.id); waiting.delete(e.data.id);
       if (!w) return;
       if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.res);
     };
     // a worker that cannot load (an old browser, a module that fails): run on the page from now on
-    worker.onerror = (e) => {
-      console.warn('The pipeline worker failed; running on the page', e.message);
+    const giveUp = (/** @type {string} */ why) => {
+      if (!useWorker) return;
+      clearTimeout(silent); console.warn('The pipeline worker failed; running on the page', why);
       useWorker = false; worker.terminate();
       for (const [, w] of waiting) w.reject(null);   // update() runs them again on the page
       waiting.clear();
     };
+    const silent = setTimeout(() => giveUp('it did not load in time'), READY_MS);
+    worker.onerror = (e) => giveUp(e.message);
   }
   let seq = 0;
   /** @returns {Promise<any>} */

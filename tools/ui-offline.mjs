@@ -48,7 +48,8 @@ context.on('weberror', (e) => errors.push(String(e.error().stack)));
 let asked = '', refuse = false;
 page.on('dialog', (d) => { if (d.type() !== 'prompt') asked = d.message(); (refuse && d.type() === 'confirm' ? d.dismiss() : d.accept()).catch(() => {}); });
 
-const idle = (p = page) => p.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { polling: 100 });
+const idle = (p = page) => p.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { polling: 100 })
+  .catch(async (e) => { throw new Error(`${e.message} ${JSON.stringify(await Promise.race([p.evaluate(() => ({ url: location.href, ready: document.readyState, status: document.querySelector('#status')?.textContent, busy: document.body?.dataset.busy, controlled: !!navigator.serviceWorker.controller })), new Promise((r) => { setTimeout(() => r('the page does not answer'), 5000); })]).catch(String))}`); });
 const open = async (query = '', p = page) => { await p.goto(`${url}?offline=1${query}`); await idle(p); };
 // Chromium can lose a load that comes in the second in which one worker replaces the other; a user reloads again, and so does this, once
 let lost = 0;
