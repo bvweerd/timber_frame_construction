@@ -107,10 +107,10 @@ const STEPS = [
     await page.goto('about:blank'); await internet(true);
   }],
   ['other sites do not go through the worker', async () => {
-    await context.route('https://www.googleapis.com/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'google' }));
+    await context.route('https://cdn.jsdelivr.net/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'elsewhere' }));
     await open('&lang=en');
-    const [r, text] = await Promise.all([page.waitForResponse(/googleapis/), page.evaluate(() => fetch('https://www.googleapis.com/x', { cache: 'no-store' }).then((x) => x.text()))]);
-    ok(text === 'google' && !r.fromServiceWorker(), 'Google went through the worker');
+    const [r, text] = await Promise.all([page.waitForResponse(/jsdelivr/), page.evaluate(() => fetch('https://cdn.jsdelivr.net/npm/x', { cache: 'no-store' }).then((x) => x.text()))]);
+    ok(text === 'elsewhere' && !r.fromServiceWorker(), 'another site went through the worker');
     ok(!(await page.evaluate(async () => { for (const n of await caches.keys()) for (const q of await (await caches.open(n)).keys()) if (!q.url.startsWith(location.origin)) return q.url; return ''; })), 'something of another site is kept');
   }],
   ['a new version: an open page keeps its own files, also for a worker it starts later; the next load is new', async () => {

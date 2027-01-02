@@ -99,7 +99,7 @@ test('two plans beside each other, also after loading the page again', async ({ 
   await a.change(15); await a.state('saved'); await expect.poll(async () => value(await plan())).toBe(15 + BASE); expect(value(await plan('anna', file('Second')))).not.toBe(15 + BASE);
 });
 test('languages, 3D, comparing variants and the drawing set work inside Nextcloud', async ({ device }) => {
-  const a = await begin(device); await expect(a.app.locator('#view3d canvas')).toBeVisible(); await expect(a.app.locator('#drive')).toBeHidden();
+  const a = await begin(device); await expect(a.app.locator('#view3d canvas')).toBeVisible();
   await a.app.locator('#variant-copy').click(); await expect(a.name).toHaveValue('My plan (2)'); await a.state('saved'); await expect.poll(async () => (await plan('anna', file('My plan (2)')))?.name).toBe('My plan (2)');
   await a.app.locator('#variant-compare').click(); await expect(a.app.locator('table.compare')).toBeVisible(); await expect(a.app.locator('#tab-compare')).toContainText('Every variant is a file in Nextcloud'); // from a worker
   a.page.once('dialog', (d) => { expect(d.message()).toContain('Its file stays in Nextcloud'); d.accept(); });

@@ -1,20 +1,19 @@
 // The service worker of the app on its own site: after the first visit it works without internet (docs/architecture.md, Offline).
 // Every page keeps the version it started with. A new version is fetched as a whole beside the old one, every file checked against
-// its hash, and is what the next page gets. Only files of this site under app/, rules/ and catalog/ are answered here; Google,
-// jsDelivr and everything else go to the network as if this worker were not there. It never touches localStorage.
+// its hash, and is what the next page gets. Only files of this site under app/, rules/ and catalog/ are answered here; jsDelivr
+// and everything else go to the network as if this worker were not there. It never touches localStorage.
 // To switch it off for everybody: copy tools/sw-off.js over this file.
 const FILES = {
   // files: made by tools/offline.mjs
   'app/app.webmanifest': '0792621cef7f102f9b68',
-  'app/css/app.css': '8d34c4555bc9450d07e9',
-  'app/drive.json': 'dcb89dea56bbce8485f3',
-  'app/i18n/nl.json': 'ba99a19abb70c8f344dd',
-  'app/i18n/sv.json': 'a2c0a1d7846b0d2b7e83',
+  'app/css/app.css': '0fa7ad422946eb569d96',
+  'app/i18n/nl.json': 'de39352737495b9e9611',
+  'app/i18n/sv.json': '04ca362da4e37e6592bd',
   'app/icons/192.png': 'a50ae44a4c64c59627df',
   'app/icons/512.png': 'ffd5accfa6f88ea01e0d',
   'app/icons/apple-180.png': '10c00e6c1c6e11fe2c50',
   'app/icons/maskable-512.png': '4a2261754372beb1cebb',
-  'app/index.html': '26f6dcbf132e9a0ad6b2',
+  'app/index.html': '839d5cedaf5695461f7d',
   'app/js/analysis/brief.js': 'c14921177322abc547c0',
   'app/js/analysis/budget.js': 'd6aedde5ff3e0c6850eb',
   'app/js/analysis/carbon.js': '1b7961bd09149a3ba47b',
@@ -316,11 +315,9 @@ const FILES = {
   'app/js/ui/cloudmenu.js': '0162b703e2a90d40225b',
   'app/js/ui/cloudsync.js': '07db28ba288232e3a295',
   'app/js/ui/common/direct.js': '562e966ad2f9f7793af6',
-  'app/js/ui/common/icons.js': '7271ad0ddb1499c39ec9',
+  'app/js/ui/common/icons.js': '8d9f8adbbfcab269cce5',
   'app/js/ui/common/onplan.js': 'cae1483712ae2361c063',
   'app/js/ui/common/shell.js': '64f29065042a5dc9b87e',
-  'app/js/ui/drive.js': '9292b689c1390c39db40',
-  'app/js/ui/drivemenu.js': '6d8508842fc6c6090fc0',
   'app/js/ui/fields.js': '3318930c6b4dc552e1c4',
   'app/js/ui/files.js': '02a0ab102afeaa9503b3',
   'app/js/ui/fixer.js': '06f29b69f2136ca0807d',
@@ -330,7 +327,7 @@ const FILES = {
   'app/js/ui/host.js': 'ada3de57a1cf609d281b',
   'app/js/ui/i18n.js': 'b9a41f0e066e0fc115bf',
   'app/js/ui/importer.js': 'a794cfb09b81a425fc83',
-  'app/js/ui/main.js': 'c13841cb8777f968a8fc',
+  'app/js/ui/main.js': '014d834e266fd5d96396',
   'app/js/ui/objectpanel.js': '959c590ed076cd772eb2',
   'app/js/ui/offline.js': 'b2eacae27fedc11a4d29',
   'app/js/ui/panel.js': '9a1af4fc35d7f1dc573f',

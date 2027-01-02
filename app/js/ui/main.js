@@ -17,7 +17,6 @@ import { attachFraming } from './framing.js';
 import { planDrawing } from '../output/plandrawing.js';
 import { carportPlan, carportRow, carportSection } from '../output/carportdrawing.js';
 import { PlanEditor } from './planeditor.js';
-import { driveMenu } from './drivemenu.js';
 import { drawingSet } from '../output/sheets.js';
 import { permitMissing } from '../output/permitset.js';
 import { t, tm, setLanguage, chooseLanguage, translateDom, LANGUAGES } from './i18n.js';
@@ -362,9 +361,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); restore(undo, redo); }
   if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); restore(redo, undo); }
 });
-// Google Drive, when this site has its keys (app/drive.json)
-if (!host) driveMenu({ $, t, variant: () => store.id, own, keep, project: () => project, open: (p) => newVariant(normalise(p)),
-  replace: (p) => { change(); project = normalise(p); if (!find(project, panel.sel)) select(null); panel.render(); update(); } }).catch((e) => console.warn('Google Drive', e));
 $('#share').addEventListener('click', async () => {
   const url = `${host?.share ?? location.origin + location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify(project))))}`;
   try { await navigator.clipboard.writeText(url); page.say(t('Link copied to the clipboard.')); } catch { prompt(t('Copy this link'), url); }

@@ -10,7 +10,7 @@ import { referenceHouse } from '../app/js/core/project.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ID = 'timber_frame_construction';
 const DIST = path.join(ROOT, 'dist'), OUT = path.join(DIST, ID);
 const all = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((f) => path.join(dir, String(f))).filter((f) => fs.statSync(path.join(ROOT, f)).isFile()).sort();
-const files = ['nextcloud', 'app', 'rules', 'catalog'].flatMap(all).filter((f) => !/^app.(drive\.json|sw\.js|app\.webmanifest|icons.*)$/.test(f)); // inside Nextcloud no Google Drive, and no app of its own
+const files = ['nextcloud', 'app', 'rules', 'catalog'].flatMap(all).filter((f) => !/^app.(sw\.js|app\.webmanifest|icons.*)$/.test(f)); // inside Nextcloud no app of its own
 const version = files.reduce((h, f) => h.update(f).update(fs.readFileSync(path.join(ROOT, f))), createHash('sha256')).digest('hex').slice(0, 12);
 const WEB = path.join(OUT, 'web', version), put = (to, data) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, data); };
 

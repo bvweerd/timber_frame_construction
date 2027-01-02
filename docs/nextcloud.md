@@ -37,7 +37,7 @@ An existing plan comes along with *Open* and a file saved on the public site.
 - **Without a network** work goes on in the browser and is saved later. Logging out of Nextcloud empties the browser's storage, so
   wait for *Saved* first.
 - **Variants** are files beside each other. *Delete* in the Compare tab takes a variant off the list of this browser; its file stays.
-- The house one starts with is no file until it is changed. The Google Drive menu is not there: the files are in Nextcloud.
+- The house one starts with is no file until it is changed.
 - **Older versions, trash and sharing** are those of Files.
 - **Share link** makes a link that holds the whole plan and opens on the public site, so the other needs no account.
 - **Other sites**: only the import of a drawing fetches something, pdf.js and the text recognition from cdn.jsdelivr.net, as on the public
