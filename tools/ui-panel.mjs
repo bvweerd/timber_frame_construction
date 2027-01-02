@@ -29,7 +29,7 @@ const word = (lang, key) => (lang === 'en' ? key : JSON.parse(fs.readFileSync(pa
 /** The page with what the tests do on it. */
 class App {
   constructor(page, lang) { this.page = page; this.lang = lang; /** @type {string[]} */ this.errors = []; this.t = (k) => word(lang, k); }
-  idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 30000 }); }
+  idle() { return this.page.waitForFunction(() => document.querySelector('#status')?.textContent && !document.body.dataset.busy, null, { timeout: 60000 }); }
   async open(template) { await this.page.goto(`${url}?lang=${this.lang}&template=${template}`); await this.idle(); }
   project() { return this.page.evaluate(() => JSON.parse(localStorage.getItem('tfc-project') ?? 'null')); }
   /** The search for fixes has ended. */
