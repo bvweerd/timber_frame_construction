@@ -236,7 +236,7 @@ const FILES = {
   'app/js/import/electrical.js': '019d4198f0ce123e9e39',
   'app/js/import/generate.js': '535373b2e73ec3cf5ee7',
   'app/js/import/geom2d.js': '2a05255e983c4f91a4b2',
-  'app/js/import/rooms.js': '6907f86f7a6405d9d1d5',
+  'app/js/import/rooms.js': '2c9395ca648182529f46',
   'app/js/output/basementdrawing.js': 'dada39badb7025da0a56',
   'app/js/output/buildupdrawing.js': 'a626f058a30c8dd918ab',
   'app/js/output/carbontable.js': 'e50cd59a04a253943d8d',

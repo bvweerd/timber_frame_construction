@@ -20,7 +20,7 @@ const houses = () => /** @type {[string, () => any][]} */ ([...templates,
 const STARTS = { setting_out: 'foundation', cellar_noggins: 'frame', footing: 'foundation', crawl_noggins: 'frame', shed_pads: 'foundation', floor: 'frame', wind_bracing: 'roof', gutter: 'shell', loft: 'inside', finishing: 'finish' };
 const stageOf = new Map(); let now = 'foundation'; for (const id of STEP_ORDER) stageOf.set(id, now = STARTS[id] ?? now);
 
-const ROOF = ['lean_roof', 'weathertight'], INSIDE = ['insulation', 'ceiling', 'inside', 'service', 'interior_walls', 'ceiling_boards', 'finishing'], SLAB = ['edge', 'basement_floor', 'reinforcement'], FOOT = ['basement_footing', 'footing', 'excavation', 'around_edge', 'basement_outside'], FRAME = ['posts', 'beams', 'stud_ends', 'walls', 'floor_beam', 'upper_floor', 'joint_floor'];
+const ROOF = ['lean_roof', 'weathertight'], INSIDE = ['insulation', 'ceiling', 'inside', 'service', 'interior_walls', 'ceiling_boards', 'finishing'], FOOT = ['basement_footing', 'footing', 'excavation', 'around_edge', 'basement_outside'];
 const WOOL = /mineral wool|stone wool|sound insulation/;
 /** What is done with a line: [ids, the steps that may use it, what one of them says (null: nails, glue and brackets go with what they fix)]. */
 const USES = /** @type {[RegExp, string[], RegExp | null][]} */ ([

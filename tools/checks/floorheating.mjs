@@ -5,7 +5,7 @@ import { cat, rules, project, run, rng } from './shared.mjs';
 import { randomHouse } from '../../app/js/import/generate.js';
 import { addStorey } from '../../app/js/core/planedit.js';
 import { hasKitchen } from '../../app/js/core/furnish.js';
-import { crossings, lengthOf, meets, wallBox } from '../../app/js/generate/house/heatinglayout.js';
+import { crossings, lengthOf, meets } from '../../app/js/generate/house/heatinglayout.js';
 
 const FH = rules.physics.floor_heating, HOUSES = ['referenceHouse', 'twoStorey', 'crawlHouse', 'bungalowTorsby', 'storeyAndHalf', 'storeyAndHalfTie', 'storeyAndHalfPurlins'];
 const heated = (p, F = {}) => { p.building.floorHeating = { ground: true, upper: true, covering: 'wood', ...F }; return p; };
