@@ -5,7 +5,7 @@ updates:
     schedule: {interval: monthly}
     groups:
       tools: {patterns: ["*"], exclude-patterns: [three, js-yaml]}   # these two are also copied to app/vendor;
-      # three 0.185.1 is the last one that ships minified files, later ones double the download
+      # three with npm run vendor, which minifies it
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
