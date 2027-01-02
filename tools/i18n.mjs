@@ -145,7 +145,7 @@ for (const lang of ['sv', 'nl']) {
   setLanguage(lang, dict); for (const x of made) tm(x);
   const inside = [...sourcesOf(unknownParts(), engine).keys()].filter((k) => !dict[k] && !NAMES.test(k));
   const half = [...goods].filter((k) => { if (dict[k] || !/\p{L}{3}/u.test(k)) return false; setLanguage(lang, dict); return tm(k) === k || unknownParts().length > 0; });
-  const miss = [...new Set([...all.filter((k) => !dict[k]), ...inside, ...half])];
+  const miss = [...new Set([...all.filter((k) => !dict[k] && !NAMES.test(k)), ...inside, ...half])];
   const extra = Object.keys(dict).filter((k) => !k.startsWith('//') && !keys.has(k) && !goods.has(k));
   const ph = Object.entries(dict).filter(([k, v]) => !k.startsWith('//') && v && [...k.matchAll(/\{\w+\}/g)].some((m) => !v.includes(m[0])));
   console.log(`${lang}: ${all.length} texts · ${miss.length} missing · ${extra.length} unused · ${ph.length} with lost placeholders`);
