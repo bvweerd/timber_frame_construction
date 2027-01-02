@@ -5,7 +5,7 @@
   "description": "Online design tool for timber frame buildings (Sweden)",
   "scripts": {
     "lint": "eslint .",
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "common": "node tools/common.mjs",
     "check": "node tools/check.mjs",
     "snapshot": "node tools/snapshot.mjs",
