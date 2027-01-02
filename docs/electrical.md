@@ -9,7 +9,7 @@ floor format of its `docs/plan.md` §4 (walls as centre lines in metres, y down)
 
 `toElectricalProject(project)` writes a home_electrical_plans project with one floor per storey (level 0 the ground
 storey, level 1 the upper storey): the walls as centre lines with the thickness of their build-up, the openings, the
-rooms, and the points of that storey (`building.electrical.points`, `storey`) at the place they were drawn. Open it there with *Open*; its suggestion engine places
+rooms, and the points of that storey (`building.electrical.points`, `storey`) at the place they were drawn. Open it there with *Open a file*; its suggestion engine places
 the points on these walls.
 
 ### The connections of the installations
@@ -34,7 +34,7 @@ manifold of the floor heating, towel radiators with an element, electric radiato
 
 ## Back: Open an electrical project
 
-*Open* takes a home_electrical_plans project (`fromProject`): the floors of its main building by level, the lowest
+*Open a file* takes a home_electrical_plans project (`fromProject`): the floors of its main building by level, the lowest
 becomes the plan of the ground storey, the next one the upper storey (`building.storeys[0]`, walls 2400 high; change
 it under *Storeys*). A wall id of the upper floor that is used downstairs gets a new one as `addStorey` gives it
 (`south` → `south2`); openings are numbered on, rooms keep their id. An upper floor without exterior walls of its own gets those

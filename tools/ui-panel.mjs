@@ -347,7 +347,7 @@ const TESTS = [
     await a.page.reload(); await a.idle(); equal(JSON.stringify(await a.project()), p, 'after a reload');
     const [dl] = await Promise.all([a.page.waitForEvent('download'), a.menu('#save')]), file = await dl.path();
     await a.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (/** @type {string} */ x) => { /** @type {any} */ (window).copied = x; } } }); });
-    await a.page.getByRole('button', { name: 'Share link' }).click(); await a.page.waitForFunction(() => /** @type {any} */ (window).copied?.includes('#p='));
+    await a.page.getByRole('button', { name: 'Copy link' }).click(); await a.page.waitForFunction(() => /** @type {any} */ (window).copied?.includes('#p='));
     const link = await a.page.evaluate(() => /** @type {any} */ (window).copied); equal(await a.page.evaluate(() => location.hash), '', 'the address stays that of the variant');
     await a.page.goto(`${url}?template=shed&lang=en`); await a.idle(); equal((await a.project()).kind, 'shed', 'shed');
     await a.page.setInputFiles('#open', file);
@@ -650,10 +650,17 @@ const TESTS = [
     ok(!(await page.locator('[data-layer=cladding]').isChecked()), 'the layer'); equal(await page.locator('#status').textContent(), parts, 'the design');
     ok(before.equals(await settled()), 'the 3D view is not as it was');
   }, { template: 'storeyhalftie', size, lang }])),
+  ['on a phone: install as an app and augmented reality say how or where it works', async (a) => {
+    const { page } = a, box = page.locator('.tell'), shut = async () => { await box.locator('.primary').click(); await box.waitFor({ state: 'detached' }); };
+    await page.locator('#menu-btn').click(); await page.locator('#install').click(); ok((await box.innerText()).includes(a.t('Choose “Install app” or “Add to Home screen”.')), 'how to install'); await shut();
+    ok(await page.evaluate(() => document.activeElement?.id === 'menu-btn'), 'the focus is not back on the menu');
+    await page.locator('.parts [data-part=views]').click(); await page.locator('[data-view="3d"]').click(); await page.locator('#ar-in').click({ timeout: 60000 });
+    ok((await box.innerText()).includes(a.t('iPhone or iPad: Safari.')), 'which device can do it'); await shut();
+  }, { template: 'carport', size: PHONE, lang: 'nl', agent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' }],
   ...[['nl', 'house'], ['en', 'carport']].map(([lang, template]) => /** @type {any} */ ([`augmented reality, ${template}: put down, moved, lined up, on the table, and away again`, async (a) => {
     const { page } = a, panel = page.locator('#ar'), hint = (k) => panel.locator('p[role=status]').filter({ hasText: a.t(k) }).waitFor({ timeout: 20000 }), press = (k) => panel.getByRole('button', { name: a.t(k), exact: true }).click(), xr = (f, ...o) => page.evaluate(([n, p]) => /** @type {any} */ (window).fakeXr[n](...p), /** @type {any} */ ([f, o]));
     const shot = (n) => page.screenshot({ path: path.join(out, `ar-${template}-${n}.png`) }), PLACED = 'Drag to move it, turn it with two fingers.';
-    await page.locator('.parts [data-part=views]').click(); await page.locator('[data-view="3d"]').click();
+    await page.locator('.parts [data-part=views]').click({ timeout: 60000 }); await page.locator('[data-view="3d"]').click({ timeout: 60000 });
     await page.locator('#ar-in').click(); await hint('The lines show where it comes. Tap to put it down; you can still move it after that.'); await shot('lines');
     await page.evaluate(() => { /** @type {any} */ (window).fakeXr.aim = [0, -9]; }); await xr('tap'); await hint(PLACED); await page.waitForTimeout(7000); await shot('real');
     await xr('drag', [[0, -9], [2, -9]], [[0, -9], [1, -7.3]]); await shot('turned'); await press('Undo');
@@ -682,7 +689,7 @@ const words = process.argv.slice(2), at = words.indexOf('--shard'), [part, parts
 if (!(part >= 1 && part <= parts)) throw new Error('--shard k/n, with k from 1 to n');
 const only = words[0], list = TESTS.filter(([n]) => !only || n.includes(only)).filter((_, i) => i % parts === part - 1), browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }), failed = [];
 async function runTest([name, test, o = {}]) {
-  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
+  const context = await browser.newContext({ viewport: o.size ?? DESKTOP, acceptDownloads: true, userAgent: o.agent }), page = await context.newPage(), a = new App(page, o.lang ?? 'en'), errors = a.errors;
   if (o.init) await page.addInitScript({ path: path.join(ROOT, 'tools', o.init) });
   page.setDefaultTimeout(10000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // else the share link asks with a prompt

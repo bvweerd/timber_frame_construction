@@ -25,7 +25,7 @@ the menu of apps. For some people only: *Apps* → the app → *Limit to groups*
 CI puts the package there after every change on main, once all tests are green (the release *nextcloud*). `npm run nextcloud` makes the same one in
 `dist/`; `site/nextcloud.sh --package <file>` installs that. The app store is no option: it asks for an open licence.
 
-An existing plan comes along with *Open* and a file saved on the public site.
+An existing plan comes along with *Open a file* and a file saved on the public site.
 
 ## How it works
 
@@ -39,7 +39,7 @@ An existing plan comes along with *Open* and a file saved on the public site.
 - **Variants** are files beside each other. *Delete* in the Compare tab takes a variant off the list of this browser; its file stays.
 - The house one starts with is no file until it is changed.
 - **Older versions, trash and sharing** are those of Files.
-- **Share link** makes a link that holds the whole plan and opens on the public site, so the other needs no account.
+- **Copy link** makes a link that holds the whole plan and opens on the public site, so the other needs no account.
 - **Other sites**: only the import of a drawing fetches something, pdf.js and the text recognition from cdn.jsdelivr.net, as on the public
   site. The drawing itself does not leave the browser. A server without internet access is no problem; a browser without it imports
   no PDF and reads no room names.

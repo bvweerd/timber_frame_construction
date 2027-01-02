@@ -324,6 +324,7 @@
   <link rel="modulepreload" href="js/ui/common/host.js">
   <link rel="modulepreload" href="js/ui/common/i18n.js">
   <link rel="modulepreload" href="js/ui/common/icons.js">
+  <link rel="modulepreload" href="js/ui/common/install.js">
   <link rel="modulepreload" href="js/ui/common/offline.js">
   <link rel="modulepreload" href="js/ui/common/onplan.js">
   <link rel="modulepreload" href="js/ui/common/share.js">
@@ -366,7 +367,7 @@
     <button id="redo" class="quiet round wide" data-icon="redo" title="Redo (Ctrl+Y)" data-t-title></button>
     <nav>
       <button id="cloud" title="My plans in Nextcloud" data-t-title hidden></button>
-      <button id="share" class="quiet wide" data-icon="share"><span data-t>Share link</span></button>
+      <button id="share" class="quiet wide" data-icon="share"><span data-t>Copy link</span></button>
       <button id="out-btn" class="wide" data-icon="print" popovertarget="out"><span data-t>Print and export</span></button>
       <button id="menu-btn" class="round" data-icon="menu" popovertarget="menu" title="Menu" data-t-title></button>
     </nav>
@@ -380,19 +381,20 @@
       <button data-for="redo" class="narrow" data-icon="redo"><span data-t>Redo</span></button>
       <button data-for="variant-copy" class="narrow" data-icon="copy"><span data-t>Make a variant</span></button>
       <button data-for="variant-compare" class="narrow" data-icon="compare"><span data-t>Compare variants</span></button>
-      <button data-for="share" class="narrow" data-icon="share"><span data-t>Share link</span></button>
+      <button data-for="share" class="narrow" data-icon="share"><span data-t>Copy link</span></button>
       <hr class="narrow">
       <button data-tab-of="site" class="narrow" data-icon="tasks"><span data-t>Building site</span></button>
       <button id="new" data-icon="fresh"><span data-t>New</span></button>
-      <label class="file" data-icon="open"><span data-t>Open</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
+      <label class="file" data-icon="open"><span data-t>Open a file</span> <input id="open" type="file" accept=".json,application/json" title="A project of this app or of home_electrical_plans" data-t-title></label>
       <label class="file house-only" data-icon="import" title="An image or PDF of a floor plan" data-t-title><span data-t>Import plan</span> <input id="import" type="file" accept="image/*,.pdf,application/pdf"></label>
-      <button id="save" data-icon="save"><span data-t>Save</span></button>
+      <button id="save" data-icon="save"><span data-t>Save as a file</span></button>
       <hr class="narrow">
       <button data-tab-of="drawings" class="narrow" data-icon="drawings"><span data-t>Drawing set</span></button>
       <button data-for="export-calc" class="narrow" data-icon="results"><span data-t>Calculation report</span></button>
       <button data-for="export-ifc" class="narrow" data-icon="building"><span data-t>3D model as IFC</span></button>
       <button data-for="export-el" class="narrow house-only" data-icon="share"><span data-t>Export for electrical plans</span></button>
       <hr>
+      <button id="install" data-icon="add" hidden><span data-t>Install as an app</span></button>
       <label class="lang"><select id="lang" aria-label="Language"></select></label>
     </div>
   </header>

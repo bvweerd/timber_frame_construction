@@ -2,7 +2,7 @@
 // phone (common/ar.js), and as a file for an iPhone. With a renderer of its own, so the 3D view stays as it is.
 // This file is the same in every app that has it (npm run common).
 import * as THREE from 'three';
-import { Ar, arKind, usdz } from './ar.js';
+import { Ar, arKind, noAr, usdz } from './ar.js';
 import { t } from './i18n.js';
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -139,11 +139,11 @@ function offerStill(thing, { exporter, icon, name }) {
 }
 
 /**
- * The button for augmented reality: there only on a device that can do it.
+ * The button for augmented reality. Where a device cannot do it, it says which can.
  * @param {HTMLButtonElement} button @param {{ thing: () => Thing | null, tell: (text: string) => void, exporter: () => Promise<any>, icon: string, name: string }} o
  */
 export async function offerAr(button, o) {
-  const kind = await arKind(); if (!kind) return;
+  const kind = await arKind(); if (!kind) { noAr(button); return; }
   /** @type {any} */ let busy = null;
   button.hidden = false; button.addEventListener('click', async () => {
     if (busy) return;

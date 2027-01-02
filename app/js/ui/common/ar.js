@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { inFront, onPoints, onTable, inRoom, moved, dragged } from './align.js';
 import { t } from './i18n.js';
+import { host } from './host.js';
+import { tell } from './install.js';
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -13,6 +15,12 @@ const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, (c) => 
 export async function arKind() {
   try { if (await /** @type {any} */ (navigator).xr?.isSessionSupported('immersive-ar')) return 'live'; } catch { /* not allowed here */ }
   return document.createElement('a').relList?.supports?.('ar') ? 'model' : null;
+}
+/** A button that stays away tells nobody why: where it cannot be done, it says what can. Not in Nextcloud, where the page is in a frame. @param {HTMLElement} button */
+export function noAr(button) {
+  if (host) return;
+  button.hidden = false;
+  button.onclick = () => tell(t('Augmented reality'), [t('Android: Chrome, on a phone with Google Play Services for AR.'), t('iPhone or iPad: Safari.')], t('This device or browser cannot show it. Share a link to your plan, and open it on a device that can.'), 'ul');
 }
 /** @type {Record<string, () => string>} the same in every app; the rest says the app (hints) */
 const HINT = {

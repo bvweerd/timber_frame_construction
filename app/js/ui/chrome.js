@@ -2,13 +2,14 @@
 // time), the badge with what is to be solved, and messages with Undo.
 import { t } from './i18n.js';
 import { menu, toast, toastUndo } from './common/shell.js';
+import { offerInstall } from './common/install.js';
 
 const $ = (sel) => /** @type {HTMLElement} */ (document.querySelector(sel));
 
 /** @param {{ openTab: (name: string) => void, undo: () => void, step: () => any }} o step: the last step of the undo list */
 export function chrome({ openTab, undo, step }) {
   const chosen = (b) => { if (b.dataset.tabOf) openTab(b.dataset.tabOf); };
-  menu($('#menu'), chosen); menu($('#out'), chosen);
+  menu($('#menu'), chosen); menu($('#out'), chosen); offerInstall($('#install'));
   document.addEventListener('pointerdown', (e) => { for (const d of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.layers[open], details.menu[open]'))) if (!d.contains(/** @type {Node} */ (e.target))) d.open = false; });
 
   /** Phone: the part of the page that shows. @param {string} name views, form or output */

@@ -1,5 +1,5 @@
 // The building in augmented reality: on the plot in true size, or as a model on the table. It is what the 3D view shows, with the layers that
-// are on there. Laying it down and the panel over the camera are common/ar.js and common/arstage.js, loaded only where a device can do it.
+// are on there. Laying it down and the panel over the camera are common/ar.js and common/arstage.js, loaded after the start.
 import { LAYER } from '../core/roles.js';
 import { finishedAt } from '../core/ground.js';
 
@@ -16,7 +16,6 @@ export function thingOf(res, items) {
 
 /** @param {HTMLButtonElement} button @param {{ viewer: any, result: () => any, tell: (text: string) => void }} o */
 export async function offerModel(button, { viewer, result, tell }) {
-  if (!(/** @type {any} */ (navigator).xr || document.createElement('a').relList?.supports?.('ar'))) return;
   const { offerAr } = await import('./common/arstage.js');
   await offerAr(button, {
     thing: () => { const res = result(); return res?.model.parts.length ? thingOf(res, viewer.shown()) : null; }, tell,
